@@ -182,31 +182,18 @@ internal class ModelAdapterWriter(
     .initializer("%S", environment.submoduleName)
     .build()
 
-  private fun triggerTableNames(table: TableElement): PropertySpec {
-    val tableNames = linkedSetOf<String>()
-
-    fun collect(typeKey: String) {
-      val current = environment.tableElements[typeKey] ?: return
-      if (!tableNames.add(current.tableName)) {
-        return
-      }
-      current.recursiveRelationshipColumns
-        .mapNotNull(ColumnElement::referencedTableTypeKey)
-        .forEach(::collect)
-    }
-
-    collect(table.typeKey)
-    return PropertySpec
-      .builder(name = FIELD_TRIGGER_TABLE_NAMES, type = STRING_ARRAY)
-      .addModifiers(OVERRIDE)
-      .initializer(
-        callCode(
-          callee = CodeBlock.of("arrayOf"),
-          arguments = tableNames.map { CodeBlock.of("%S", it) }
-        )
+  private fun triggerTableNames(table: TableElement) = PropertySpec
+    .builder(name = FIELD_TRIGGER_TABLE_NAMES, type = STRING_ARRAY)
+    .addModifiers(OVERRIDE)
+    .initializer(
+      callCode(
+        callee = CodeBlock.of("arrayOf"),
+        arguments = environment
+          .triggerTableNames(table)
+          .map { CodeBlock.of("%S", it) }
       )
-      .build()
-  }
+    )
+    .build()
 
   private fun relationshipOperation(
     table: TableElement,

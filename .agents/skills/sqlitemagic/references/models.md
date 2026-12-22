@@ -281,5 +281,11 @@ Build after changing models; KSP generates, in package `com.siimkinks.sqlitemagi
   model, view or full-text index matches another one's or a runtime class such as `FullTextTable`; rename the model,
   its enclosing class or the index.
 - Entity operations are `internal` unless the module sets `publicKotlinExtensionFunctions = true`.
+- Other KSP processors (Hilt, Moshi) can run in the same module and process the same classes, but keep generated types
+  apart: do not use a type that another processor generates in a model, or a SqliteMagic-generated type in a signature
+  that another processor reads, such as a Hilt `@Provides` function. Incremental builds cannot see the other side's
+  unchanged output and can fail; the next build processes the whole module.
+- `Cannot resolve every type used by X` usually means a misspelled or missing type or import in `X`; fix that before
+  building again.
 - Generated code is plain Kotlin; read it under `build/generated/ksp/<variant>/kotlin/` to check a field's type. Never
   edit or hand-write generated types, `Table`/`Column` instances or anything needing `@InternalSqliteMagicApi`.

@@ -16,6 +16,12 @@ internal class ViewCodeGenerationStep(
   override fun process(resolver: Resolver) = environment.writeEach(
     elements = environment.viewRoundElementsForCurrentRound
   ) { roundElement ->
-    writers.forEach { it.write(roundElement) }
+    environment.incrementalProcessing.writeUnit(
+      key = "view ${roundElement.view.typeKey}",
+      sources = listOfNotNull(roundElement.sourceDeclaration.containingFile),
+      originatingFiles = roundElement.originatingFiles.files,
+      content = { listOf(roundElement.view.copy(declarationOrder = 0).toString()) },
+      generate = { writers.forEach { it.write(roundElement) } }
+    )
   }
 }

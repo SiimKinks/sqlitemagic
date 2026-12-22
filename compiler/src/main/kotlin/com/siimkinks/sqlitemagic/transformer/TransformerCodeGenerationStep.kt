@@ -16,12 +16,23 @@ internal class TransformerCodeGenerationStep(
     val transformer = roundTransformer.toTransformerElement()
     when {
       transformer.isDefaultTransformer -> Unit
-      resolver.hasGeneratedTransformerDescriptor(transformer) -> Unit
+      environment.incrementalProcessing.hasGeneratedDescriptor(
+        resolver = resolver,
+        selectorName = transformer.sqlTypeSelectorName
+      ) -> Unit
       !generatedDescriptors.add(transformer.typeKey) -> Unit
-      else -> TransformerSqlTypeWriter(
-        transformer = transformer,
-        codeGenerator = environment.codeGenerator
-      ).write(roundTransformer.originatingFiles)
+      else -> environment.incrementalProcessing.writeUnit(
+        key = "transformer ${transformer.typeKey}",
+        sources = roundTransformer.originatingFiles,
+        originatingFiles = roundTransformer.originatingFiles,
+        content = { listOf(transformer.toString()) },
+        generate = {
+          TransformerSqlTypeWriter(
+            transformer = transformer,
+            codeGenerator = environment.codeGenerator
+          ).write(roundTransformer.originatingFiles)
+        }
+      )
     }
   }
 }

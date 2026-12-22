@@ -12,16 +12,20 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.PathSensitivity
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 
 private const val DB_TASK_GROUP = "db"
 private const val ANDROID_APPLICATION_PLUGIN_ID = "com.android.application"
 private const val ANDROID_BASE_PLUGIN_ID = "com.android.base"
 private const val KSP_PLUGIN_ID = "com.google.devtools.ksp"
+private const val OPTION_INCREMENTAL_STATE_DIR = "sqlitemagic.incremental.state.dir"
+private const val OPTION_LIBRARIES_FINGERPRINT = "sqlitemagic.libraries.fingerprint"
 private const val OPTION_STRUCTURE_INPUT_DIRS = "sqlitemagic.structure.input.dirs"
 private const val OPTION_STRUCTURE_OUTPUT_DIR = "sqlitemagic.structure.output.dir"
 private const val STRUCTURE_PUBLICATION_LOCK = "sqlitemagicStructurePublicationLock"
@@ -298,8 +302,29 @@ private fun Project.configureKspVariantArgs(variant: Variant) {
         structureOutputDirectory.absolutePath
       )
       task.outputs.dir(structureOutputDirectory)
+      task.kspConfig.processorOptions.put(
+        OPTION_INCREMENTAL_STATE_DIR,
+        task.kspConfig.cachesDir.map { it.dir("sqlitemagic").asFile.absolutePath }
+      )
+      task.kspConfig.processorOptions.put(
+        OPTION_LIBRARIES_FINGERPRINT,
+        task.kspConfig.libraries.elements.map(::librariesFingerprint)
+      )
     }
   }
+}
+
+private fun librariesFingerprint(libraries: Set<FileSystemLocation>): String {
+  val digest = MessageDigest.getInstance("SHA-256")
+  libraries
+    .flatMap { it.asFile.walk() }
+    .filter(File::isFile)
+    .map { "${it.path}:${it.length()}:${it.lastModified()}\n" }
+    .sorted()
+    .forEach { digest.update(it.toByteArray()) }
+  return digest
+    .digest()
+    .toHexString()
 }
 
 private fun Variant.addReleaseDbTasks(project: Project) {

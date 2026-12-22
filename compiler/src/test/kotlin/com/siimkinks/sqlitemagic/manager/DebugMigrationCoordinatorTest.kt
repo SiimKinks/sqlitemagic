@@ -264,7 +264,7 @@ internal class DebugMigrationCoordinatorTest {
       )
 
     assertThat(outcome)
-      .isEqualTo(DebugMigrationOutcome())
+      .isEqualTo(DebugMigrationOutcome(isFailed = true))
     assertThat(
       DatabaseStructureJson.read(
         submoduleDirectory

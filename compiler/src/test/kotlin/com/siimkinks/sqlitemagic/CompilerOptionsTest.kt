@@ -4,6 +4,8 @@ import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_NAME
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_VERSION
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MAIN_MODULE_PATH
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
@@ -33,6 +35,8 @@ internal class CompilerOptionsTest {
           "/staged/two"
         ).joinToString(File.pathSeparator),
         OPTION_STRUCTURE_OUTPUT_DIR to "/staged/output",
+        OPTION_INCREMENTAL_STATE_DIR to "/caches/sqlitemagic",
+        OPTION_LIBRARIES_FINGERPRINT to "fingerprint",
         OPTION_PUBLIC_EXTENSIONS to "true"
       )
     )
@@ -52,6 +56,8 @@ internal class CompilerOptionsTest {
           "/staged/two"
         ),
         structureOutputDirectory = "/staged/output",
+        incrementalStateDirectory = "/caches/sqlitemagic",
+        librariesFingerprint = "fingerprint",
         publicExtensions = true
       )
     )

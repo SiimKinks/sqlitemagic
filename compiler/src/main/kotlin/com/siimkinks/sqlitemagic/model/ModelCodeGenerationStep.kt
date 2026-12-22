@@ -18,6 +18,17 @@ internal class ModelCodeGenerationStep(
   override fun process(resolver: Resolver) = environment.writeEach(
     elements = environment.tableRoundElementsForCurrentRound.values
   ) { roundTable ->
-    writers.forEach { it.write(roundTable) }
+    environment.incrementalProcessing.writeUnit(
+      key = "table ${roundTable.table.typeKey}",
+      sources = listOfNotNull(roundTable.sourceDeclaration.containingFile),
+      originatingFiles = roundTable.originatingFiles.files,
+      content = { generatedContent(roundTable.table) },
+      generate = { writers.forEach { it.write(roundTable) } }
+    )
   }
+
+  private fun generatedContent(table: TableElement) = listOf(
+    environment.submoduleName.orEmpty(),
+    table.copy(declarationOrder = 0).toString()
+  ) + environment.triggerTableNames(table)
 }

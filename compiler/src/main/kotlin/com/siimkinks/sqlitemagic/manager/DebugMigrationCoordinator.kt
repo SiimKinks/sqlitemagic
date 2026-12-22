@@ -28,7 +28,8 @@ internal data class DebugMigrationConfiguration(
 }
 
 internal data class DebugMigrationOutcome(
-  val databaseVersionOverride: Int? = null
+  val databaseVersionOverride: Int? = null,
+  val isFailed: Boolean = false
 ) {
   companion object {
     val NO_DATABASE_VERSION_OVERRIDE = DebugMigrationOutcome()
@@ -177,8 +178,7 @@ internal class DebugMigrationCoordinator(
     } catch (exception: Exception) {
       transaction.restore(exception)
       logger.warn("Failed to automatically migrate database: ${exception.message}")
-      completion(NO_DATABASE_VERSION_OVERRIDE)
-      return NO_DATABASE_VERSION_OVERRIDE
+      return DebugMigrationOutcome(isFailed = true).also(completion)
     }
     try {
       completion(publication.outcome)

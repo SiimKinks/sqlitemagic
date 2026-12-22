@@ -19,9 +19,7 @@ import java.io.IOException
 internal class GenClassesManagerStep(
   private val environment: Environment
 ) : ProcessingStep {
-  // Every originating file is associated with the manager, so finish() must write it. Otherwise incremental KSP fails
-  // when restoring the never-written manager from its backups. Paths are kept because KSP2 invalidates KSFiles after
-  // their round.
+  // Paths are kept because KSP2 invalidates KSFiles after their round.
   private val originatingFilePaths = linkedSetOf<String>()
 
   override fun process(resolver: Resolver): ProcessingStepResult {
@@ -32,14 +30,20 @@ internal class GenClassesManagerStep(
       .mapNotNull(KSDeclaration::containingFile)
       .distinctBy(KSFile::filePath)
       .toList()
-    if (originatingFiles.isNotEmpty()) {
-      originatingFiles.mapTo(
-        destination = originatingFilePaths,
-        transform = KSFile::filePath
-      )
+    originatingFiles.mapTo(
+      destination = originatingFilePaths,
+      transform = KSFile::filePath
+    )
+    val managerSources = environment.incrementalProcessing.managerSources(
+      resolver = resolver,
+      annotatedFiles = originatingFiles
+    )
+    if (managerSources.isNotEmpty()) {
       val databaseClassName = environment.getGenClassesManagerClassName()
+      // finish() must write every associated manager. Otherwise incremental KSP fails when restoring the
+      // never-written manager from its backups.
       environment.codeGenerator.associate(
-        sources = originatingFiles,
+        sources = managerSources,
         packageName = databaseClassName.packageName,
         fileName = databaseClassName.simpleName
       )
@@ -77,13 +81,15 @@ internal class GenClassesManagerStep(
         database = database,
         currentStructure = currentStructure,
         completion = { migrationOutcome ->
-          GenClassesManagerWriter(environment.codeGenerator)
-            .write(
-              database = database.withDatabaseVersion(
-                version = migrationOutcome.databaseVersionOverride
-              ),
-              orderedTables = orderedTables
-            )
+          environment.incrementalProcessing.writeManager(isReusable = !migrationOutcome.isFailed) {
+            GenClassesManagerWriter(environment.codeGenerator)
+              .write(
+                database = database.withDatabaseVersion(
+                  version = migrationOutcome.databaseVersionOverride
+                ),
+                orderedTables = orderedTables
+              )
+          }
         }
       )
       Continue

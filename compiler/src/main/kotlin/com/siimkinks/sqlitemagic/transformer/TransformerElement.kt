@@ -123,8 +123,8 @@ internal class TransformerRoundElement(
     }
 }
 
-internal fun Resolver.hasGeneratedTransformerDescriptor(transformer: TransformerElement) =
+internal fun Resolver.hasGeneratedTransformerDescriptor(selectorName: String) =
   getPropertyDeclarationByName(
-    name = getKSNameFromString("$PACKAGE_ROOT.${transformer.sqlTypeSelectorName}"),
+    name = getKSNameFromString("$PACKAGE_ROOT.$selectorName"),
     includeTopLevel = true
   ) != null

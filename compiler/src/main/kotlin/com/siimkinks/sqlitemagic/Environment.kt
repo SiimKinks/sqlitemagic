@@ -9,6 +9,8 @@ import com.siimkinks.sqlitemagic.GeneratedNames.PACKAGE_ROOT
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_NAME
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_VERSION
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MAIN_MODULE_PATH
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
@@ -20,6 +22,8 @@ import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VAR
 import com.siimkinks.sqlitemagic.dbconfig.DatabaseMetadata
 import com.siimkinks.sqlitemagic.dbconfig.SubmoduleDatabaseMetadata
 import com.siimkinks.sqlitemagic.element.TypeKey
+import com.siimkinks.sqlitemagic.incremental.CapturingCodeGenerator
+import com.siimkinks.sqlitemagic.incremental.IncrementalProcessing
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.index.IndexRoundElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaKey
@@ -39,9 +43,13 @@ import com.squareup.kotlinpoet.ClassName
 import java.io.File
 
 internal class Environment(symbolProcessorEnvironment: SymbolProcessorEnvironment) {
-  val codeGenerator = symbolProcessorEnvironment.codeGenerator
+  val codeGenerator = CapturingCodeGenerator(symbolProcessorEnvironment.codeGenerator)
   val logger = symbolProcessorEnvironment.logger
   val options = CompilerOptions.from(symbolProcessorEnvironment.options)
+  val incrementalProcessing = IncrementalProcessing(
+    options = options,
+    codeGenerator = codeGenerator
+  )
 
   var dbMetadata = DatabaseMetadata(dbName = options.dbName, dbVersion = options.dbVersion)
     private set
@@ -217,6 +225,8 @@ internal data class CompilerOptions(
   val mainModulePath: String?,
   val structureInputDirectories: List<String> = emptyList(),
   val structureOutputDirectory: String? = null,
+  val incrementalStateDirectory: String? = null,
+  val librariesFingerprint: String? = null,
   val publicExtensions: Boolean,
 ) {
   companion object {
@@ -239,6 +249,9 @@ internal data class CompilerOptions(
         .orEmpty(),
       structureOutputDirectory = options[OPTION_STRUCTURE_OUTPUT_DIR]
         .takeUnless(String?::isNullOrEmpty),
+      incrementalStateDirectory = options[OPTION_INCREMENTAL_STATE_DIR]
+        .takeUnless(String?::isNullOrEmpty),
+      librariesFingerprint = options[OPTION_LIBRARIES_FINGERPRINT],
       publicExtensions = options[OPTION_PUBLIC_EXTENSIONS].toBoolean(),
     )
   }
