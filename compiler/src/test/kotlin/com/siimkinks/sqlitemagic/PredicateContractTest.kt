@@ -119,6 +119,43 @@ internal class PredicateContractTest {
           val exactPairRows: Exact<List<Row2<Long, Boolean>>> = pairRowsType
         }
 
+        fun verifyNullSafeComparisons(name: String?, id: Long?, token: Token?) {
+          val field = PERSON.TOKEN IS_DISTINCT_FROM PERSON.DECODED
+          val widened = PERSON.ID IS_NOT_DISTINCT_FROM PERSON.AGE
+          val sqlNull = PERSON.NAME IS_DISTINCT_FROM NULL
+          val host = PERSON.ID IS_DISTINCT_FROM 7L
+          val nullableHost = PERSON.NAME IS_NOT_DISTINCT_FROM name
+          val nullLiteral = PERSON.NAME IS_DISTINCT_FROM null
+          val requiredNullLiteral = PERSON.ID IS_DISTINCT_FROM null
+          val requiredHost = PERSON.ID IS_NOT_DISTINCT_FROM id
+          val liftedHost = PERSON.ID.nullable().IS_DISTINCT_FROM(id)
+          val customHost = PERSON.TOKEN IS_DISTINCT_FROM token
+          val decodedHost = PERSON.DECODED IS_NOT_DISTINCT_FROM token
+
+          val fieldType = field.exactType()
+          val widenedType = widened.exactType()
+          val sqlNullType = sqlNull.exactType()
+          val hostType = host.exactType()
+          val nullableHostType = nullableHost.exactType()
+          val nullLiteralType = nullLiteral.exactType()
+          val requiredNullLiteralType = requiredNullLiteral.exactType()
+          val requiredHostType = requiredHost.exactType()
+          val liftedHostType = liftedHost.exactType()
+          val customHostType = customHost.exactType()
+          val decodedHostType = decodedHost.exactType()
+          val exactField: Exact<SqlExpression<Boolean, Required, Boolean>> = fieldType
+          val exactWidened: Exact<SqlExpression<Boolean, Required, Boolean>> = widenedType
+          val exactSqlNull: Exact<SqlExpression<Boolean, Required, Boolean>> = sqlNullType
+          val exactHost: Exact<SqlExpression<Boolean, Required, Boolean>> = hostType
+          val exactNullableHost: Exact<SqlExpression<Boolean, Required, Boolean>> = nullableHostType
+          val exactNullLiteral: Exact<SqlExpression<Boolean, Required, Boolean>> = nullLiteralType
+          val exactRequiredNullLiteral: Exact<SqlExpression<Boolean, Required, Boolean>> = requiredNullLiteralType
+          val exactRequiredHost: Exact<SqlExpression<Boolean, Required, Boolean>> = requiredHostType
+          val exactLiftedHost: Exact<SqlExpression<Boolean, Required, Boolean>> = liftedHostType
+          val exactCustomHost: Exact<SqlExpression<Boolean, Required, Boolean>> = customHostType
+          val exactDecodedHost: Exact<SqlExpression<Boolean, Required, Boolean>> = decodedHostType
+        }
+
         fun verifyMembership(ids: List<Long>, names: Set<String>, pattern: String) {
           val hostIn = PERSON.ID IN ids
           val emptyIn = PERSON.ID IN emptyList()

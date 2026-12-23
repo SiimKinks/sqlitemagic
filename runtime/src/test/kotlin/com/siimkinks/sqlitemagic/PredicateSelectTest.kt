@@ -103,6 +103,16 @@ internal class PredicateSelectTest(private val case: PredicateCase) {
         expectedIds = emptyList()
       ),
       PredicateCase(
+        label = "IS_DISTINCT_FROM host value keeps SQL NULL",
+        predicate = { PERSON.NAME IS_DISTINCT_FROM "Ada" },
+        expectedIds = listOf(2L, 3L, 4L)
+      ),
+      PredicateCase(
+        label = "IS_NOT_DISTINCT_FROM null host value",
+        predicate = { PERSON.NAME IS_NOT_DISTINCT_FROM null },
+        expectedIds = listOf(3L)
+      ),
+      PredicateCase(
         label = "IS_NULL",
         predicate = { PERSON.NAME.IS_NULL() },
         expectedIds = listOf(3L)

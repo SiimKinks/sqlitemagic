@@ -287,7 +287,9 @@ public class com/siimkinks/sqlitemagic/EncodableSqlExpression : com/siimkinks/sq
 	public final fun IN (Ljava/util/Collection;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IN ([Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public final fun IS_DISTINCT_FROM (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS_NOT (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public final fun IS_NOT_DISTINCT_FROM (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun LESS_OR_EQUAL (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun LESS_THAN (Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public fun NOT_BETWEEN (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/EncodableSqlRangeStart;
@@ -955,6 +957,8 @@ public final class com/siimkinks/sqlitemagic/PredicatesKt {
 	public static final fun AND (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun AND_NOT (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun EXISTS (Lcom/siimkinks/sqlitemagic/SelectQuery;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public static final fun IS_DISTINCT_FROM (Lcom/siimkinks/sqlitemagic/EncodableSqlExpression;Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public static final fun IS_NOT_DISTINCT_FROM (Lcom/siimkinks/sqlitemagic/EncodableSqlExpression;Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun NOT_EXISTS (Lcom/siimkinks/sqlitemagic/SelectQuery;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun OR (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun OR_NOT (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
@@ -968,7 +972,9 @@ public final class com/siimkinks/sqlitemagic/PredicatesKt {
 	public static final fun numericIn (Lcom/siimkinks/sqlitemagic/SqlExpression;[Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericInQuery (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SelectQuery;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericIs (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public static final fun numericIsDistinctFrom (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericIsNot (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public static final fun numericIsNotDistinctFrom (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericLessOrEqual (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericLessThan (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public static final fun numericNotBetween (Lcom/siimkinks/sqlitemagic/SqlExpression;Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlRangeStart;
@@ -1571,7 +1577,9 @@ public class com/siimkinks/sqlitemagic/SqlExpression : com/siimkinks/sqlitemagic
 	public final fun IN (Lcom/siimkinks/sqlitemagic/SelectQuery;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IN ([Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public final fun IS_DISTINCT_FROM (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS_NOT (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
+	public final fun IS_NOT_DISTINCT_FROM (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS_NOT_NULL ()Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun IS_NULL ()Lcom/siimkinks/sqlitemagic/SqlExpression;
 	public final fun LESS_OR_EQUAL (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/SqlExpression;

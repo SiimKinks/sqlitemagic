@@ -6,6 +6,8 @@ Version 3.1.1 _(unreleased)_
 
 * New: The compiler warns when an `onDeleteCascade` column lacks an index. To avoid a full scan of the child table
   for each parent row you delete, add `@Index` to the property or put it first in a composite index
+* New: `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM` compare values that can be NULL. The result is never NULL, and
+  the value can be a Kotlin `null`: `BOOK.SUBTITLE IS_NOT_DISTINCT_FROM subtitle`
 * Fix: Inserting, updating or deleting entities in a persistent table no longer modifies a temporary table with
   the same name
 * Fix: Inserting or persisting an entity graph now stores the correct ID when a related entity's `@Id` is itself a

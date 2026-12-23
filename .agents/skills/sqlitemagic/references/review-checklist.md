@@ -12,7 +12,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 - [ ] **Kotlin precedence.** Every comparison inside `AND`/`OR` and every `BETWEEN` on the right of a Boolean
   operator is parenthesized; `p AND q OR r` means `(p AND q) OR r`, left to right.
 - [ ] **NULL comparisons.** No `x IS null`-style intent: use `IS_NULL()`/`IS_NOT_NULL()`. `x IS_NOT v` excludes rows
-  where `x` is NULL; add `OR (x.IS_NULL())` when they should match.
+  where `x` is NULL; use `x IS_DISTINCT_FROM v` when they should match. A nullable `v` is compared with
+  `IS_NOT_DISTINCT_FROM`, not by branching to `IS_NULL()`.
 - [ ] **Outer joins.** Non-null fields read through `LEFT_JOIN` (or nullable relationships) are selected with
   `.nullable()` (a whole table's columns with `all().nullable()`), and the DTO parameter is nullable. A table selected
   as an entity value on the NULL-extended side is `TABLE.nullable()`, read into a nullable slot or property.

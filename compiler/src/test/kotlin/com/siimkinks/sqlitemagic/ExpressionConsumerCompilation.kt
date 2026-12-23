@@ -25,7 +25,9 @@ internal fun compileExpressionConsumer(
     import com.siimkinks.sqlitemagic.GREATER_THAN
     import com.siimkinks.sqlitemagic.IN
     import com.siimkinks.sqlitemagic.IS
+    import com.siimkinks.sqlitemagic.IS_DISTINCT_FROM
     import com.siimkinks.sqlitemagic.IS_NOT
+    import com.siimkinks.sqlitemagic.IS_NOT_DISTINCT_FROM
     import com.siimkinks.sqlitemagic.LESS_OR_EQUAL
     import com.siimkinks.sqlitemagic.LESS_THAN
     import com.siimkinks.sqlitemagic.LikeSqlExpression

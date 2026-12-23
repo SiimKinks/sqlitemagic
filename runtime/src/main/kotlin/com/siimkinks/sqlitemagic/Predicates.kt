@@ -9,6 +9,8 @@ import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 internal enum class SqlOperator(val sql: String) {
   EQUAL("="),
   NOT_EQUAL("!="),
+  IS("IS"),
+  IS_NOT("IS NOT"),
   GREATER(">"),
   GREATER_OR_EQUAL(">="),
   LESS("<"),
@@ -54,6 +56,18 @@ internal fun binaryPredicate(
   operator: SqlOperator,
   right: ExpressionNode
 ) = nullablePredicate(
+  ExpressionNode.Binary(
+    left = left,
+    operator = operator,
+    right = right
+  )
+)
+
+internal fun nullSafeComparison(
+  left: ExpressionNode,
+  operator: SqlOperator,
+  right: ExpressionNode
+) = requiredPredicate(
   ExpressionNode.Binary(
     left = left,
     operator = operator,
@@ -113,7 +127,8 @@ internal fun nullTest(operand: ExpressionNode, negated: Boolean) = requiredPredi
  * This numeric expression = numeric expression.
  *
  * Compares numeric expressions of different types, for example a `Long` column with an `Int` column.
- * If either operand is NULL then the result is NULL. Use [SqlExpression.IS_NULL] to test for NULL.
+ * If either operand is NULL then the result is NULL. Use [SqlExpression.IS_NULL] to test for NULL, or
+ * [IS_NOT_DISTINCT_FROM] to compare operands that can be NULL.
  *
  * @param other The expression to test against this expression
  * @return Expression
@@ -129,7 +144,8 @@ infix fun SqlExpression<Number?, *, *>.IS(other: SqlExpression<Number?, *, *>) =
  * This numeric expression != numeric expression.
  *
  * Compares numeric expressions of different types, for example a `Long` column with an `Int` column.
- * If either operand is NULL then the result is NULL. Use [SqlExpression.IS_NOT_NULL] to test for not NULL.
+ * If either operand is NULL then the result is NULL. Use [SqlExpression.IS_NOT_NULL] to test for not NULL, or
+ * [IS_DISTINCT_FROM] to compare operands that can be NULL.
  *
  * @param other The expression to test against this expression
  * @return Expression
@@ -140,6 +156,85 @@ infix fun SqlExpression<Number?, *, *>.IS_NOT(other: SqlExpression<Number?, *, *
   operator = SqlOperator.NOT_EQUAL,
   right = other.node
 )
+
+/**
+ * This numeric expression IS NOT numeric expression.
+ *
+ * Compares numeric expressions of different types, for example a `Long` column with an `Int` column.
+ * NULL is compared like any other value, so the result is never NULL: it is true if exactly one operand is NULL and
+ * false if both are.
+ *
+ * @param other The expression to test against this expression
+ * @return Expression
+ */
+@JvmName("numericIsDistinctFrom")
+infix fun SqlExpression<Number?, *, *>.IS_DISTINCT_FROM(other: SqlExpression<Number?, *, *>) = nullSafeComparison(
+  left = node,
+  operator = SqlOperator.IS_NOT,
+  right = other.node
+)
+
+/**
+ * This numeric expression IS numeric expression.
+ *
+ * Compares numeric expressions of different types, for example a `Long` column with an `Int` column.
+ * NULL is compared like any other value, so the result is never NULL: it is false if exactly one operand is NULL and
+ * true if both are.
+ *
+ * @param other The expression to test against this expression
+ * @return Expression
+ */
+@JvmName("numericIsNotDistinctFrom")
+infix fun SqlExpression<Number?, *, *>.IS_NOT_DISTINCT_FROM(other: SqlExpression<Number?, *, *>) = nullSafeComparison(
+  left = node,
+  operator = SqlOperator.IS,
+  right = other.node
+)
+
+/**
+ * This expression IS NOT value, for a nullable value and an expression whose own values are not nullable.
+ *
+ * NULL is compared like any other value, so the result is never NULL. `null` is bound as NULL.
+ *
+ * Example:
+ * ```
+ * val minimum: Int? = null
+ * MIN(BOOK.PAGES) IS_DISTINCT_FROM minimum
+ * ```
+ *
+ * @param value The value to test against this expression
+ * @return Expression
+ */
+infix fun <W : Any> EncodableSqlExpression<W, *, *, *>.IS_DISTINCT_FROM(value: W?) = nullSafeComparison(
+  left = node,
+  operator = SqlOperator.IS_NOT,
+  right = nullableHostValue(value)
+)
+
+/**
+ * This expression IS value, for a nullable value and an expression whose own values are not nullable.
+ *
+ * NULL is compared like any other value, so the result is never NULL. `null` is bound as NULL.
+ *
+ * Example:
+ * ```
+ * val minimum: Int? = null
+ * MIN(BOOK.PAGES) IS_NOT_DISTINCT_FROM minimum
+ * ```
+ *
+ * @param value The value to test against this expression
+ * @return Expression
+ */
+infix fun <W : Any> EncodableSqlExpression<W, *, *, *>.IS_NOT_DISTINCT_FROM(value: W?) = nullSafeComparison(
+  left = node,
+  operator = SqlOperator.IS,
+  right = nullableHostValue(value)
+)
+
+private fun <W : Any> EncodableSqlExpression<W, *, *, *>.nullableHostValue(value: W?) = when (value) {
+  null -> ExpressionNode.Bound(NativeValue.Null)
+  else -> hostValue(value)
+}
 
 /**
  * This numeric expression > numeric expression.

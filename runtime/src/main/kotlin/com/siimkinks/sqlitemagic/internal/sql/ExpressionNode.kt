@@ -126,8 +126,10 @@ internal sealed interface ExpressionNode : SqlRenderable {
       right.renderOperand(context)
     }
 
-    override fun outerJoinNull(context: SqlRenderingContext) = left.outerJoinNull(context)
-      ?: right.outerJoinNull(context)
+    override fun outerJoinNull(context: SqlRenderingContext) = when (operator) {
+      SqlOperator.IS, SqlOperator.IS_NOT -> null
+      else -> left.outerJoinNull(context) ?: right.outerJoinNull(context)
+    }
 
     override fun forEachField(action: (Field) -> Unit) {
       left.forEachField(action)

@@ -149,7 +149,8 @@ open class SqlExpression<out R, out N : SqlNullability, out T> internal construc
   /**
    * This expression = expression.
    *
-   * If either operand is NULL then the result is NULL. Use [IS_NULL] to test for NULL.
+   * If either operand is NULL then the result is NULL. Use [IS_NULL] to test for NULL, or [IS_NOT_DISTINCT_FROM] to
+   * compare operands that can be NULL.
    *
    * @param other The expression to test against this expression
    * @return Expression
@@ -163,7 +164,8 @@ open class SqlExpression<out R, out N : SqlNullability, out T> internal construc
   /**
    * This expression != expression.
    *
-   * If either operand is NULL then the result is NULL. Use [IS_NOT_NULL] to test for not NULL.
+   * If either operand is NULL then the result is NULL. Use [IS_NOT_NULL] to test for not NULL, or [IS_DISTINCT_FROM]
+   * to compare operands that can be NULL.
    *
    * @param other The expression to test against this expression
    * @return Expression
@@ -171,6 +173,46 @@ open class SqlExpression<out R, out N : SqlNullability, out T> internal construc
   infix fun IS_NOT(other: SqlExpression<@UnsafeVariance R?, *, *>) = binaryPredicate(
     left = node,
     operator = NOT_EQUAL,
+    right = other.node
+  )
+
+  /**
+   * This expression IS NOT expression.
+   *
+   * NULL is compared like any other value, so the result is never NULL: it is true if exactly one operand is NULL and
+   * false if both are.
+   *
+   * Example:
+   * ```
+   * BOOK.SUBTITLE IS_DISTINCT_FROM BOOK.TITLE
+   * ```
+   *
+   * @param other The expression to test against this expression
+   * @return Expression
+   */
+  infix fun IS_DISTINCT_FROM(other: SqlExpression<@UnsafeVariance R?, *, *>) = nullSafeComparison(
+    left = node,
+    operator = SqlOperator.IS_NOT,
+    right = other.node
+  )
+
+  /**
+   * This expression IS expression.
+   *
+   * NULL is compared like any other value, so the result is never NULL: it is false if exactly one operand is NULL and
+   * true if both are.
+   *
+   * Example:
+   * ```
+   * BOOK.SUBTITLE IS_NOT_DISTINCT_FROM BOOK.TITLE
+   * ```
+   *
+   * @param other The expression to test against this expression
+   * @return Expression
+   */
+  infix fun IS_NOT_DISTINCT_FROM(other: SqlExpression<@UnsafeVariance R?, *, *>) = nullSafeComparison(
+    left = node,
+    operator = SqlOperator.IS,
     right = other.node
   )
 
@@ -533,7 +575,8 @@ internal fun <C> nullableNativeResult(
  * An SQL expression that can be compared with Kotlin values.
  *
  * Values are bound as query arguments and converted to SQL in the same way as this expression's own values,
- * including a column's transformer. Values cannot be `null`; use [IS_NULL] and [IS_NOT_NULL] to test for NULL.
+ * including a column's transformer. Only [IS_DISTINCT_FROM] and [IS_NOT_DISTINCT_FROM] take `null`; use [IS_NULL] and
+ * [IS_NOT_NULL] to test for NULL.
  *
  * @param W Kotlin type of the values this expression can be compared with
  * @param R Kotlin type of the expression values
@@ -603,6 +646,48 @@ open class EncodableSqlExpression<W, out R, out N : SqlNullability, out T> inter
   infix fun IS_NOT(value: W & Any) = hostComparison(
     operator = NOT_EQUAL,
     value = value
+  )
+
+  /**
+   * This expression IS NOT value.
+   *
+   * NULL is compared like any other value, so the result is never NULL. `null` is bound as NULL, or as the value that
+   * the column's transformer converts it to.
+   *
+   * Example:
+   * ```
+   * val subtitle: String? = null
+   * BOOK.SUBTITLE IS_DISTINCT_FROM subtitle
+   * ```
+   *
+   * @param value The value to test against this expression
+   * @return Expression
+   */
+  infix fun IS_DISTINCT_FROM(value: W) = nullSafeComparison(
+    left = node,
+    operator = SqlOperator.IS_NOT,
+    right = hostValue(value)
+  )
+
+  /**
+   * This expression IS value.
+   *
+   * NULL is compared like any other value, so the result is never NULL. `null` is bound as NULL, or as the value that
+   * the column's transformer converts it to.
+   *
+   * Example:
+   * ```
+   * val subtitle: String? = null
+   * BOOK.SUBTITLE IS_NOT_DISTINCT_FROM subtitle
+   * ```
+   *
+   * @param value The value to test against this expression
+   * @return Expression
+   */
+  infix fun IS_NOT_DISTINCT_FROM(value: W) = nullSafeComparison(
+    left = node,
+    operator = SqlOperator.IS,
+    right = hostValue(value)
   )
 
   /**
@@ -789,9 +874,9 @@ open class EncodableSqlExpression<W, out R, out N : SqlNullability, out T> inter
     right = hostValue(value)
   )
 
-  internal fun hostValue(value: W & Any) = ExpressionNode.Bound(hostArgument(value))
+  internal fun hostValue(value: W) = ExpressionNode.Bound(hostArgument(value))
 
-  private fun hostArgument(value: W & Any): NativeValue {
+  private fun hostArgument(value: W): NativeValue {
     requireHostValue(value)
     return encode(value)
   }

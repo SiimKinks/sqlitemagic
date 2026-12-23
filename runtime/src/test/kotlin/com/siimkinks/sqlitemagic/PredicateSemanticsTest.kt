@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.SqlType.BOOLEAN
 import com.siimkinks.sqlitemagic.SqlType.INT
 import com.siimkinks.sqlitemagic.SqlType.STRING
+import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Test
 
@@ -132,6 +133,31 @@ internal class PredicateSemanticsTest {
         label = "IS_NOT",
         predicate = PERSON.NAME IS_NOT "Ada",
         where = """"person"."name" != ?"""
+      ),
+      Case(
+        label = "IS_DISTINCT_FROM",
+        predicate = PERSON.NAME IS_DISTINCT_FROM "Ada",
+        where = """"person"."name" IS NOT ?"""
+      ),
+      Case(
+        label = "IS_NOT_DISTINCT_FROM",
+        predicate = PERSON.ID IS_NOT_DISTINCT_FROM PERSON.PARENT_ID,
+        where = """"person"."id" IS "person"."parent_id""""
+      ),
+      Case(
+        label = "numeric IS_DISTINCT_FROM",
+        predicate = PERSON.PARENT_ID IS_DISTINCT_FROM PERSON.AGE,
+        where = """"person"."parent_id" IS NOT "person"."age""""
+      ),
+      Case(
+        label = "numeric IS_NOT_DISTINCT_FROM",
+        predicate = PERSON.PARENT_ID IS_NOT_DISTINCT_FROM (PERSON.AGE + 1),
+        where = """"person"."parent_id" IS ("person"."age" + ?)"""
+      ),
+      Case(
+        label = "null-safe comparisons as operands",
+        predicate = !(PERSON.NAME IS_DISTINCT_FROM NULL) OR (PERSON.FLAG IS_NOT_DISTINCT_FROM PERSON.NAME.IS_NULL()),
+        where = """(NOT ("person"."name" IS NOT NULL)) OR ("person"."flag" IS ("person"."name" IS NULL))"""
       ),
       Case(
         label = "GREATER_THAN",
@@ -270,6 +296,95 @@ internal class PredicateSemanticsTest {
           )
         )
       )
+  }
+
+  @Test
+  fun `null-safe comparisons are true or false for every NULL operand combination`() {
+    val nullText = (null as String?).asValue()
+    val ada = ("Ada" as String?).asValue()
+    val hostNull: String? = null
+    val distinct = listOf(
+      nullText IS_DISTINCT_FROM ada,
+      ada IS_DISTINCT_FROM nullText,
+      nullText IS_DISTINCT_FROM nullText,
+      ada IS_DISTINCT_FROM "Grace".asValue(),
+      ada IS_DISTINCT_FROM ada,
+      ada IS_DISTINCT_FROM hostNull,
+      nullText IS_DISTINCT_FROM hostNull
+    )
+    val notDistinct = listOf(
+      nullText IS_NOT_DISTINCT_FROM ada,
+      ada IS_NOT_DISTINCT_FROM nullText,
+      nullText IS_NOT_DISTINCT_FROM nullText,
+      ada IS_NOT_DISTINCT_FROM "Grace".asValue(),
+      ada IS_NOT_DISTINCT_FROM ada,
+      ada IS_NOT_DISTINCT_FROM hostNull,
+      nullText IS_NOT_DISTINCT_FROM hostNull
+    )
+    val expected = listOf(true, true, false, true, false, true, false)
+
+    personDatabase().use { database ->
+      val results = listOf(distinct, notDistinct).map { predicates ->
+        predicates.map { predicate ->
+          SELECT.COLUMN(predicate)
+            .usingConnection(database.connection)
+            .execute()
+            .single()
+        }
+      }
+
+      assertThat(results).isEqualTo(listOf(expected, expected.map(Boolean::not)))
+    }
+  }
+
+  @Test
+  fun `a null host value binds as the transformer stores null, or as NULL when it takes no null`() {
+    val absentType = requiredDecodedType(
+      storage = SqlStorage.STRING,
+      encode = { value: Token? -> value?.value ?: "absent" },
+      decode = ::Token,
+      encodingNullness = Required
+    )
+    val token: Token? = null
+    val query = SELECT.COLUMN(PERSON.ID)
+      .FROM(PERSON)
+      .WHERE(
+        ("person.token".expr(absentType) IS_DISTINCT_FROM token) AND
+            (PERSON.TOKEN IS_DISTINCT_FROM token) AND
+            (PERSON.TOKEN IS_NOT_DISTINCT_FROM (Token("g") as Token?))
+      )
+
+    assertThat(snapshot(query.compile())).isEqualTo(
+      PlanSnapshot(
+        sql = """SELECT "person"."id" FROM "main"."person" WHERE (((person.token) IS NOT ?) AND """ +
+            """("person"."token" IS NOT ?)) AND ("person"."token" IS ?)""",
+        arguments = listOf(
+          NativeValue.Text("absent"),
+          NativeValue.Null,
+          NativeValue.Text("db:g")
+        )
+      )
+    )
+    assertThat(query.rowsIn(::personDatabase)).isEqualTo(listOf(2L))
+  }
+
+  @Test
+  fun `null-safe comparisons of outer joined fields need no nullable lift`() {
+    val query = SELECT
+      .COLUMNS(PERSON.ID, PET.OWNER IS_DISTINCT_FROM PERSON.ID)
+      .FROM(PERSON)
+      .LEFT_JOIN(PET)
+      .ON((PET.OWNER IS PERSON.ID) AND (PET.NAME IS_NOT "Tom"))
+      .ORDER_BY(PERSON.ID.ASC())
+
+    assertThat(query.rowsIn(::petDatabase)).isEqualTo(
+      listOf(
+        Row2(1L, false),
+        Row2(2L, false),
+        Row2(3L, true),
+        Row2(4L, true)
+      )
+    )
   }
 
   @Test

@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic.runtime.model.catalog
 
 import com.siimkinks.sqlitemagic.AND
+import com.siimkinks.sqlitemagic.IS_DISTINCT_FROM
 import com.siimkinks.sqlitemagic.ImmutableValueWithFieldsTable.Companion.IMMUTABLE_VALUE_WITH_FIELDS
 import com.siimkinks.sqlitemagic.OR
 import com.siimkinks.sqlitemagic.runtime.model.QueryPredicateCase
@@ -15,6 +16,16 @@ internal object QueryPredicateCatalog {
     QueryPredicateCase(
       name = "IS_NOT",
       predicate = { IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_NOT false },
+      expectedValues = listOf("non-null-string-1", "non-null-string-3")
+    ),
+    QueryPredicateCase(
+      name = "IS_DISTINCT_FROM null",
+      predicate = { IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_DISTINCT_FROM null },
+      expectedValues = listOf("non-null-string-1", "non-null-string-2", "non-null-string-3")
+    ),
+    QueryPredicateCase(
+      name = "IS_NOT_DISTINCT_FROM",
+      predicate = { IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_NOT_DISTINCT_FROM true },
       expectedValues = listOf("non-null-string-1", "non-null-string-3")
     ),
     QueryPredicateCase(

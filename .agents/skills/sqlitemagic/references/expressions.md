@@ -31,7 +31,8 @@ a type must be written, copy the IDE's inferred type. The checks they enable:
 
 Any two numeric expressions compare natively (`BOOK.ID IS BOOK.PAGES`, `Long` with `Int`), through the top-level
 extension: `import com.siimkinks.sqlitemagic.IS` (likewise `GREATER_THAN`, `IN`, `BETWEEN`, …). Same-type comparisons
-are members and need no import.
+are members and need no import. Comparing a non-null field with a nullable value through `IS_DISTINCT_FROM` or
+`IS_NOT_DISTINCT_FROM` is an extension too, so import it.
 
 ## Values
 
@@ -58,6 +59,7 @@ are members and need no import.
 | SQL | DSL (infix / dot) |
 | --- | --- |
 | `a = b`, `a != b` | `a IS b`, `a IS_NOT b` / `a.IS(b)` |
+| `a IS NOT b`, `a IS b` (NULL-safe) | `a IS_DISTINCT_FROM b`, `a IS_NOT_DISTINCT_FROM b` |
 | `<`, `<=`, `>`, `>=` | `LESS_THAN`, `LESS_OR_EQUAL`, `GREATER_THAN`, `GREATER_OR_EQUAL` |
 | `IN (…)`, `NOT IN` | `a IN listOf(…)`, `a IN arrayOf(…)`, `a.IN(1L, 2L)`, `a IN query`; `NOT_IN` |
 | `BETWEEN x AND y` | `a BETWEEN x AND y`, `a.BETWEEN(x).AND(y)`; `NOT_BETWEEN` |
@@ -69,6 +71,10 @@ are members and need no import.
 
 - `IS` means SQL `=`: comparing with NULL yields NULL, never true. Test NULL with `IS_NULL()`; host values passed to
   `IS` must be non-null.
+- `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM` are `IS_NOT` and `IS` for operands that can be NULL: NULL equals NULL
+  and differs from everything else, so the result is a non-null `Boolean`. The host value can be `null`, so a nullable
+  parameter needs no branch: `AUTHOR.NICKNAME IS_NOT_DISTINCT_FROM nickname`. `null` binds as SQL NULL, unless the
+  property is nullable and its transformer stores another value for `null`; then it binds that value.
 - A `Boolean` field is itself a predicate: `WHERE (BOOK_FLAGS.ARCHIVED)`, `WHERE (!BOOK_FLAGS.ARCHIVED)`.
 - Ordered comparisons, `BETWEEN` and `LIKE` work on any type; transformed values compare by their stored form.
 - `BETWEEN` returns an unfinished range: parenthesize it as the right operand of a Boolean operator,

@@ -4,7 +4,9 @@ import com.siimkinks.sqlitemagic.AND
 import com.siimkinks.sqlitemagic.EntityWithRelationshipTable.Companion.ENTITY_WITH_RELATIONSHIP
 import com.siimkinks.sqlitemagic.GREATER_OR_EQUAL
 import com.siimkinks.sqlitemagic.IS
+import com.siimkinks.sqlitemagic.IS_DISTINCT_FROM
 import com.siimkinks.sqlitemagic.IS_NOT
+import com.siimkinks.sqlitemagic.IS_NOT_DISTINCT_FROM
 import com.siimkinks.sqlitemagic.ImmutableValueWithFieldsTable.Companion.IMMUTABLE_VALUE_WITH_FIELDS
 import com.siimkinks.sqlitemagic.LESS_THAN
 import com.siimkinks.sqlitemagic.SELECT
@@ -111,6 +113,10 @@ internal class SelectComparisonSqlTest {
       cases = listOf(
         (related IS relatedId) to "= ?",
         (related IS_NOT relatedId) to "!= ?",
+        (related IS_DISTINCT_FROM relatedId) to "IS NOT ?",
+        (related IS_NOT_DISTINCT_FROM null) to "IS ?",
+        (related IS_DISTINCT_FROM related) to """IS NOT "entity_with_relationship"."related_entity"""",
+        (related IS_NOT_DISTINCT_FROM ENTITY_WITH_RELATIONSHIP.ID) to """IS "entity_with_relationship"."id"""",
         (related IN arrayOf(relatedId)) to "IN (?)",
         (related NOT_IN arrayOf(relatedId)) to "NOT IN (?)",
         (related GREATER_THAN relatedId) to "> ?",

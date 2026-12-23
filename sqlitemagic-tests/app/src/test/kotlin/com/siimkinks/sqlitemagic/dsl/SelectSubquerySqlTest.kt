@@ -5,7 +5,9 @@ import com.siimkinks.sqlitemagic.GREATER_OR_EQUAL
 import com.siimkinks.sqlitemagic.GREATER_THAN
 import com.siimkinks.sqlitemagic.IN
 import com.siimkinks.sqlitemagic.IS
+import com.siimkinks.sqlitemagic.IS_DISTINCT_FROM
 import com.siimkinks.sqlitemagic.IS_NOT
+import com.siimkinks.sqlitemagic.IS_NOT_DISTINCT_FROM
 import com.siimkinks.sqlitemagic.ImmutableValueWithFieldsTable.Companion.IMMUTABLE_VALUE_WITH_FIELDS
 import com.siimkinks.sqlitemagic.LESS_OR_EQUAL
 import com.siimkinks.sqlitemagic.LESS_THAN
@@ -31,6 +33,8 @@ internal class SelectSubquerySqlTest {
       cases = listOf(
         (value IS subquery.asScalar()) to "=",
         (value IS_NOT subquery.asScalar()) to "!=",
+        (value IS_DISTINCT_FROM subquery.asScalar()) to "IS NOT",
+        (value IS_NOT_DISTINCT_FROM subquery.asScalar()) to "IS",
         (value IN subquery) to "IN",
         (value NOT_IN subquery) to "NOT IN"
       )
@@ -131,6 +135,8 @@ internal class SelectSubquerySqlTest {
       cases = listOf(
         (related IS integers.asScalar()) to "=",
         (related IS_NOT integers.asScalar()) to "!=",
+        (related IS_DISTINCT_FROM integers.asScalar()) to "IS NOT",
+        (related IS_NOT_DISTINCT_FROM integers.asScalar()) to "IS",
         (related IN integers) to "IN",
         (related NOT_IN integers) to "NOT IN",
         (related GREATER_THAN integers.asScalar()) to ">",
