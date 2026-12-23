@@ -55,6 +55,7 @@ tasks.named('compileTestKotlin', KotlinCompile) {
 }
 
 tasks.withType(Test).configureEach {
+  maxHeapSize = '2g'
   useJUnitPlatform()
   systemProperty 'sqlitemagic.test.jvmTarget', libs.versions.java.version.get()
   systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
