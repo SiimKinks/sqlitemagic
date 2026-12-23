@@ -32,52 +32,59 @@ data class TodoItem(
   val completed: Boolean = false
 ) {
   fun rename(title: String) = (
-      UPDATE
-          TABLE TODO_ITEM
-          SET (TODO_ITEM.TITLE to validName(title))
-          WHERE (TODO_ITEM.ID IS checkNotNull(id))
-      )
-    .observe()
+    UPDATE
+        TABLE TODO_ITEM
+        SET (TODO_ITEM.TITLE to validName(title))
+        WHERE (TODO_ITEM.ID IS checkNotNull(id))
+  )
+  .observe()
 
   fun setCompleted(value: Boolean) = (
-      UPDATE
-          TABLE TODO_ITEM
-          SET (TODO_ITEM.COMPLETED to value)
-          WHERE (TODO_ITEM.ID IS checkNotNull(id))
-      )
-    .observe()
+    UPDATE
+        TABLE TODO_ITEM
+        SET (TODO_ITEM.COMPLETED to value)
+        WHERE (TODO_ITEM.ID IS checkNotNull(id))
+  )
+  .observe()
 
   companion object {
     fun itemsFor(listId: Long) = (
-        SELECT
-            FROM TODO_ITEM
-            WHERE (TODO_ITEM.LIST IS listId)
-            ORDER_BY arrayOf(TODO_ITEM.COMPLETED.ASC(), TODO_ITEM.TITLE.ASC())
-        )
+      SELECT
+          FROM TODO_ITEM
+          WHERE (TODO_ITEM.LIST IS listId)
+          ORDER_BY arrayOf(TODO_ITEM.COMPLETED.ASC(), TODO_ITEM.TITLE.ASC())
+    )
 
     private val searchList = TODO_ITEM.LIST.asParameter("listId")
     private val searchTerms = TODO_ITEM.TITLE.asParameter("terms")
 
     private val searchPlan = (
-        SELECT.COLUMNS(TODO_ITEM, HIGHLIGHT(TODO_ITEM_FTS.TITLE, MATCH_START, MATCH_END))
-            FROM TODO_ITEM
-            WHERE ((TODO_ITEM.LIST IS searchList) AND (TODO_ITEM_FTS MATCH searchTerms))
-            ORDER_BY TODO_ITEM_FTS.RANK.ASC()
-        )
-      .mapTo(::TodoItemMatch)
-      .compile()
+      SELECT
+          .COLUMNS(
+            TODO_ITEM,
+            HIGHLIGHT(TODO_ITEM_FTS.TITLE, MATCH_START, MATCH_END)
+          )
+          FROM TODO_ITEM
+          WHERE ((TODO_ITEM.LIST IS searchList) AND (TODO_ITEM_FTS MATCH searchTerms))
+          ORDER_BY TODO_ITEM_FTS.RANK.ASC()
+    )
+    .mapTo(::TodoItemMatch)
+    .compile()
 
     fun search(listId: Long, text: String) = searchPlan.bind(
       searchList TO listId,
-      searchTerms TO TODO_ITEM_FTS.terms(text = text, prefix = true)
+      searchTerms TO TODO_ITEM_FTS.terms(
+        text = text,
+        prefix = true
+      )
     )
 
     fun countItemsFor(listId: Long) = (
-        SELECT
-            FROM TODO_ITEM
-            WHERE ((TODO_ITEM.LIST IS listId) AND (TODO_ITEM.COMPLETED IS false))
-        )
-      .count()
+      SELECT
+          FROM TODO_ITEM
+          WHERE ((TODO_ITEM.LIST IS listId) AND (TODO_ITEM.COMPLETED IS false))
+    )
+    .count()
 
     fun create(
       list: TodoList,
@@ -90,12 +97,10 @@ data class TodoItem(
           .singleOrNull()
         TodoItem(
           title = validName(title),
-          list = checkNotNull(persistedList) {
-            "The list no longer exists."
-          }
+          list = checkNotNull(persistedList) { "The list no longer exists." }
         )
-          .persist()
-          .execute()
+        .persist()
+        .execute()
       }
     }
   }

@@ -23,10 +23,18 @@ fun TodoApp() {
     isSystemInDarkTheme() -> darkColorScheme(primary = Color(0xFFB6CEFF))
     else -> lightColorScheme(primary = Color(0xFF315DA8))
   }
-  var selectedListId by rememberSaveable { mutableStateOf<Long?>(null) }
-  var dialog by remember { mutableStateOf<TodoDialog?>(null) }
-  var saving by remember { mutableStateOf(false) }
-  val writes = remember { CompositeDisposable() }
+  var selectedListId by rememberSaveable {
+    mutableStateOf<Long?>(null)
+  }
+  var dialog by remember {
+    mutableStateOf<TodoDialog?>(null)
+  }
+  var saving by remember {
+    mutableStateOf(false)
+  }
+  val writes = remember {
+    CompositeDisposable()
+  }
   DisposableEffect(writes) {
     onDispose(writes::dispose)
   }
@@ -37,7 +45,8 @@ fun TodoApp() {
     if (isDialogWrite) saving = true
     // Schedule all writes here, including generated delete operations.
     writes.add(
-      operation.subscribeOn(Schedulers.io())
+      operation
+        .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread())
         .subscribe {
           if (isDialogWrite) saving = false
@@ -69,7 +78,9 @@ fun TodoApp() {
       onDismiss = { dialog = null },
       onWrite = onWrite,
       onListDeleted = {
-        if (selectedListId == it.id) selectedListId = null
+        if (selectedListId == it.id) {
+          selectedListId = null
+        }
       }
     )
   }

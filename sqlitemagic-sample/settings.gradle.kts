@@ -1,8 +1,13 @@
 pluginManagement {
   repositories {
     exclusiveContent {
-      forRepository { mavenLocal() }
-      filter { includeGroup("com.siimkinks.sqlitemagic") }
+      forRepository {
+        mavenLocal()
+      }
+      filter {
+        includeGroup("com.siimkinks.kotlinformat")
+        includeGroup("com.siimkinks.sqlitemagic")
+      }
     }
     google()
     mavenCentral()
@@ -14,8 +19,12 @@ dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
     exclusiveContent {
-      forRepository { mavenLocal() }
-      filter { includeGroup("com.siimkinks.sqlitemagic") }
+      forRepository {
+        mavenLocal()
+      }
+      filter {
+        includeGroup("com.siimkinks.sqlitemagic")
+      }
     }
     google()
     mavenCentral()
@@ -23,4 +32,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SqliteMagicSample"
+
 include(":app")

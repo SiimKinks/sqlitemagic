@@ -38,7 +38,9 @@ internal class BoldMatchesTest {
         "Buy oat \u0002milk\u0003",
         buildAnnotatedString {
           append("Buy oat ")
-          withStyle(bold) { append("milk") }
+          withStyle(bold) {
+            append("milk")
+          }
         }
       ),
       argumentSet(
@@ -47,9 +49,13 @@ internal class BoldMatchesTest {
         "Buy \u0002milk\u0003, more \u0002milk\u0003",
         buildAnnotatedString {
           append("Buy ")
-          withStyle(bold) { append("milk") }
+          withStyle(bold) {
+            append("milk")
+          }
           append(", more ")
-          withStyle(bold) { append("milk") }
+          withStyle(bold) {
+            append("milk")
+          }
         }
       ),
       argumentSet(
@@ -64,7 +70,9 @@ internal class BoldMatchesTest {
         "a\u0002b \u0002c\u0003",
         buildAnnotatedString {
           append("a\u0002b ")
-          withStyle(bold) { append("c") }
+          withStyle(bold) {
+            append("c")
+          }
         }
       ),
       argumentSet(
@@ -73,7 +81,9 @@ internal class BoldMatchesTest {
         "\u0002\u0002x\u0003",
         buildAnnotatedString {
           append("\u0002")
-          withStyle(bold) { append("x") }
+          withStyle(bold) {
+            append("x")
+          }
         }
       ),
       argumentSet(
@@ -82,7 +92,9 @@ internal class BoldMatchesTest {
         "a\u0003 \u0002b\u0003",
         buildAnnotatedString {
           append("a\u0003 ")
-          withStyle(bold) { append("b") }
+          withStyle(bold) {
+            append("b")
+          }
         }
       )
     )

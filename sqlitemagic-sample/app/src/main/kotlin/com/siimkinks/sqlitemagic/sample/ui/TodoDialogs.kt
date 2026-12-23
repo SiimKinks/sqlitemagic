@@ -20,9 +20,18 @@ import com.siimkinks.sqlitemagic.sample.data.TodoItem
 import com.siimkinks.sqlitemagic.sample.data.TodoList
 
 internal sealed interface TodoDialog {
-  data class EditList(val list: TodoList? = null) : TodoDialog
-  data class EditItem(val list: TodoList, val item: TodoItem? = null) : TodoDialog
-  data class DeleteList(val list: TodoList) : TodoDialog
+  data class EditList(
+    val list: TodoList? = null
+  ) : TodoDialog
+
+  data class EditItem(
+    val list: TodoList,
+    val item: TodoItem? = null
+  ) : TodoDialog
+
+  data class DeleteList(
+    val list: TodoList
+  ) : TodoDialog
 }
 
 @Composable
@@ -41,7 +50,10 @@ internal fun TodoDialogs(
           else -> "Rename list"
         },
         label = "List name",
-        initialValue = dialog.list?.name.orEmpty(),
+        initialValue = dialog
+          .list
+          ?.name
+          .orEmpty(),
         onDismiss = onDismiss,
         saving = saving,
         onSave = { name ->
@@ -61,7 +73,10 @@ internal fun TodoDialogs(
           else -> "Edit item"
         },
         label = "Item title",
-        initialValue = dialog.item?.title.orEmpty(),
+        initialValue = dialog
+          .item
+          ?.title
+          .orEmpty(),
         onDismiss = onDismiss,
         saving = saving,
         onSave = { title ->
@@ -88,7 +103,8 @@ internal fun TodoDialogs(
           TextButton(
             onClick = {
               onWrite(
-                operation = dialog.list
+                operation = dialog
+                  .list
                   .delete()
                   .observe()
                   .ignoreElement(),
@@ -99,13 +115,17 @@ internal fun TodoDialogs(
               )
             },
             enabled = !saving
-          ) { Text("Delete list") }
+          ) {
+            Text("Delete list")
+          }
         },
         dismissButton = {
           TextButton(
             onClick = onDismiss,
             enabled = !saving
-          ) { Text("Cancel") }
+          ) {
+            Text("Cancel")
+          }
         }
       )
       null -> Unit
@@ -122,8 +142,14 @@ private fun NameDialog(
   saving: Boolean,
   onSave: (String) -> Unit
 ) {
-  var value by rememberSaveable { mutableStateOf(initialValue) }
-  val save = { if (value.isNotBlank()) onSave(value.trim()) }
+  var value by rememberSaveable {
+    mutableStateOf(initialValue)
+  }
+  val save = {
+    if (value.isNotBlank()) {
+      onSave(value.trim())
+    }
+  }
   AlertDialog(
     onDismissRequest = { if (!saving) onDismiss() },
     title = { Text(title) },
@@ -142,13 +168,17 @@ private fun NameDialog(
       Button(
         onClick = save,
         enabled = value.isNotBlank() && !saving
-      ) { Text("Save") }
+      ) {
+        Text("Save")
+      }
     },
     dismissButton = {
       TextButton(
         onClick = onDismiss,
         enabled = !saving
-      ) { Text("Cancel") }
+      ) {
+        Text("Cancel")
+      }
     }
   )
 }

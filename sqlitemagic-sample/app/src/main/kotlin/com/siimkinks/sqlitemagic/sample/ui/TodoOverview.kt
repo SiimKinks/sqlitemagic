@@ -41,12 +41,16 @@ internal fun TodoOverview(
       .observe()
       .runQuery()
       .observeOn(AndroidSchedulers.mainThread())
-  }.subscribeAsState(initial = null)
+  }
+  .subscribeAsState(initial = null)
   val count by remember {
-    TodoList.COUNT.observe()
+    TodoList
+      .COUNT
+      .observe()
       .runQuery()
       .observeOn(AndroidSchedulers.mainThread())
-  }.subscribeAsState(initial = 0L)
+  }
+  .subscribeAsState(initial = 0L)
 
   TodoLayout(
     title = "Todo lists",
@@ -91,7 +95,9 @@ private fun Lists(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !saving) { onOpen(list) }
+            .clickable(enabled = !saving) {
+              onOpen(list)
+            }
             .padding(16.dp),
           verticalAlignment = Alignment.CenterVertically
         ) {
@@ -108,14 +114,18 @@ private fun Lists(
             modifier = Modifier.semantics {
               contentDescription = "Rename ${list.name}"
             }
-          ) { Text("Rename") }
+          ) {
+            Text("Rename")
+          }
           TextButton(
             onClick = { onDelete(list) },
             enabled = !saving,
             modifier = Modifier.semantics {
               contentDescription = "Delete ${list.name}"
             }
-          ) { Text("Delete") }
+          ) {
+            Text("Delete")
+          }
         }
         HorizontalDivider()
       }

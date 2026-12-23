@@ -10,23 +10,25 @@ import com.siimkinks.sqlitemagic.rxjava3.observe
 
 @Table
 data class TodoList(
-  @Id
-  val id: Long? = null,
+  @Id val id: Long? = null,
   val name: String
 ) {
   fun rename(name: String) = (
-      UPDATE
-          TABLE TODO_LIST
-          SET (TODO_LIST.NAME to validName(name))
-          WHERE (TODO_LIST.ID IS checkNotNull(id))
-      )
-    .observe()
+    UPDATE
+        TABLE TODO_LIST
+        SET (TODO_LIST.NAME to validName(name))
+        WHERE (TODO_LIST.ID IS checkNotNull(id))
+  )
+  .observe()
 
   companion object {
-    val COUNT = (SELECT FROM TODO_LIST)
-      .count()
+    val COUNT = (SELECT FROM TODO_LIST).count()
 
-    fun find(id: Long) = SELECT FROM TODO_LIST WHERE (TODO_LIST.ID IS id)
+    fun find(id: Long) = (
+      SELECT
+          FROM TODO_LIST
+          WHERE (TODO_LIST.ID IS id)
+    )
 
     fun create(name: String) = TodoList(name = validName(name))
       .insert()

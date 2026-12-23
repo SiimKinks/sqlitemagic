@@ -50,13 +50,16 @@ internal fun TodoDetail(
   onWrite: OnWrite
 ) {
   val parent by remember {
-    TodoList.find(listId)
+    TodoList
+      .find(listId)
       .observe()
       .runQuery()
       .observeOn(AndroidSchedulers.mainThread())
-  }.subscribeAsState(initial = null)
+  }
+  .subscribeAsState(initial = null)
   val items by remember {
-    TodoItem.itemsFor(listId)
+    TodoItem
+      .itemsFor(listId)
       .observe()
       .runQuery()
       .map { found ->
@@ -68,8 +71,11 @@ internal fun TodoDetail(
         }
       }
       .observeOn(AndroidSchedulers.mainThread())
-  }.subscribeAsState(initial = null)
-  var query by rememberSaveable { mutableStateOf("") }
+  }
+  .subscribeAsState(initial = null)
+  var query by rememberSaveable {
+    mutableStateOf("")
+  }
   val matches by remember(query) {
     when {
       query.isBlank() -> Observable.empty()
@@ -93,13 +99,16 @@ internal fun TodoDetail(
         }
         .observeOn(AndroidSchedulers.mainThread())
     }
-  }.subscribeAsState(initial = null)
+  }
+  .subscribeAsState(initial = null)
   val remaining by remember {
-    TodoItem.countItemsFor(listId)
+    TodoItem
+      .countItemsFor(listId)
       .observe()
       .runQuery()
       .observeOn(AndroidSchedulers.mainThread())
-  }.subscribeAsState(initial = 0L)
+  }
+  .subscribeAsState(initial = 0L)
 
   val list = parent?.singleOrNull()
   BackHandler {
@@ -243,14 +252,18 @@ private fun Items(
             modifier = Modifier.semantics {
               contentDescription = "Edit ${item.title}"
             }
-          ) { Text("Edit") }
+          ) {
+            Text("Edit")
+          }
           TextButton(
             onClick = { onDelete(item) },
             enabled = !saving,
             modifier = Modifier.semantics {
               contentDescription = "Delete ${item.title}"
             }
-          ) { Text("Delete") }
+          ) {
+            Text("Delete")
+          }
         }
         HorizontalDivider()
       }
@@ -263,7 +276,10 @@ private fun Items(
 
 private val bold = SpanStyle(fontWeight = FontWeight.Bold)
 
-internal fun boldMatches(title: String, highlighted: String) = buildAnnotatedString {
+internal fun boldMatches(
+  title: String,
+  highlighted: String
+) = buildAnnotatedString {
   var matchStart = -1
   highlighted.forEach { character ->
     when {

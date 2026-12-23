@@ -1,6 +1,7 @@
 [versions]
 agp = "9.5.1"
 kotlin = "2.4.21"
+kotlinformat = "1.0.0-SNAPSHOT"
 ksp = "2.3.13"
 sqlitemagic = "3.1.1-SNAPSHOT"
 compose-bom = "2026.09.00"
@@ -31,5 +32,6 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinformat = { id = "com.siimkinks.kotlinformat", version.ref = "kotlinformat" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 sqlitemagic = { id = "com.siimkinks.sqlitemagic", version.ref = "sqlitemagic" }

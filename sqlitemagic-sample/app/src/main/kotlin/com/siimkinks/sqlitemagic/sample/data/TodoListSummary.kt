@@ -12,24 +12,25 @@ import com.siimkinks.sqlitemagic.asScalar
 
 @View
 data class TodoListSummary(
-  @ViewColumn("todo_list")
-  val list: TodoList,
-  @ViewColumn("items_count")
-  val itemsCount: Long
+  @ViewColumn("todo_list") val list: TodoList,
+  @ViewColumn("items_count") val itemsCount: Long
 ) {
   companion object {
     @ViewQuery
     val QUERY = (
-        SELECT.COLUMNS(
-          TODO_LIST,
-          (SELECT
-              COLUMN COUNT()
-              FROM TODO_ITEM
-              WHERE ((TODO_ITEM.COMPLETED IS false) AND (TODO_ITEM.LIST IS TODO_LIST.ID)))
+      SELECT
+          .COLUMNS(
+            TODO_LIST,
+            (
+              SELECT
+                  COLUMN COUNT()
+                  FROM TODO_ITEM
+                  WHERE ((TODO_ITEM.COMPLETED IS false) AND (TODO_ITEM.LIST IS TODO_LIST.ID))
+            )
             .asScalar() AS "items_count"
-        )
-            FROM TODO_LIST
-            ORDER_BY TODO_LIST.NAME.ASC()
-        )
+          )
+          FROM TODO_LIST
+          ORDER_BY TODO_LIST.NAME.ASC()
+    )
   }
 }

@@ -79,10 +79,7 @@ internal fun TodoLayout(
 }
 
 @Composable
-internal fun EmptyMessage(
-  title: String,
-  body: String
-) = Column(
+internal fun EmptyMessage(title: String, body: String) = Column(
   modifier = Modifier
     .fillMaxSize()
     .padding(32.dp),

@@ -15,9 +15,7 @@ internal class DatabaseMigrationTest {
 
   @Test
   fun `all retained releases migrate to the current schema`() {
-    migrationHelper.use(
-      SqliteMagicMigrationTestHelper::validateAllMigrations
-    )
+    migrationHelper.use(SqliteMagicMigrationTestHelper::validateAllMigrations)
   }
 
   @Test
@@ -47,7 +45,9 @@ internal class DatabaseMigrationTest {
           assertEquals(
             MigrationTestResult(
               columns = listOf("id", "title", "list", "completed", "name"),
-              rows = listOf(listOf(11L, "Buy 'quoted' milk", 7L, 0L, "O'Brien's list"))
+              rows = listOf(
+                listOf(11L, "Buy 'quoted' milk", 7L, 0L, "O'Brien's list")
+              )
             ),
             database.query(
               "SELECT i.id,i.title,i.list,i.completed,l.name FROM todo_item i JOIN todo_list l ON l.id=i.list"

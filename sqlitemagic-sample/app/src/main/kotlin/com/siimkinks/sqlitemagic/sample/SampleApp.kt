@@ -14,7 +14,8 @@ import com.siimkinks.sqlitemagic.sample.BuildConfig.DB_VERSION
 class SampleApp : Application() {
   override fun onCreate() {
     super.onCreate()
-    SqliteMagic.builder(this)
+    SqliteMagic
+      .builder(this)
       .database(SqliteMagicDatabase())
       .driver(BundledSQLiteDriver())
       .openDefaultConnection()
