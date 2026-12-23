@@ -4,7 +4,6 @@ import android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT
 import android.database.sqlite.SQLiteDatabase.CONFLICT_NONE
 import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
 import androidx.sqlite.SQLiteStatement
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
@@ -49,7 +48,8 @@ internal class OperationContext private constructor(
   private var rememberedRelationshipIds: MutableMap<String, Long>? = null
   val generatedRelationshipIds get() = rememberedRelationshipIds.orEmpty()
 
-  fun rememberGeneratedId(columnName: String, rowId: Long) {
+  fun rememberGeneratedId(columnName: String, rowId: Long?) {
+    if (rowId == null) return
     val ids = rememberedRelationshipIds ?: HashMap<String, Long>().also { rememberedRelationshipIds = it }
     ids[columnName] = rowId
   }
@@ -147,7 +147,7 @@ internal class OperationContext private constructor(
     }
   }
 
-  private val inTransaction get() = sharedState.transactionDepth > 0
+  val inTransaction get() = sharedState.transactionDepth > 0
 
   fun entitySql() = connection.entitySql(
     moduleName = adapter.moduleName,
@@ -199,10 +199,12 @@ internal class OperationContext private constructor(
     )
   }
 
-  fun <T> executeInTransaction(operation: () -> T): T {
-    if (inTransaction) {
-      return operation()
-    }
+  inline fun <T> executeInTransaction(crossinline operation: () -> T) = when {
+    inTransaction -> operation()
+    else -> executeInNewTransaction { operation() }
+  }
+
+  fun <T> executeInNewTransaction(operation: () -> T): T {
     sharedState.transactionDepth++
     return try {
       connection.atomically(
@@ -257,8 +259,7 @@ internal fun OperationContext.logPersist(entity: Any?) = logDebug {
 
 private fun isSuccessful(result: Any?) = when (result) {
   is Boolean -> result
-  EntityInsertResult.Ignored -> false
-  EntityPersistResult.Ignored -> false
+  null, EntityPersistResult.Ignored -> false
   else -> true
 }
 

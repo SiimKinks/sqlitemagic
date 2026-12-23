@@ -649,11 +649,20 @@ internal class ModelIdentityRelationshipContractTest {
           """\"child\" INTEGER NOT NULL)""",
           "EntityRecursiveAdapter<ImmutableGeneratedParent",
           "adapter = SqliteMagic_ImmutableGeneratedChild_Adapter",
-          "when (val result = operations.insert(",
-          "when (val result = operations.persist(",
-          "result.rowId?.let",
-          "operations.rememberGeneratedId("
+          "if (!operations.insert(",
+          "if (!operations.persist("
         )
+        listOf(
+          "insertRelationships",
+          "persistRelationships"
+        ).forEach { function ->
+          it
+            .functionBody(function)
+            .assertContains("""generatedIdColumnName = "child"""")
+        }
+        it
+          .functionBody("updateRelationships")
+          .assertDoesNotContain("generatedIdColumnName")
       }
       .withGeneratedSource("SqliteMagic_ImmutableGeneratedParent_Dao.kt") { generatedSource ->
         generatedSource.assertContains(

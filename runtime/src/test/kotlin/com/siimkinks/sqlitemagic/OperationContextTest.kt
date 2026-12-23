@@ -7,7 +7,6 @@ import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.LogLevel.ERROR
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
 import com.siimkinks.sqlitemagic.internal.MutationResults
@@ -26,16 +25,17 @@ internal class OperationContextTest {
 
     assertThat(
       listOf(
-        connection.transactionResult(context.executeInTransaction { EntityInsertResult.Inserted(rowId = 7L) }),
+        connection.transactionResult(context.executeInTransaction { 7L }),
         connection.transactionResult(context.executeInTransaction { EntityPersistResult.Ignored }),
         connection.transactionResult(context.executeInTransaction { 0 }),
-        connection.transactionResult(ignoring.executeInTransaction { false })
+        connection.transactionResult(ignoring.executeInTransaction { false }),
+        connection.transactionResult(ignoring.executeInTransaction { null })
       )
     )
       .isEqualTo(
         listOf(
           TransactionResult(
-            result = EntityInsertResult.Inserted(rowId = 7L),
+            result = 7L,
             committed = 1,
             rolledBack = 0
           ),
@@ -53,6 +53,11 @@ internal class OperationContextTest {
             result = false,
             committed = 2,
             rolledBack = 2
+          ),
+          TransactionResult(
+            result = null,
+            committed = 2,
+            rolledBack = 3
           )
         )
       )

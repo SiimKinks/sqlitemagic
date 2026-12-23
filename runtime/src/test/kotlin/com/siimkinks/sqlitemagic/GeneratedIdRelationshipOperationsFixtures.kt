@@ -1,8 +1,6 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteStatement
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
-import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
@@ -130,23 +128,11 @@ private class GeneratedIdParentAdapter(
   override fun insertRelationships(
     entity: GeneratedIdParent,
     operations: EntityRelationshipOperations
-  ) = when (
-    val result = operations.insert(
-      adapter = childAdapter,
-      entity = entity.child
-    )
-  ) {
-    EntityInsertResult.Ignored -> false
-    is EntityInsertResult.Inserted -> {
-      result.rowId?.let {
-        operations.rememberGeneratedId(
-          columnName = "child",
-          rowId = it
-        )
-      }
-      true
-    }
-  }
+  ) = operations.insert(
+    adapter = childAdapter,
+    entity = entity.child,
+    generatedIdColumnName = "child"
+  )
 
   override fun updateRelationships(
     entity: GeneratedIdParent,
@@ -159,24 +145,11 @@ private class GeneratedIdParentAdapter(
   override fun persistRelationships(
     entity: GeneratedIdParent,
     operations: EntityRelationshipOperations
-  ) = when (
-    val result = operations.persist(
-      adapter = childAdapter,
-      entity = entity.child
-    )
-  ) {
-    EntityPersistResult.Ignored -> false
-    EntityPersistResult.Updated -> true
-    is EntityPersistResult.Inserted -> {
-      result.rowId?.let {
-        operations.rememberGeneratedId(
-          columnName = "child",
-          rowId = it
-        )
-      }
-      true
-    }
-  }
+  ) = operations.persist(
+    adapter = childAdapter,
+    entity = entity.child,
+    generatedIdColumnName = "child"
+  )
 }
 
 internal class GeneratedIdAdapters {

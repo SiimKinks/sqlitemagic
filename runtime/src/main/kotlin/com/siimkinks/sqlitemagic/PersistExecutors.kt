@@ -3,11 +3,11 @@ package com.siimkinks.sqlitemagic
 import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.APPLIED
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.IGNORED
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
+import com.siimkinks.sqlitemagic.internal.insertedRowId
 import com.siimkinks.sqlitemagic.internal.recursiveOrNull
 
 internal object PersistExecutors {
@@ -58,10 +58,11 @@ internal object PersistExecutors {
       }
       else -> {
         context.logPersist(entity = entity)
-        val updated = adapter.hasIdentityValue(
+        val hasIdentityValue = columnName in context.generatedRelationshipIds || adapter.hasIdentityValue(
           entity = entity,
           columnName = columnName
-        ) && UpdateExecutors.updateEntity(
+        )
+        val updated = hasIdentityValue && UpdateExecutors.updateEntity(
           adapter = adapter,
           entity = entity,
           context = context,
@@ -75,35 +76,31 @@ internal object PersistExecutors {
           }
           else -> {
             logPersistUpdateFailed()
-            val insertResult = when {
-              context.ignoreNullValues -> InsertExecutors.mapResult(
+            val rowId = when {
+              context.ignoreNullValues -> InsertExecutors.insertNotNullValues(
                 adapter = adapter,
-                rowId = InsertExecutors.executeIgnoringNullValues(
-                  adapter = adapter,
-                  entity = entity,
-                  context = context
-                ),
-                conflictAlgorithm = context.conflictAlgorithm,
-                failureMessage = { "Failed to persist $entity" }
+                entity = entity,
+                context = context
               )
-              else -> InsertExecutors.execute(
+              else -> InsertExecutors.insertEntity(
                 adapter = adapter,
                 entity = entity,
                 context = context,
-                standalone = false
+                logOperation = false
               )
             }
-            when (insertResult) {
-              EntityInsertResult.Ignored -> {
-                if (recursiveAdapter != null) {
-                  context.sendTableTriggers(adapter)
-                }
-                EntityPersistResult.Ignored
-              }
-              is EntityInsertResult.Inserted -> {
-                context.sendTableTriggers(adapter)
-                logPersistInsertId(rowId = insertResult.rowId)
-                EntityPersistResult.Inserted(insertResult.rowId)
+            if (rowId == null && context.conflictAlgorithm != CONFLICT_IGNORE) {
+              throw OperationFailedException("Failed to persist $entity")
+            }
+            if (rowId != null || recursiveAdapter != null) {
+              context.sendTableTriggers(adapter)
+            }
+            when (rowId) {
+              null -> EntityPersistResult.Ignored
+              else -> {
+                val insertedRowId = adapter.insertedRowId(rowId)
+                logPersistInsertId(rowId = insertedRowId)
+                EntityPersistResult.Inserted(insertedRowId)
               }
             }
           }

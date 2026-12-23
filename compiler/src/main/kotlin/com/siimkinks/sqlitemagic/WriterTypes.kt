@@ -12,10 +12,8 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteBuilder
 import com.siimkinks.sqlitemagic.entity.EntityDeleteByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
-import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
@@ -126,8 +124,6 @@ internal object WriterTypes {
   val BULK_DELETE_BUILDER = BulkDeleteBuilder::class.asClassName()
   val BULK_DELETE_BY_COLUMN_BUILDER = BulkDeleteByColumnBuilder::class.asClassName()
   val DELETE_TABLE_BUILDER = DeleteTableBuilder::class.asClassName()
-  val ENTITY_INSERT_RESULT = EntityInsertResult::class.asClassName()
-  val ENTITY_PERSIST_RESULT = EntityPersistResult::class.asClassName()
   val ENTITY_ADAPTER = EntityAdapter::class.asClassName()
   val ENTITY_IDENTITY_ADAPTER = EntityIdentityAdapter::class.asClassName()
   val ENTITY_DEFAULT_IDENTITY_ADAPTER = EntityDefaultIdentityAdapter::class.asClassName()

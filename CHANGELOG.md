@@ -8,6 +8,9 @@ Version 3.1.1 _(unreleased)_
   for each parent row you delete, add `@Index` to the property or put it first in a composite index
 * Fix: Inserting, updating or deleting entities in a persistent table no longer modifies a temporary table with
   the same name
+* Fix: Inserting or persisting an entity graph now stores the correct ID when a related entity's `@Id` is itself a
+  relationship to an entity with a newly generated ID. Previously the placeholder ID, such as `0`, was stored, or
+  persisting failed with a `UNIQUE` constraint error if a row with the generated ID already existed
 * Fix: Editing an unrelated file no longer makes SqliteMagic regenerate code for every model. When you edit a model,
   SqliteMagic regenerates only the code affected by that change
 * Fix: `clearData()` now clears child tables before their parents where possible, avoiding costly row-by-row

@@ -321,7 +321,8 @@ internal class TableSeedResolver(
       isHandledRecursively = source.isHandledRecursively,
       onDeleteCascade = source.onDeleteCascade,
       canConstructWithOnlyId = canConstructWithOnlyId,
-      needsGeneratedId = targetId.id?.run { isAutoIncrement && !canAssignGeneratedId } == true,
+      needsGeneratedId = targetId.id?.run { isAutoIncrement && !canAssignGeneratedId } == true ||
+          targetId.needsGeneratedRelationshipId,
       referencedTableNames = GenerationNames(targetArtifactStem),
       referencedIdRelationship = targetId.relationship
     )

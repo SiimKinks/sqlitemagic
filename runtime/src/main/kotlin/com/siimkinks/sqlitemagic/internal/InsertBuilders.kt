@@ -4,6 +4,7 @@ import com.siimkinks.sqlitemagic.InsertExecutors
 import com.siimkinks.sqlitemagic.OperationContext
 import com.siimkinks.sqlitemagic.entity.EntityBulkInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
+import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 
 @InternalSqliteMagicApi
 class InsertBuilder<M>(
@@ -11,11 +12,15 @@ class InsertBuilder<M>(
   entity: M
 ) : OperationBuilder<EntityInsertBuilder>(adapter), EntityInsertBuilder {
   private val insert = { context: OperationContext ->
-    InsertExecutors.execute(
+    val rowId = InsertExecutors.execute(
       adapter = adapter,
       entity = entity,
       context = context
     )
+    when (rowId) {
+      null -> EntityInsertResult.Ignored
+      else -> EntityInsertResult.Inserted(adapter.insertedRowId(rowId))
+    }
   }
 
   override fun execute() = perform(operation = insert)

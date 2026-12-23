@@ -18,7 +18,6 @@ import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_INSERT
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_INSERT_RELATIONSHIPS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_PERSIST
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_PERSIST_RELATIONSHIPS
-import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_REMEMBER_GENERATED_ID
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE_RELATIONSHIPS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE_STATEMENT_SQL
@@ -29,19 +28,15 @@ import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_DEFAULT_IDENTITY_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_GENERATED_ID_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_IDENTITY_ADAPTER
-import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_INSERT_RESULT
-import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_PERSIST_RESULT
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_RECURSIVE_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_RELATIONSHIP_OPERATIONS
 import com.siimkinks.sqlitemagic.WriterTypes.STRING_ARRAY
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
 import com.siimkinks.sqlitemagic.utils.callCode
-import com.siimkinks.sqlitemagic.utils.namedArgument
 import com.siimkinks.sqlitemagic.utils.qualifiedSqlIdentifier
 import com.siimkinks.sqlitemagic.utils.quoteSqlIdentifier
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.BOOLEAN
-import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
@@ -224,49 +219,23 @@ internal class ModelAdapterWriter(
           column.isModelPathNullable -> CodeBlock.of("it")
           else -> access
         }
-        val operationCall = CodeBlock.of(
-          "%N.%N(adapter = %T, entity = %L)",
+        val generatedIdArgument = when {
+          operation != RelationshipOperation.UPDATE && column.needsGeneratedRelationshipId -> CodeBlock.of(
+            ", generatedIdColumnName = %S",
+            column.columnName
+          )
+          else -> CodeBlock.of("")
+        }
+        beginControlFlow(
+          "if (!%N.%N(adapter = %T, entity = %L%L))",
           VARIABLE_OPERATIONS,
           operation.operationName,
           checkNotNull(column.relationship).referencedTableNames.adapterClassName,
-          relationshipEntity
+          relationshipEntity,
+          generatedIdArgument
         )
-        when (val resultType = operation.resultType) {
-          null -> beginControlFlow("if (!%L)", operationCall)
-            .addStatement("successful = false")
-            .endControlFlow()
-          else -> when {
-            !column.needsGeneratedRelationshipId -> beginControlFlow(
-              "if (%L is %T.Ignored)",
-              operationCall,
-              resultType
-            )
-              .addStatement("successful = false")
-              .endControlFlow()
-            else -> beginControlFlow("when (val result = %L)", operationCall)
-              .addStatement("is %T.Ignored -> successful = false", resultType)
-              .apply {
-                if (operation == RelationshipOperation.PERSIST) {
-                  addStatement("is %T.Updated -> Unit", resultType)
-                }
-              }
-              .beginControlFlow("is %T.Inserted ->", resultType)
-              .beginControlFlow("result.rowId?.let")
-              .addStatement(
-                "%L",
-                callCode(
-                  callee = CodeBlock.of("%N.%N", VARIABLE_OPERATIONS, METHOD_REMEMBER_GENERATED_ID),
-                  arguments = listOf(
-                    namedArgument("columnName", "%S", column.columnName),
-                    namedArgument("rowId", "it")
-                  )
-                )
-              )
-              .endControlFlow()
-              .endControlFlow()
-              .endControlFlow()
-          }
-        }
+          .addStatement("successful = false")
+          .endControlFlow()
         if (column.isModelPathNullable) {
           endControlFlow()
         }
@@ -378,23 +347,19 @@ internal class ModelAdapterWriter(
 
 private enum class RelationshipOperation(
   val functionName: String,
-  val operationName: String,
-  val resultType: ClassName?
+  val operationName: String
 ) {
   INSERT(
     functionName = METHOD_INSERT_RELATIONSHIPS,
-    operationName = METHOD_INSERT,
-    resultType = ENTITY_INSERT_RESULT
+    operationName = METHOD_INSERT
   ),
   UPDATE(
     functionName = METHOD_UPDATE_RELATIONSHIPS,
-    operationName = METHOD_UPDATE,
-    resultType = null
+    operationName = METHOD_UPDATE
   ),
   PERSIST(
     functionName = METHOD_PERSIST_RELATIONSHIPS,
-    operationName = METHOD_PERSIST,
-    resultType = ENTITY_PERSIST_RESULT
+    operationName = METHOD_PERSIST
   )
 }
 

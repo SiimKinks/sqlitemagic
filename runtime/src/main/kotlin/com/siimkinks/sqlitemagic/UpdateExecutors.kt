@@ -110,7 +110,7 @@ internal object UpdateExecutors {
     return context.withBoundUpdateStatement(
       tableSource = adapter.tableSource,
       resolutionColumn = columnName,
-      resolutionValue = adapter.identity(
+      resolutionValue = context.generatedRelationshipIds[columnName] ?: adapter.identity(
         entity = entity,
         columnName = columnName
       ),

@@ -51,7 +51,6 @@ internal object GeneratedNames {
   const val METHOD_INSERT_RELATIONSHIPS = "insertRelationships"
   const val METHOD_UPDATE_RELATIONSHIPS = "updateRelationships"
   const val METHOD_PERSIST_RELATIONSHIPS = "persistRelationships"
-  const val METHOD_REMEMBER_GENERATED_ID = "rememberGeneratedId"
   const val METHOD_DELETE = "delete"
   const val METHOD_DELETE_TABLE = "deleteTable"
   const val METHOD_INSERT = "insert"

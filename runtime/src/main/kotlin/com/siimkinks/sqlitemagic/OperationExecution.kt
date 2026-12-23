@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic
 
 import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
+import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.DeferredCompletion
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
@@ -16,15 +17,26 @@ internal class RelationshipOperations(
 
   override fun <M> insert(
     adapter: EntityDefaultIdentityAdapter<M>,
-    entity: M
-  ) = InsertExecutors.execute(
-    adapter = adapter,
-    entity = entity,
-    context = context.relationshipContext(
+    entity: M,
+    generatedIdColumnName: String?
+  ): Boolean {
+    val relationshipContext = context.relationshipContext(
       adapter = adapter,
       ignoreNullValues = false
     )
-  )
+    val rowId = InsertExecutors.execute(
+      adapter = adapter,
+      entity = entity,
+      context = relationshipContext
+    ) ?: return false
+    rememberGeneratedId(
+      columnName = generatedIdColumnName,
+      adapter = adapter,
+      relationshipContext = relationshipContext,
+      rowId = rowId
+    )
+    return true
+  }
 
   override fun <M> update(
     adapter: EntityDefaultIdentityAdapter<M>,
@@ -41,21 +53,46 @@ internal class RelationshipOperations(
 
   override fun <M> persist(
     adapter: EntityDefaultIdentityAdapter<M>,
-    entity: M
-  ) = PersistExecutors.execute(
-    adapter = adapter,
-    entity = entity,
-    context = context.relationshipContext(
+    entity: M,
+    generatedIdColumnName: String?
+  ): Boolean {
+    val relationshipContext = context.relationshipContext(
       adapter = adapter,
       ignoreNullValues = ignoreNullValues
-    ),
-    columnName = adapter.defaultIdentityColumnName
-  )
+    )
+    val result = PersistExecutors.execute(
+      adapter = adapter,
+      entity = entity,
+      context = relationshipContext,
+      columnName = adapter.defaultIdentityColumnName
+    )
+    val rowId = when (result) {
+      EntityPersistResult.Ignored -> return false
+      EntityPersistResult.Updated -> null
+      is EntityPersistResult.Inserted -> result.rowId
+    }
+    rememberGeneratedId(
+      columnName = generatedIdColumnName,
+      adapter = adapter,
+      relationshipContext = relationshipContext,
+      rowId = rowId
+    )
+    return true
+  }
 
-  override fun rememberGeneratedId(columnName: String, rowId: Long) = context.rememberGeneratedId(
-    columnName = columnName,
-    rowId = rowId
-  )
+  private fun rememberGeneratedId(
+    columnName: String?,
+    adapter: EntityDefaultIdentityAdapter<*>,
+    relationshipContext: OperationContext,
+    rowId: Long?
+  ) {
+    if (columnName != null) {
+      context.rememberGeneratedId(
+        columnName = columnName,
+        rowId = relationshipContext.generatedRelationshipIds[adapter.defaultIdentityColumnName] ?: rowId
+      )
+    }
+  }
 }
 
 internal enum class BulkOperationOutcome {

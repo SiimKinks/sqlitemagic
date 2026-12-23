@@ -2164,10 +2164,16 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/EntityRecursi
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/internal/EntityRelationshipOperations {
-	public abstract fun insert (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/entity/EntityInsertResult;
-	public abstract fun persist (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;)Lcom/siimkinks/sqlitemagic/entity/EntityPersistResult;
-	public abstract fun rememberGeneratedId (Ljava/lang/String;J)V
+	public abstract fun insert (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;)Z
+	public static synthetic fun insert$default (Lcom/siimkinks/sqlitemagic/internal/EntityRelationshipOperations;Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
+	public abstract fun persist (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;)Z
+	public static synthetic fun persist$default (Lcom/siimkinks/sqlitemagic/internal/EntityRelationshipOperations;Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
 	public abstract fun update (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;)Z
+}
+
+public final class com/siimkinks/sqlitemagic/internal/EntityRelationshipOperations$DefaultImpls {
+	public static synthetic fun insert$default (Lcom/siimkinks/sqlitemagic/internal/EntityRelationshipOperations;Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
+	public static synthetic fun persist$default (Lcom/siimkinks/sqlitemagic/internal/EntityRelationshipOperations;Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Ljava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)Z
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/internal/EntityStatementBinder {

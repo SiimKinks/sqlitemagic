@@ -16,7 +16,7 @@ internal class RecursiveAdapterContractTest {
   private val compiler = SqliteMagicCompiler(::modelProcessingSteps)
 
   @Test
-  fun `recursive tables own graph helpers without a separate artifact or unused result bindings`() {
+  fun `recursive tables own graph helpers without a separate artifact or unused generated ID columns`() {
     compiler
       .compile(
         SourceFile.kotlin(
@@ -63,15 +63,10 @@ internal class RecursiveAdapterContractTest {
             "entity = it"
           )
           .assertContains(
-            "if (operations.insert(",
-            "is EntityInsertResult.Ignored",
-            "if (operations.persist(",
-            "is EntityPersistResult.Ignored"
+            "if (!operations.insert(",
+            "if (!operations.persist("
           )
-          .assertDoesNotContain(
-            "when (val result = operations.insert(",
-            "when (val result = operations.persist("
-          )
+          .assertDoesNotContain("generatedIdColumnName")
       }
   }
 }

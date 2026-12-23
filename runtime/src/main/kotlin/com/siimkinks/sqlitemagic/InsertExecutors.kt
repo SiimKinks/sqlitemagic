@@ -4,9 +4,6 @@ import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.APPLIED
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.IGNORED
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult.Ignored
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult.Inserted
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityGeneratedIdAdapter
@@ -19,30 +16,21 @@ internal object InsertExecutors {
   fun <M> execute(
     adapter: EntityAdapter<M>,
     entity: M,
-    context: OperationContext,
-    standalone: Boolean = true
-  ): EntityInsertResult {
-    val recursiveAdapter = when {
-      standalone -> adapter.recursiveOrNull()
-      else -> null
-    }
-    return when (recursiveAdapter) {
-      null -> insert(
+    context: OperationContext
+  ) = when (val recursiveAdapter = adapter.recursiveOrNull()) {
+    null -> insert(
+      adapter = adapter,
+      recursiveAdapter = null,
+      entity = entity,
+      context = context
+    )
+    else -> context.executeInTransaction {
+      insert(
         adapter = adapter,
-        recursiveAdapter = null,
+        recursiveAdapter = recursiveAdapter,
         entity = entity,
-        context = context,
-        standalone = standalone
+        context = context
       )
-      else -> context.executeInTransaction {
-        insert(
-          adapter = adapter,
-          recursiveAdapter = recursiveAdapter,
-          entity = entity,
-          context = context,
-          standalone = true
-        )
-      }
     }
   }
 
@@ -50,41 +38,41 @@ internal object InsertExecutors {
     adapter: EntityAdapter<M>,
     recursiveAdapter: EntityRecursiveAdapter<M>?,
     entity: M,
-    context: OperationContext,
-    standalone: Boolean
-  ): EntityInsertResult {
+    context: OperationContext
+  ): Long? {
     val relationshipsInserted = recursiveAdapter
       ?.insertRelationships(
         entity = entity,
         operations = RelationshipOperations(context)
       )
       ?: true
-    return when {
-      !relationshipsInserted && context.conflictAlgorithm == CONFLICT_IGNORE -> Ignored
-      !relationshipsInserted -> throw OperationFailedException("Failed to insert relationship for $entity")
-      else -> mapResult(
+    val rowId = when {
+      relationshipsInserted -> insertEntity(
         adapter = adapter,
-        rowId = executeInternal(
-          adapter = adapter,
-          entity = entity,
-          context = context,
-          logOperation = standalone
-        ),
-        conflictAlgorithm = context.conflictAlgorithm,
-        failureMessage = { "Failed to insert $entity" }
+        entity = entity,
+        context = context
       )
-    }.also { result ->
-      if (standalone && (result is Inserted || recursiveAdapter != null)) {
-        context.sendTableTriggers(adapter)
-      }
+      else -> null
     }
+    if (rowId == null && context.conflictAlgorithm != CONFLICT_IGNORE) {
+      throw OperationFailedException(
+        when {
+          relationshipsInserted -> "Failed to insert $entity"
+          else -> "Failed to insert relationship for $entity"
+        }
+      )
+    }
+    if (rowId != null || recursiveAdapter != null) {
+      context.sendTableTriggers(adapter)
+    }
+    return rowId
   }
 
-  private fun <M> executeInternal(
+  fun <M> insertEntity(
     adapter: EntityAdapter<M>,
     entity: M,
     context: OperationContext,
-    logOperation: Boolean
+    logOperation: Boolean = true
   ) = context.executeMutation(
     adapter = adapter,
     operation = mutation@{
@@ -113,7 +101,7 @@ internal object InsertExecutors {
     }
   )
 
-  fun <M> executeIgnoringNullValues(
+  fun <M> insertNotNullValues(
     adapter: EntityIdentityAdapter<M>,
     entity: M,
     context: OperationContext
@@ -179,22 +167,6 @@ internal object InsertExecutors {
     return rowId
   }
 
-  inline fun mapResult(
-    adapter: EntityAdapter<*>,
-    rowId: Long?,
-    conflictAlgorithm: Int,
-    failureMessage: () -> String
-  ) = when (rowId) {
-    null if conflictAlgorithm == CONFLICT_IGNORE -> Ignored
-    null -> throw OperationFailedException(failureMessage())
-    else -> Inserted(
-      when {
-        adapter.withoutRowId -> null
-        else -> rowId
-      }
-    )
-  }
-
   fun <M> executeBulk(
     adapter: EntityAdapter<M>,
     entities: Iterable<M>,
@@ -206,14 +178,14 @@ internal object InsertExecutors {
     context = context,
     isCancelled = isCancelled,
     operation = { entity ->
-      val result = execute(
+      val rowId = execute(
         adapter = adapter,
         entity = entity,
         context = context.childWithoutTableTriggers()
       )
-      when (result) {
-        is Inserted -> APPLIED
-        Ignored -> IGNORED
+      when (rowId) {
+        null -> IGNORED
+        else -> APPLIED
       }
     }
   )

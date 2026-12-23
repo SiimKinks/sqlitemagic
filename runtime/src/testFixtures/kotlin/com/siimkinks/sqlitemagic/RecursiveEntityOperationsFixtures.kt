@@ -13,8 +13,6 @@ import com.siimkinks.sqlitemagic.RecursiveOperationEvent.PARENT_INSERT_RELATIONS
 import com.siimkinks.sqlitemagic.RecursiveOperationEvent.PARENT_PERSIST_RELATIONSHIPS
 import com.siimkinks.sqlitemagic.RecursiveOperationEvent.PARENT_UPDATE
 import com.siimkinks.sqlitemagic.RecursiveOperationEvent.PARENT_UPDATE_RELATIONSHIPS
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
-import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRelationshipOperations
@@ -279,7 +277,7 @@ internal class RecursiveChildAdapter(
         operations.insert(
           adapter = grandchildAdapter,
           entity = it
-        ) != EntityInsertResult.Ignored
+        )
       }
       ?: true
   }
@@ -310,7 +308,7 @@ internal class RecursiveChildAdapter(
         operations.persist(
           adapter = grandchildAdapter,
           entity = it
-        ) != EntityPersistResult.Ignored
+        )
       }
       ?: true
   }
@@ -415,7 +413,7 @@ internal class RecursiveParentAdapter(
         operations.insert(
           adapter = childAdapter,
           entity = it
-        ) != EntityInsertResult.Ignored
+        )
       }
       ?: true
   }
@@ -445,7 +443,7 @@ internal class RecursiveParentAdapter(
         operations.persist(
           adapter = childAdapter,
           entity = it
-        ) != EntityPersistResult.Ignored
+        )
       }
       ?: true
   }

@@ -2,8 +2,6 @@ package com.siimkinks.sqlitemagic.internal
 
 import com.siimkinks.sqlitemagic.Unique
 import com.siimkinks.sqlitemagic.UniqueColumn
-import com.siimkinks.sqlitemagic.entity.EntityInsertResult
-import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 
 internal fun EntityAdapterMetadata.identityColumnName(column: Unique<*>) = when (column) {
   is UniqueColumn<*, *, *, *, *, *, *> -> {
@@ -13,6 +11,11 @@ internal fun EntityAdapterMetadata.identityColumnName(column: Unique<*>) = when 
 }
 
 internal fun <M> EntityAdapter<M>.recursiveOrNull() = this as? EntityRecursiveAdapter<M>
+
+internal fun EntityAdapterMetadata.insertedRowId(rowId: Long) = when {
+  withoutRowId -> null
+  else -> rowId
+}
 
 @InternalSqliteMagicApi
 interface EntityAdapterMetadata {
@@ -49,8 +52,9 @@ interface EntityRecursiveAdapter<M> : EntityAdapter<M> {
 interface EntityRelationshipOperations {
   fun <M> insert(
     adapter: EntityDefaultIdentityAdapter<M>,
-    entity: M
-  ): EntityInsertResult
+    entity: M,
+    generatedIdColumnName: String? = null
+  ): Boolean
 
   fun <M> update(
     adapter: EntityDefaultIdentityAdapter<M>,
@@ -59,13 +63,9 @@ interface EntityRelationshipOperations {
 
   fun <M> persist(
     adapter: EntityDefaultIdentityAdapter<M>,
-    entity: M
-  ): EntityPersistResult
-
-  fun rememberGeneratedId(
-    columnName: String,
-    rowId: Long
-  )
+    entity: M,
+    generatedIdColumnName: String? = null
+  ): Boolean
 }
 
 @InternalSqliteMagicApi
