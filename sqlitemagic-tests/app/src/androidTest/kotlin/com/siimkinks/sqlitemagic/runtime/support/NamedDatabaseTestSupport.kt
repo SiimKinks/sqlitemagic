@@ -11,6 +11,7 @@ import com.siimkinks.sqlitemagic.GeneratedDatabase
 import com.siimkinks.sqlitemagic.SqliteMagic
 import com.siimkinks.sqlitemagic.SqliteMagicDatabase
 import com.siimkinks.sqlitemagic.TestApp
+import com.siimkinks.sqlitemagic.TriggerDefinition
 import com.siimkinks.sqlitemagic.coroutines.dispatchCoroutineQueriesOn
 import com.siimkinks.sqlitemagic.rxjava2.scheduleRxQueriesOn
 import com.siimkinks.sqlitemagic.rxjava3.scheduleRxQueriesOn
@@ -37,12 +38,14 @@ internal fun reopenDefaultConnection() = testApplication().initDb()
 internal fun openNamedConnection(
   application: Application,
   databaseName: String,
-  database: GeneratedDatabase = SqliteMagicDatabase()
+  database: GeneratedDatabase = SqliteMagicDatabase(),
+  triggers: List<TriggerDefinition> = emptyList()
 ) = SqliteMagic
   .builder(application)
   .name(databaseName)
   .database(database)
   .driver(testDriver())
+  .triggers(triggers)
   .scheduleRxQueriesOn(Schedulers.trampoline())
   .scheduleRxQueriesOn(RxJava3Schedulers.trampoline())
   .dispatchCoroutineQueriesOn(Dispatchers.Unconfined)

@@ -10,6 +10,7 @@ import com.siimkinks.sqlitemagic.MutationStatement
 import com.siimkinks.sqlitemagic.ParameterAssignment
 import com.siimkinks.sqlitemagic.SqlExpression
 import com.siimkinks.sqlitemagic.Table
+import com.siimkinks.sqlitemagic.TableEffect
 
 internal data class MutationNode<H : MutationHead>(
   val head: H,
@@ -76,9 +77,14 @@ internal fun MutationNode<UpdateHead>.withAssignment(
 
 internal sealed interface MutationHead : SqlRenderable {
   val table: Table<*>
-  val deletedTable: String?
+  val effect: TableEffect
   val cache get() = true
   val skipped get() = false
+}
+
+internal fun writeEffect(conflictAlgorithm: Int) = when (conflictAlgorithm) {
+  CONFLICT_REPLACE -> TableEffect.REPLACE
+  else -> TableEffect.WRITE
 }
 
 internal class UpdateHead(
@@ -86,11 +92,7 @@ internal class UpdateHead(
   private val conflictAlgorithm: Int,
   private val assignments: List<ColumnAssignment>
 ) : MutationHead {
-  override val deletedTable
-    get() = when (conflictAlgorithm) {
-      CONFLICT_REPLACE -> table.name
-      else -> null
-    }
+  override val effect get() = writeEffect(conflictAlgorithm)
 
   override fun render(context: SqlRenderingContext) {
     context.addSource(table)
@@ -98,8 +100,8 @@ internal class UpdateHead(
       .append("UPDATE")
       .append(CONFLICT_VALUES[conflictAlgorithm])
       .append(' ')
-      .append(table.sqlSource)
-      .append(" SET ")
+    context.appendTarget(table)
+    context.sql.append(" SET ")
     context.renderAssignments(assignments)
   }
 
@@ -111,13 +113,12 @@ internal class UpdateHead(
 }
 
 internal class DeleteHead(override val table: Table<*>) : MutationHead {
-  override val deletedTable get() = table.name
+  override val effect get() = TableEffect.DELETE
 
   override fun render(context: SqlRenderingContext) {
     context.addSource(table)
-    context.sql
-      .append("DELETE FROM ")
-      .append(table.sqlSource)
+    context.sql.append("DELETE FROM ")
+    context.appendTarget(table)
   }
 }
 
@@ -140,7 +141,8 @@ internal fun compileMutation(
   renderable: SqlRenderable,
   connection: DbConnectionImpl?,
   tables: Array<out String>,
-  deletedTable: String? = null,
+  effect: TableEffect = TableEffect.WRITE,
+  throughView: Boolean = false,
   parameterValues: List<ParameterAssignment> = emptyList(),
   cache: Boolean = true,
   skipped: Boolean = false,
@@ -154,7 +156,8 @@ internal fun compileMutation(
       prepared = prepared,
       arguments = prepared.bind(parameterValues),
       tables = tables,
-      deletedTable = deletedTable,
+      effect = effect,
+      throughView = throughView,
       cache = cache,
       skipped = skipped,
       prelude = prelude

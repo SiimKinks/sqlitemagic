@@ -26,7 +26,7 @@ internal interface SqlRenderable {
  * they do not use reference the nearest enclosing occurrence, as SQL resolves names. A derived source's body is
  * non-lateral: its scope skips the query it is a source of.
  *
- * A context rendering a view [definition] writes values as literals and rejects parameters.
+ * A context rendering a view or trigger [definition] writes values as literals and rejects parameters.
  */
 internal class SqlRenderingContext(
   val definition: DefinitionFacts? = null,
@@ -36,11 +36,11 @@ internal class SqlRenderingContext(
   val bindings = mutableListOf<QueryBinding>()
   var parameters: MutableScatterSet<ParameterIdentity<*>>? = null
     private set
-  val dependencies = QueryDependencies.Builder(collectDirectSources = definition != null)
+  val dependencies = QueryDependencies.Builder(collectDirectSources = definition is ViewFacts)
   private var scope = SourceScope(
-    enclosing = null,
+    enclosing = (definition as? TriggerFacts)?.let(::rowScope),
     kind = ROOT,
-    exportedNames = definition?.exportedNames.orEmpty()
+    exportedNames = (definition as? ViewFacts)?.exportedNames.orEmpty()
   )
 
   private var ctes: MutableScatterMap<CteDeclaration, CteBody>? = null
@@ -235,6 +235,13 @@ internal class SqlRenderingContext(
 
   val derivedReader get() = scope.derivedReader
 
+  fun appendTarget(table: Table<*>) {
+    when (definition) {
+      is TriggerFacts -> sql.appendQuotedSqlIdentifier(table.name)
+      else -> sql.append(table.sqlSource)
+    }
+  }
+
   fun addSource(table: Table<*>, qualifier: String = table.qualifier(this)) {
     val scope = scope
     scope.positions[table] = scope.qualifiers.size
@@ -375,7 +382,7 @@ internal class SqlRenderingContext(
     }
   }
 
-  val namesFieldOutputs get() = scope.kind == DERIVED || definition != null && scope.kind == ROOT
+  val namesFieldOutputs get() = scope.kind == DERIVED || definition is ViewFacts && scope.kind == ROOT
 
   fun nameFieldOutput() {
     sql
@@ -395,7 +402,7 @@ internal class SqlRenderingContext(
 
   fun bind(parameter: ParameterIdentity<*>) {
     require(definition == null) {
-      "Cannot create view '${definition?.viewName}': its definition cannot take parameter '${parameter.name}'"
+      "Cannot create ${definition?.description}: its definition cannot take parameter '${parameter.name}'"
     }
     sql.append('?')
     bindings += parameter
@@ -413,10 +420,28 @@ private class CteBody(val quotedName: String) {
   var reader: ExecutionReader<*>? = null
 }
 
-internal class DefinitionFacts(
-  val viewName: String,
+internal sealed class DefinitionFacts(val description: String)
+
+internal class ViewFacts(
+  viewName: String,
   val exportedNames: List<String>
-)
+) : DefinitionFacts("view '$viewName'")
+
+internal class TriggerFacts(
+  triggerName: String,
+  val rows: List<Table<*>>
+) : DefinitionFacts("trigger '$triggerName'")
+
+private fun rowScope(trigger: TriggerFacts) = SourceScope(
+  enclosing = null,
+  kind = ROOT
+).apply {
+  trigger.rows.forEach { row ->
+    positions[row] = qualifiers.size
+    qualifiers += row.sqlQualifier
+  }
+  visibleSources = qualifiers.size
+}
 
 private const val MISSING_OCCURRENCE =
   "A field requires the exact table occurrence of its FROM, UPDATE, DELETE or INSERT"

@@ -113,9 +113,10 @@ internal fun <M> executeBulkOperation(
   entities: Iterable<M>,
   context: OperationContext,
   isCancelled: () -> Boolean,
-  operation: (M) -> BulkEntityOutcome
+  operation: (M, OperationContext) -> BulkEntityOutcome
 ): BulkOperationOutcome {
   var outcome = BulkOperationOutcome.EMPTY
+  val entityContext = context.childWithoutTableTriggers()
 
   fun executeEntities(): Boolean {
     for (entity in entities) {
@@ -125,8 +126,9 @@ internal fun <M> executeBulkOperation(
       if (isCancelled()) {
         throw CancellationException()
       }
+      entityContext.forgetGeneratedIds()
       val entityOutcome = try {
-        operation(entity)
+        operation(entity, entityContext)
       } catch (exception: OperationFailedException) {
         if (context.conflictAlgorithm == CONFLICT_IGNORE) {
           throw exception

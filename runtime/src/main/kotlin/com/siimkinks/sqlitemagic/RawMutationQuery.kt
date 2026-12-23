@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.annotation.CheckResult
+import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
 import com.siimkinks.sqlitemagic.internal.sql.compileMutation
 
@@ -12,8 +13,9 @@ import com.siimkinks.sqlitemagic.internal.sql.compileMutation
 class RawMutationQuery internal constructor(
   private val raw: ExpressionNode.Raw,
   private val notifiedTables: Array<String> = emptyArray(),
+  private val throughView: Boolean = false,
   private val connection: DbConnectionImpl? = null
-) {
+) : TriggerStatement {
   /**
    * Define tables that this statement changes.
    *
@@ -33,6 +35,7 @@ class RawMutationQuery internal constructor(
         else -> tables[index - 1].name
       }
     },
+    throughView = table.isView || tables.any(Table<*>::isView),
     connection = connection
   )
 
@@ -46,6 +49,7 @@ class RawMutationQuery internal constructor(
   fun usingConnection(connection: DbConnection) = RawMutationQuery(
     raw = raw,
     notifiedTables = notifiedTables,
+    throughView = throughView,
     connection = connection as DbConnectionImpl
   )
 
@@ -60,7 +64,9 @@ class RawMutationQuery internal constructor(
   fun compile() = compileMutation(
     renderable = raw,
     connection = connection,
-    tables = notifiedTables
+    tables = notifiedTables,
+    effect = TableEffect.DECLARED,
+    throughView = throughView
   )
 
   /**
@@ -71,4 +77,14 @@ class RawMutationQuery internal constructor(
    * @return Number of inserted, updated or deleted rows
    */
   fun execute(): Int = compile().execute()
+
+  @InternalSqliteMagicApi
+  override val triggerStep
+    get() = TriggerStep(
+      statement = raw,
+      changes = TableChanges(
+        tables = notifiedTables,
+        effect = TableEffect.DECLARED
+      )
+    )
 }

@@ -11,7 +11,7 @@ import com.siimkinks.sqlitemagic.internal.sql.compileMutation
  *
  * Statements are immutable and can be reused.
  */
-sealed interface MutationQuery {
+sealed interface MutationQuery : TriggerStatement {
   /**
    * Configure this statement to use provided connection for database operation.
    *
@@ -81,13 +81,23 @@ internal class MutationStatement(val node: MutationNode<*>) : MutationQuery {
   )
 
   override fun compile() = node.compile()
+
+  override val triggerStep
+    get() = TriggerStep(
+      statement = node,
+      changes = TableChanges(
+        tables = arrayOf(node.head.table.name),
+        effect = node.head.effect
+      )
+    )
 }
 
 internal fun MutationNode<*>.compile() = compileMutation(
   renderable = this,
   connection = connection,
   tables = arrayOf(head.table.name),
-  deletedTable = head.deletedTable,
+  effect = head.effect,
+  throughView = head.table.isView,
   parameterValues = parameterValues,
   cache = head.cache,
   skipped = head.skipped

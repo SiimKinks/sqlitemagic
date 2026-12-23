@@ -27,10 +27,7 @@ sealed class AssignmentStage<P, out S> {
   @CheckResult
   fun <W> SET(column: Column<P, *, *, *, W, *, *>, value: W) = assign(
     column = column,
-    value = hostValue(
-      column = column,
-      value = value
-    )
+    value = column.hostValue(value)
   )
 
   /**
@@ -52,10 +49,7 @@ sealed class AssignmentStage<P, out S> {
   @JvmName("setValue")
   infix fun <W> SET(assignment: Pair<Column<P, *, *, *, W, *, *>, W>) = assign(
     column = assignment.first,
-    value = hostValue(
-      column = assignment.first,
-      value = assignment.second
-    )
+    value = assignment.first.hostValue(assignment.second)
   )
 
   /**
@@ -143,11 +137,6 @@ sealed class AssignmentStage<P, out S> {
   )
 
   internal abstract fun assign(column: Column<P, *, *, *, *, *, *>, value: ExpressionNode): S
-
-  private fun <W> hostValue(column: Column<P, *, *, *, W, *, *>, value: W): ExpressionNode {
-    requireHostValue(value)
-    return ExpressionNode.Bound(column.encode(value))
-  }
 }
 
 /**

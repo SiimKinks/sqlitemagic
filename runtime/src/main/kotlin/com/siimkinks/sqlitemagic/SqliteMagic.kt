@@ -74,6 +74,7 @@ object SqliteMagic {
     private var connectionPoolTimeout = DEFAULT_POOL_TIMEOUT
     private var configureConnection: ((SQLiteConnection) -> Unit)? = null
     private var downgrader: DbDowngrader? = null
+    private var triggers = emptyList<TriggerDefinition>()
     private val adapterSettings = MutableScatterMap<AdapterSettingKey<*>, Any>(initialCapacity = 0)
 
     /**
@@ -157,7 +158,7 @@ object SqliteMagic {
      * the library's connection defaults, so its settings take precedence over them. The settings the library needs
      * are applied after it: `journal_mode = WAL` with reader connections, `query_only` on reader connections,
      * `foreign_keys = ON` for schemas with cascading deletes and `recursive_triggers = ON` for schemas with full-text
-     * indexes.
+     * indexes. Registered [triggers] also turn on `recursive_triggers`, but before this configuration.
      *
      * Example:
      * ```
@@ -184,6 +185,51 @@ object SqliteMagic {
     @CheckResult
     fun downgrader(downgrader: DbDowngrader) = apply {
       this.downgrader = downgrader
+    }
+
+    /**
+     * Register the SQL triggers of the database.
+     *
+     * Triggers with the same table, time and event run in the given order. When the database opens, it is changed to
+     * store exactly these triggers, so adding, editing or removing one needs no migration. Register the same triggers
+     * each time the same database file is opened. Triggers that the application creates itself are kept.
+     *
+     * Triggers do not run during database upgrades, downgrades and [DbConnection.clearData].
+     *
+     * Calling this method again replaces the previously registered triggers.
+     *
+     * Example:
+     * ```
+     * SqliteMagic.builder(application)
+     *     .triggers(LOG_TITLE, COUNT_BOOK)
+     * ```
+     *
+     * @param triggers SQL triggers in the order in which they run
+     * @return Database connection configuration builder
+     * @see TRIGGER
+     */
+    @CheckResult
+    fun triggers(vararg triggers: TriggerDefinition) = triggers(triggers.asList())
+
+    /**
+     * Register the SQL triggers of the database.
+     *
+     * Triggers with the same table, time and event run in the order of the list. When the database opens, it is
+     * changed to store exactly these triggers, so adding, editing or removing one needs no migration. Register the
+     * same triggers each time the same database file is opened. Triggers that the application creates itself are
+     * kept.
+     *
+     * Triggers do not run during database upgrades, downgrades and [DbConnection.clearData].
+     *
+     * Calling this method again replaces the previously registered triggers.
+     *
+     * @param triggers SQL triggers in the order in which they run
+     * @return Database connection configuration builder
+     * @see TRIGGER
+     */
+    @CheckResult
+    fun triggers(triggers: List<TriggerDefinition>) = apply {
+      this.triggers = triggers
     }
 
     internal fun <V : Any> adapterSetting(
@@ -223,6 +269,7 @@ object SqliteMagic {
       val driver = driver ?: throw NullPointerException("SQLite driver cannot be missing")
       val database = database ?: throw NullPointerException("Generated database cannot be missing")
       val downgrader = downgrader ?: DefaultDbDowngrader(database)
+      val triggers = RegisteredTriggers(triggers)
       return try {
         val name = when {
           name.isNullOrEmpty() -> database.dbName
@@ -234,7 +281,8 @@ object SqliteMagic {
           schema = DatabaseSchema(
             resources = { context.assets.open(it.name) },
             database = database,
-            downgrader = downgrader
+            downgrader = downgrader,
+            triggers = triggers
           ),
           driver = driver,
           fileName = when (name) {
@@ -250,7 +298,8 @@ object SqliteMagic {
           ),
           adapterSettings = MutableScatterMap<AdapterSettingKey<*>, Any>(adapterSettings.size).apply {
             adapterSettings.forEach(::set)
-          }
+          },
+          triggers = triggers
         )
       } catch (exception: Exception) {
         throw IllegalStateException(

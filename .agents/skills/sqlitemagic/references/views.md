@@ -106,7 +106,8 @@ val counts = SELECT.COLUMNS(AUTHOR_SUMMARY.BOOK_COUNT, AUTHOR_SUMMARY.LONGEST).F
 - `SELECT FROM VIEW` reads whole models; column selections, filters, joins and aggregates work as on tables.
 - `mapTo(VIEW)` partial reads cannot fill a required table- or view-typed property; read such views whole.
 - Observed view queries re-run when any table in the definition changes.
-- Views are read-only: write the underlying tables.
+- Views are read-only: write the underlying tables, or register `INSTEAD_OF` [triggers](triggers.md) to make a view
+  writable. SQLite reports 0 changed rows for a write to a view.
 
 ## When to use a view
 

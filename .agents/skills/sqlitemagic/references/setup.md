@@ -149,7 +149,8 @@ File databases run in WAL mode with one writer connection and up to four reader 
 - Foreign keys are enforced (`PRAGMA foreign_keys = ON`) when any relationship uses `onDeleteCascade`, recursively
   handled or not.
 - `PRAGMA recursive_triggers = ON` when any table has a full-text index, so replaced rows leave the index
-  ([full-text-search.md](full-text-search.md)).
+  ([full-text-search.md](full-text-search.md)). It is also on when [triggers](triggers.md) are registered, and
+  `configureConnection` can then turn it off.
 - The database is a set of files: `<name>`, `<name>-wal`, `<name>-shm`. Backups and copies must include all three, or
   run `PRAGMA wal_checkpoint(TRUNCATE)` first.
 - A corrupt database fails with an exception and its files are kept.

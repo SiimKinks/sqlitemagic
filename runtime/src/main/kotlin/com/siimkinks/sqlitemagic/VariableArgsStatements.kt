@@ -2,13 +2,13 @@ package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_VALUES
-import com.siimkinks.sqlitemagic.internal.MutationResults
+import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.internal.ScatterMap
 import com.siimkinks.sqlitemagic.internal.appendQuotedSqlIdentifier
 
 internal inline fun <T> OperationContext.withBoundInsertStatement(
   tableSource: String,
-  block: (SQLiteStatement, MutationResults) -> T
+  block: (SQLiteStatement, PooledConnection) -> T
 ) = withBoundStatement(
   sql = buildString {
     append("INSERT")
@@ -36,7 +36,7 @@ internal inline fun <T> OperationContext.withBoundUpdateStatement(
   tableSource: String,
   resolutionColumn: String,
   resolutionValue: Any,
-  block: (SQLiteStatement, MutationResults) -> T
+  block: (SQLiteStatement, PooledConnection) -> T
 ) = withBoundStatement(
   sql = buildString {
     append("UPDATE")
@@ -59,12 +59,12 @@ internal inline fun <T> OperationContext.withBoundUpdateStatement(
     appendQuotedSqlIdentifier(resolutionColumn)
     append("=?")
   }
-) { statement, results ->
+) { statement, pooled ->
   statement.bindStorageValue(
     position = bindValues.size + 1,
     value = resolutionValue
   )
-  block(statement, results)
+  block(statement, pooled)
 }
 
 internal fun StringBuilder.appendPlaceholders(count: Int) = repeat(count) { index ->
@@ -99,8 +99,8 @@ internal fun StringBuilder.appendColumns(values: ScatterMap<String, Any>, suffix
 
 internal inline fun <T> OperationContext.withBoundStatement(
   sql: String,
-  block: (SQLiteStatement, MutationResults) -> T
-) = withStatement(sql = { sql }) { statement, results ->
+  block: (SQLiteStatement, PooledConnection) -> T
+) = withStatement(sql = { sql }) { statement, pooled ->
   var position = 1
   bindValues.forEachValue { value ->
     statement.bindStorageValue(
@@ -108,5 +108,5 @@ internal inline fun <T> OperationContext.withBoundStatement(
       value = value
     )
   }
-  block(statement, results)
+  block(statement, pooled)
 }

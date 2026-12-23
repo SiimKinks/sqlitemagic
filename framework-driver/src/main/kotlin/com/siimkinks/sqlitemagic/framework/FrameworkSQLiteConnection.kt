@@ -14,6 +14,7 @@ internal class FrameworkSQLiteConnection(private val db: SQLiteDatabase) : SQLit
     transaction = transaction
   )
   private var changes: FrameworkProgram? = null
+  private var totalChanges: FrameworkProgram? = null
 
   override fun prepare(sql: String): SQLiteStatement = FrameworkSQLiteStatement(
     db = db,
@@ -29,6 +30,8 @@ internal class FrameworkSQLiteConnection(private val db: SQLiteDatabase) : SQLit
     idleWindow.close()
     changes?.close()
     changes = null
+    totalChanges?.close()
+    totalChanges = null
     db.close()
   }
 
@@ -38,6 +41,11 @@ internal class FrameworkSQLiteConnection(private val db: SQLiteDatabase) : SQLit
 
   override fun executeUpdateDelete(statement: SQLiteStatement) =
     (statement as FrameworkSQLiteStatement).executeUpdateDelete()
+
+  override fun totalChanges() = (totalChanges ?: db
+    .compileStatement("SELECT total_changes()")
+    .also { totalChanges = it })
+    .simpleQueryForLong()
 
   private fun changes() = (changes ?: db
     .compileStatement("SELECT changes()")

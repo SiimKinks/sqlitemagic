@@ -26,4 +26,11 @@ interface MutationResults {
    * @return Number of changed rows
    */
   fun executeUpdateDelete(statement: SQLiteStatement): Int
+
+  /**
+   * Read the number of rows that this connection has changed since it opened, including those changed by triggers.
+   *
+   * @return Result of SQLite's `total_changes()`
+   */
+  fun totalChanges(): Long
 }

@@ -92,7 +92,7 @@ object SqlUtil {
     }
   }
 
-  private inline fun <T> inTransaction(
+  internal inline fun <T> inTransaction(
     connection: SQLiteConnection,
     block: () -> T
   ) = loggingFailure(message = "Error while executing db transaction") {

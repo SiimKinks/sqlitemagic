@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.LogLevel.ERROR
+import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityGeneratedIdAdapter
@@ -285,7 +286,7 @@ internal class EntityMutationInvalidationTest {
 
   private fun EntityMutationExecution.changeRow() = executeUpdateDelete(
     statement = RecordingStatement("UPDATE books SET name=?"),
-    results = RecordingSQLiteConnection()
+    pooled = PooledConnection(RecordingSQLiteConnection())
   )
 
   private fun mutationContext(fixture: MutationFailureFixture) = OperationContext(

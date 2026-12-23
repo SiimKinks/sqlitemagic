@@ -2,6 +2,9 @@ package com.siimkinks.sqlitemagic
 
 import androidx.annotation.CheckResult
 import androidx.sqlite.SQLiteDriver
+import com.siimkinks.sqlitemagic.TableEffect.DELETE
+import com.siimkinks.sqlitemagic.TableEffect.REPLACE
+import com.siimkinks.sqlitemagic.TableEffect.WRITE
 import com.siimkinks.sqlitemagic.connection.ConnectionOptions
 import com.siimkinks.sqlitemagic.connection.ConnectionPool
 import com.siimkinks.sqlitemagic.connection.ConnectionPool.TransactionLevel
@@ -25,7 +28,8 @@ internal class DbConnectionImpl(
   driver: SQLiteDriver,
   private val fileName: String,
   options: ConnectionOptions,
-  private val adapterSettings: ScatterMap<AdapterSettingKey<*>, Any>
+  private val adapterSettings: ScatterMap<AdapterSettingKey<*>, Any>,
+  private val triggers: RegisteredTriggers
 ) : DbConnection {
   val pool = ConnectionPool(
     driver = driver,
@@ -91,6 +95,14 @@ internal class DbConnectionImpl(
 
   private val cascadeTables = MutableScatterMap<String, Array<String>>().also(database::collectCascadeTables)
 
+  private val triggeredTables = when {
+    triggers.isEmpty -> null
+    else -> ReachedTables(
+      cascadeTables = cascadeTables,
+      triggers = triggers
+    )
+  }
+
   private val submoduleEntitySql = database.submoduleNames?.let(::createSubmoduleEntitySql)
   private val mainEntitySql = createEntitySql("")
 
@@ -146,7 +158,11 @@ internal class DbConnectionImpl(
   }
 
   override fun clearData() = newTransaction().use { transaction ->
-    sendTableTriggers(write { pooled -> database.clearData(pooled.connection) })
+    sendChangedTables(
+      write { pooled ->
+        triggers.suspended(pooled.connection) { database.clearData(pooled.connection) }
+      }
+    )
     transaction.markSuccessful()
   }
 
@@ -183,54 +199,89 @@ internal class DbConnectionImpl(
     }
   }[tablePosition]
 
-  fun sendTableTrigger(table: String) {
+  fun sendTableTrigger(table: String, effect: TableEffect = WRITE) =
+      when (val changed = effect.changedTables(table)) {
+        null -> sendChangedTable(table)
+        else -> sendChangedTables(changed)
+      }
+
+  fun sendTableTriggers(tables: Array<out String>, effect: TableEffect = WRITE) {
+    when {
+      tables.size == 1 -> sendTableTrigger(
+        table = tables[0],
+        effect = effect
+      )
+      tables.none { effect.changedTables(it) != null } -> sendChangedTables(tables)
+      else -> if (
+        !pool.queueChanges {
+          it.addChangedTables(
+            tables = tables,
+            effect = effect
+          )
+        }
+      ) {
+        val changed = MutableScatterSet<String>().apply {
+          addChangedTables(
+            tables = tables,
+            effect = effect
+          )
+        }
+        logDebug { "TRIGGER $changed" }
+        tableObservers.publish(changed)
+      }
+    }
+  }
+
+  private fun MutableScatterSet<String>.addChangedTables(
+    tables: Array<out String>,
+    effect: TableEffect
+  ) = tables.forEach { table ->
+    when (val changed = effect.changedTables(table)) {
+      null -> add(table)
+      else -> addAll(changed)
+    }
+  }
+
+  fun mayChangeUnreported(table: String, effect: TableEffect) = triggeredTables != null &&
+      triggeredTables.mayChangeUnreported(
+        table = table,
+        effect = effect
+      )
+
+  fun mayChangeUnreported(tables: Array<out String>, effect: TableEffect) = tables.any { table ->
+    mayChangeUnreported(
+      table = table,
+      effect = effect
+    )
+  }
+
+  private fun TableEffect.changedTables(table: String) = when {
+    triggeredTables != null -> triggeredTables[table, this]
+    this == DELETE || this == REPLACE -> cascadeTables[table]
+    else -> null
+  }
+
+  private fun sendChangedTable(table: String) {
     if (!pool.queueChanges { it.add(table) }) {
       logDebug { "TRIGGER [$table]" }
       tableObservers.publish(table)
     }
   }
 
-  fun sendTableTriggers(tables: Array<out String>) {
-    when (tables.size) {
-      0 -> Unit
-      1 -> sendTableTrigger(tables[0])
-      else -> if (!pool.queueChanges { it.addAll(tables) }) {
-        logDebug { "TRIGGER ${tables.contentToString()}" }
-        tableObservers.publish(tables)
-      }
-    }
-  }
-
-  fun sendDeleteTriggers(table: String) = when (val tables = cascadeTables[table]) {
-    null -> sendTableTrigger(table)
-    else -> sendTableTriggers(tables)
-  }
-
-  fun sendReplaceTriggers(tables: Array<out String>) {
-    when {
-      tables.none(cascadeTables::containsKey) -> sendTableTriggers(tables)
-      else -> if (!pool.queueChanges { it.addReplacedTables(tables) }) {
-        val changedTables = MutableScatterSet<String>().apply { addReplacedTables(tables) }
-        logDebug { "TRIGGER $changedTables" }
-        tableObservers.publish(changedTables)
-      }
-    }
-  }
-
-  private fun MutableScatterSet<String>.addReplacedTables(tables: Array<out String>) = tables.forEach { table ->
-    when (val cascade = cascadeTables[table]) {
-      null -> add(table)
-      else -> addAll(cascade)
+  private fun sendChangedTables(tables: Array<out String>) {
+    if (tables.isNotEmpty() && !pool.queueChanges { it.addAll(tables) }) {
+      logDebug { "TRIGGER ${tables.contentToString()}" }
+      tableObservers.publish(tables)
     }
   }
 
   private fun sendChangedTables(transaction: TransactionLevel) {
     if (transaction.changedTables.isNotEmpty()) {
-      sendTableTriggers(transaction.changedTables)
+      sendChangedTables(transaction.changedTables)
     }
   }
 
-  private fun sendTableTriggers(tables: ScatterSet<String>) {
+  private fun sendChangedTables(tables: ScatterSet<String>) {
     if (!pool.queueChanges { it.addAll(tables) }) {
       logDebug { "TRIGGER $tables" }
       tableObservers.publish(tables)

@@ -17,6 +17,7 @@ import com.siimkinks.sqlitemagic.internal.ValueRead
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderable
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
 import com.siimkinks.sqlitemagic.internal.sql.prepareQuery
+import com.siimkinks.sqlitemagic.migration.MigrationResources
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.FileNotFoundException
@@ -26,7 +27,8 @@ internal class TestGeneratedDatabase(
   private val submoduleTableCounts: Map<String, Int> = emptyMap(),
   private val schema: List<String> = emptyList(),
   private val temporarySchema: List<String> = emptyList(),
-  private val cascadeTables: Map<String, Array<String>> = emptyMap()
+  private val cascadeTables: Map<String, Array<String>> = emptyMap(),
+  override val dbVersion: Int = 1
 ) : GeneratedDatabase {
   override fun applySchemaPragmas(connection: SQLiteConnection) = Unit
 
@@ -52,8 +54,6 @@ internal class TestGeneratedDatabase(
     else -> submoduleTableCounts.getValue(moduleName)
   }
 
-  override val dbVersion = 1
-
   override val dbName = "test.db"
 
   override val isDebug = false
@@ -63,30 +63,40 @@ internal fun testDbConnection(
   database: GeneratedDatabase = TestGeneratedDatabase(tableCount = 1),
   driver: SQLiteDriver = BundledSQLiteDriver(),
   fileName: String = MEMORY_DATABASE,
-  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0)
+  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
+  triggers: RegisteredTriggers = RegisteredTriggers(),
+  resources: MigrationResources = MigrationResources { throw FileNotFoundException(it.name) },
+  downgrader: DbDowngrader = DefaultDbDowngrader(database),
+  options: ConnectionOptions = ConnectionOptions()
 ) = DbConnectionImpl(
   database = database,
   schema = DatabaseSchema(
-    resources = { throw FileNotFoundException(it.name) },
+    resources = resources,
     database = database,
-    downgrader = DefaultDbDowngrader(database)
+    downgrader = downgrader,
+    triggers = triggers
   ),
   driver = driver,
   fileName = fileName,
-  options = ConnectionOptions(),
-  adapterSettings = adapterSettings
+  options = options,
+  adapterSettings = adapterSettings,
+  triggers = triggers
 )
 
 internal class TestDatabase(
   vararg schema: String,
-  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0)
+  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
+  triggers: List<TriggerDefinition> = emptyList(),
+  cascadeTables: Map<String, Array<String>> = emptyMap()
 ) : AutoCloseable {
   val connection = testDbConnection(
     database = TestGeneratedDatabase(
       tableCount = 1,
-      schema = schema.asList()
+      schema = schema.asList(),
+      cascadeTables = cascadeTables
     ),
-    adapterSettings = adapterSettings
+    adapterSettings = adapterSettings,
+    triggers = RegisteredTriggers(triggers)
   )
 
   fun execSQL(sql: String) = connection.write { it.connection.execSQL(sql) }

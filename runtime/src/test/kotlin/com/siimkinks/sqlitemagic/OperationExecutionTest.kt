@@ -45,7 +45,7 @@ internal class OperationExecutionTest {
         entities = entities,
         context = contextFor(connection = connection.dbConnection),
         isCancelled = { cancelled },
-        operation = { BulkEntityOutcome.APPLIED }
+        operation = { _, _ -> BulkEntityOutcome.APPLIED }
       )
     }
 
@@ -73,7 +73,7 @@ internal class OperationExecutionTest {
           conflictAlgorithm = CONFLICT_IGNORE
         ),
         isCancelled = { false },
-        operation = { throw expected }
+        operation = { _, _ -> throw expected }
       )
     }
 

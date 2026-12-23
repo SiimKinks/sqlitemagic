@@ -4,12 +4,12 @@ import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.APPLIED
 import com.siimkinks.sqlitemagic.BulkEntityOutcome.IGNORED
+import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityGeneratedIdAdapter
 import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
-import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.recursiveOrNull
 
 internal object InsertExecutors {
@@ -79,7 +79,7 @@ internal object InsertExecutors {
       if (logOperation) {
         context.logInsert(entity = entity)
       }
-      val rowId = context.withInsertStatement(adapter.insertSql) { statement, results ->
+      val rowId = context.withInsertStatement(adapter.insertSql) { statement, pooled ->
         adapter.bindToInsertStatement(
           statement = statement,
           entity = entity,
@@ -87,7 +87,7 @@ internal object InsertExecutors {
         )
         executeStatement(
           statement = statement,
-          results = results,
+          pooled = pooled,
           withoutRowId = adapter.withoutRowId,
           execution = this@mutation
         )
@@ -113,10 +113,10 @@ internal object InsertExecutors {
         values = context.bindValues,
         generatedRelationshipIds = context.generatedRelationshipIds
       )
-      val rowId = context.withBoundInsertStatement(adapter.tableSource) { statement, results ->
+      val rowId = context.withBoundInsertStatement(adapter.tableSource) { statement, pooled ->
         executeStatement(
           statement = statement,
-          results = results,
+          pooled = pooled,
           withoutRowId = adapter.withoutRowId,
           execution = this@mutation
         )
@@ -132,20 +132,20 @@ internal object InsertExecutors {
 
   private fun executeStatement(
     statement: SQLiteStatement,
-    results: MutationResults,
+    pooled: PooledConnection,
     withoutRowId: Boolean,
     execution: EntityMutationExecution
   ) = when {
     withoutRowId -> when {
       execution.executeUpdateDelete(
         statement = statement,
-        results = results
+        pooled = pooled
       ) > 0 -> 0L
       else -> null
     }
     else -> execution.executeInsert(
       statement = statement,
-      results = results
+      pooled = pooled
     )
   }
 
@@ -177,11 +177,11 @@ internal object InsertExecutors {
     entities = entities,
     context = context,
     isCancelled = isCancelled,
-    operation = { entity ->
+    operation = { entity, entityContext ->
       val rowId = execute(
         adapter = adapter,
         entity = entity,
-        context = context.childWithoutTableTriggers()
+        context = entityContext
       )
       when (rowId) {
         null -> IGNORED

@@ -2,16 +2,16 @@ package com.siimkinks.sqlitemagic
 
 import android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT
 import android.database.sqlite.SQLiteDatabase.CONFLICT_NONE
-import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
 import androidx.sqlite.SQLiteStatement
+import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
 import com.siimkinks.sqlitemagic.internal.LogUtil.logDebug
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
-import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.appendQuotedSqlIdentifier
+import com.siimkinks.sqlitemagic.internal.sql.writeEffect
 
 internal data class OperationConfigurationSnapshot(
   val connection: DbConnectionImpl?,
@@ -54,6 +54,10 @@ internal class OperationContext private constructor(
     ids[columnName] = rowId
   }
 
+  fun forgetGeneratedIds() {
+    rememberedRelationshipIds?.clear()
+  }
+
   fun childWithoutTableTriggers() = OperationContext(
     adapter = adapter,
     configuration = configuration,
@@ -84,7 +88,7 @@ internal class OperationContext private constructor(
 
   inline fun <T> withInsertStatement(
     template: String,
-    block: (SQLiteStatement, MutationResults) -> T
+    block: (SQLiteStatement, PooledConnection) -> T
   ) = withStatement(
     sql = { insertSql(template) },
     block = block
@@ -93,7 +97,7 @@ internal class OperationContext private constructor(
   inline fun <T> withUpdateStatement(
     template: String,
     default: Boolean,
-    block: (SQLiteStatement, MutationResults) -> T
+    block: (SQLiteStatement, PooledConnection) -> T
   ) = withStatement(
     sql = {
       updateSql(
@@ -140,10 +144,10 @@ internal class OperationContext private constructor(
 
   inline fun <T> withStatement(
     sql: () -> String,
-    block: (SQLiteStatement, MutationResults) -> T
+    block: (SQLiteStatement, PooledConnection) -> T
   ) = connection.write { pooled ->
     pooled.withStatement(sql()) { statement ->
-      block(statement, pooled.mutations)
+      block(statement, pooled)
     }
   }
 
@@ -170,23 +174,36 @@ internal class OperationContext private constructor(
     adapter: EntityAdapter<*>,
     deletes: Boolean = false
   ) {
+    val effect = effect(deletes)
     when {
-      deletes -> connection.sendDeleteTriggers(adapter.tableName)
-      adapter is EntityRecursiveAdapter<*> -> when (conflictAlgorithm) {
-        CONFLICT_REPLACE -> connection.sendReplaceTriggers(adapter.triggerTableNames)
-        else -> connection.sendTableTriggers(adapter.triggerTableNames)
-      }
-      conflictAlgorithm == CONFLICT_REPLACE -> connection.sendDeleteTriggers(adapter.tableName)
-      else -> connection.sendTableTrigger(adapter.tableName)
+      !deletes && adapter is EntityRecursiveAdapter<*> -> connection.sendTableTriggers(
+        tables = adapter.triggerTableNames,
+        effect = effect
+      )
+      else -> connection.sendTableTrigger(
+        table = adapter.tableName,
+        effect = effect
+      )
     }
+  }
+
+  private fun effect(deletes: Boolean) = when {
+    deletes -> TableEffect.DELETE
+    else -> writeEffect(conflictAlgorithm)
   }
 
   inline fun <T> executeMutation(
     adapter: EntityAdapter<*>,
     deletes: Boolean = false,
     operation: EntityMutationExecution.() -> T
-  ) = EntityMutationExecution().let { execution ->
-    notifyingOnFailure(
+  ): T {
+    val execution = EntityMutationExecution(
+      tracksChanges = !inTransaction && connection.mayChangeUnreported(
+        table = adapter.tableName,
+        effect = effect(deletes)
+      )
+    )
+    val result = notifyingOnFailure(
       notify = {
         if (execution.possibleChanges) {
           publishTableTriggers(
@@ -197,6 +214,13 @@ internal class OperationContext private constructor(
       },
       block = { execution.operation() }
     )
+    if (execution.changedUnreported) {
+      publishTableTriggers(
+        adapter = adapter,
+        deletes = deletes
+      )
+    }
+    return result
   }
 
   inline fun <T> executeInTransaction(crossinline operation: () -> T) = when {
@@ -222,22 +246,38 @@ internal class OperationContext private constructor(
   }
 }
 
-internal class EntityMutationExecution {
+internal class EntityMutationExecution(private val tracksChanges: Boolean) {
   var possibleChanges = false
     private set
+  var changedUnreported = false
+    private set
 
-  fun executeInsert(statement: SQLiteStatement, results: MutationResults): Long? {
-    possibleChanges = true
-    return results
-      .executeInsert(statement)
-      .also { possibleChanges = it != null }
-  }
+  fun executeInsert(statement: SQLiteStatement, pooled: PooledConnection) = execute(
+    pooled = pooled,
+    reported = { it != null },
+    mutation = { pooled.mutations.executeInsert(statement) }
+  )
 
-  fun executeUpdateDelete(statement: SQLiteStatement, results: MutationResults): Int {
+  fun executeUpdateDelete(statement: SQLiteStatement, pooled: PooledConnection) = execute(
+    pooled = pooled,
+    reported = { it > 0 },
+    mutation = { pooled.mutations.executeUpdateDelete(statement) }
+  )
+
+  private inline fun <T> execute(
+    pooled: PooledConnection,
+    reported: (T) -> Boolean,
+    mutation: () -> T
+  ): T {
     possibleChanges = true
-    return results
-      .executeUpdateDelete(statement)
-      .also { possibleChanges = it > 0 }
+    val result = pooled.trackingChanges(
+      tracked = tracksChanges,
+      reported = reported,
+      onUnreported = { changedUnreported = true },
+      block = mutation
+    )
+    possibleChanges = changedUnreported || reported(result)
+    return result
   }
 }
 

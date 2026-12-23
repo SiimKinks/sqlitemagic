@@ -23,7 +23,7 @@ internal object DeleteExecutors {
                 count = entities.size
               )
             }
-          ) { statement, results ->
+          ) { statement, pooled ->
             entities.forEachIndexed { index, entity ->
               statement.bindStorageValue(
                 position = index + 1,
@@ -35,7 +35,7 @@ internal object DeleteExecutors {
             }
             executeUpdateDelete(
               statement = statement,
-              results = results
+              pooled = pooled
             )
           }
         }

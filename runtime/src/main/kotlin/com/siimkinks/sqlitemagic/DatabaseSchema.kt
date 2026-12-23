@@ -1,8 +1,10 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import com.siimkinks.sqlitemagic.connection.SchemaCallback
 import com.siimkinks.sqlitemagic.internal.LogUtil.logDebug
+import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
 import com.siimkinks.sqlitemagic.migration.MigrationExecutor
 import com.siimkinks.sqlitemagic.migration.MigrationPlanner
 import com.siimkinks.sqlitemagic.migration.MigrationResources
@@ -10,13 +12,23 @@ import com.siimkinks.sqlitemagic.migration.MigrationResources
 internal class DatabaseSchema(
   private val resources: MigrationResources,
   private val database: GeneratedDatabase,
-  private val downgrader: DbDowngrader
+  private val downgrader: DbDowngrader,
+  private val triggers: RegisteredTriggers
 ) : SchemaCallback {
   override val version get() = database.dbVersion
 
+  override fun applyDefaultPragmas(connection: SQLiteConnection) {
+    if (!triggers.isEmpty) {
+      connection.execSQL("PRAGMA recursive_triggers = ON")
+    }
+  }
+
   override fun applySchemaPragmas(connection: SQLiteConnection) = database.applySchemaPragmas(connection)
 
-  override fun create(connection: SQLiteConnection) = database.createSchema(connection)
+  override fun create(connection: SQLiteConnection) {
+    database.createSchema(connection)
+    triggers.create(connection)
+  }
 
   override fun upgrade(
     connection: SQLiteConnection,
@@ -24,6 +36,7 @@ internal class DatabaseSchema(
     newVersion: Int
   ) {
     logDebug { "Executing upgrade scripts" }
+    triggers.drop(connection)
     val plan = MigrationPlanner.plan(
       fromVersion = oldVersion,
       toVersion = newVersion,
@@ -41,17 +54,29 @@ internal class DatabaseSchema(
         createTargetViews = { database.migrateViews(connection) },
         onScript = { resource -> logDebug { "Executing script ${resource.name}" } }
       )
+    triggers.create(connection)
   }
 
   override fun downgrade(
     connection: SQLiteConnection,
     oldVersion: Int,
     newVersion: Int
-  ) = downgrader.onDowngrade(
-    connection = connection,
-    oldVersion = oldVersion,
-    newVersion = newVersion
-  )
+  ) {
+    triggers.drop(connection)
+    downgrader.onDowngrade(
+      connection = connection,
+      oldVersion = oldVersion,
+      newVersion = newVersion
+    )
+    triggers.create(connection)
+  }
 
-  override fun open(connection: SQLiteConnection) = database.createTemporarySchema(connection)
+  override fun open(connection: SQLiteConnection) {
+    triggers.synchronize(connection)
+    database.createTemporarySchema(connection)
+    triggers.create(
+      connection = connection,
+      schema = TEMPORARY
+    )
+  }
 }

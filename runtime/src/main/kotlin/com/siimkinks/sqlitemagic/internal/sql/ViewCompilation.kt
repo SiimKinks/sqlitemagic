@@ -23,7 +23,7 @@ internal fun compileViewDefinition(
   val selection = node.selection
   selection.requireUniqueExportedNames(source = "$failure: its definition")
   val context = SqlRenderingContext(
-    DefinitionFacts(
+    ViewFacts(
       viewName = viewName,
       exportedNames = selection.exportedNames
     )

@@ -4,39 +4,60 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.MutationResults
 
-internal class ReadbackMutationResults(private val connection: SQLiteConnection) : MutationResults {
-  private var readback: SQLiteStatement? = null
+internal class ReadbackMutationResults(connection: SQLiteConnection) : MutationResults {
+  private val results = RetainedQuery(
+    connection = connection,
+    sql = "SELECT changes(), last_insert_rowid()"
+  )
+  private val totalChanges = RetainedQuery(
+    connection = connection,
+    sql = "SELECT total_changes()"
+  )
 
   override fun executeInsert(statement: SQLiteStatement): Long? {
     statement.stepToEnd()
-    return readResults { results ->
-      when (results.getLong(0)) {
+    return results.read { row ->
+      when (row.getLong(0)) {
         0L -> null
-        else -> results.getLong(1)
+        else -> row.getLong(1)
       }
     }
   }
 
   override fun executeUpdateDelete(statement: SQLiteStatement): Int {
     statement.stepToEnd()
-    return readResults { results -> results.getLong(0).toInt() }
+    return results.read { it.getLong(0).toInt() }
   }
 
-  private inline fun <T> readResults(read: (SQLiteStatement) -> T): T {
-    val results = readback ?: connection
-      .prepare("SELECT changes(), last_insert_rowid()")
-      .also { readback = it }
+  override fun totalChanges() = totalChanges.read { it.getLong(0) }
+
+  fun close() {
+    results.close()
+    totalChanges.close()
+  }
+}
+
+private class RetainedQuery(
+  private val connection: SQLiteConnection,
+  private val sql: String
+) {
+  private var statement: SQLiteStatement? = null
+
+  inline fun <T> read(value: (SQLiteStatement) -> T): T {
+    val row = statement ?: connection
+      .prepare(sql)
+      .also { statement = it }
     return try {
-      results.step()
-      read(results)
+      row.step()
+      value(row)
     } finally {
-      results.reset()
+      row.reset()
     }
   }
 
   fun close() {
-    readback?.close(quietly = true)
-    readback = null
+    statement?.close(quietly = true)
+    statement = null
   }
 }
 
@@ -48,22 +69,11 @@ internal class PinnedMutationResults(
   private val pooled: PooledConnection,
   private val results: MutationResults
 ) : MutationResults {
-  override fun executeInsert(statement: SQLiteStatement) = pinned { results.executeInsert(statement) }
+  override fun executeInsert(statement: SQLiteStatement) = pooled.pinned { results.executeInsert(statement) }
 
-  override fun executeUpdateDelete(statement: SQLiteStatement) = pinned { results.executeUpdateDelete(statement) }
-
-  private inline fun <T> pinned(block: () -> T): T {
-    if (pooled.connection.inTransaction()) {
-      return block()
-    }
-    pooled.execute("BEGIN IMMEDIATE")
-    val result = try {
-      block()
-    } catch (failure: Throwable) {
-      pooled.rollbackQuietly(failure)
-      throw failure
-    }
-    pooled.commit()
-    return result
+  override fun executeUpdateDelete(statement: SQLiteStatement) = pooled.pinned {
+    results.executeUpdateDelete(statement)
   }
+
+  override fun totalChanges() = results.totalChanges()
 }

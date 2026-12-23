@@ -6,7 +6,7 @@ import com.siimkinks.sqlitemagic.internal.MutationResults
 
 internal class PooledConnection(
   val connection: SQLiteConnection,
-  driverPoolsConnections: Boolean = false
+  private val driverPoolsConnections: Boolean = false
 ) : AutoCloseable {
   private val readback = when (connection) {
     is MutationResults -> null
@@ -99,6 +99,38 @@ internal class PooledConnection(
     sql = sql,
     block = SQLiteStatement::step
   )
+
+  inline fun <T> trackingChanges(
+    tracked: Boolean,
+    reported: (T) -> Boolean,
+    onUnreported: () -> Unit,
+    block: () -> T
+  ) = when {
+    tracked -> pinned {
+      val before = mutations.totalChanges()
+      block().also { result ->
+        if (!reported(result) && mutations.totalChanges() != before) {
+          onUnreported()
+        }
+      }
+    }
+    else -> block()
+  }
+
+  inline fun <T> pinned(block: () -> T): T {
+    if (!driverPoolsConnections || connection.inTransaction()) {
+      return block()
+    }
+    execute("BEGIN IMMEDIATE")
+    val result = try {
+      block()
+    } catch (failure: Throwable) {
+      rollbackQuietly(failure)
+      throw failure
+    }
+    commit()
+    return result
+  }
 
   fun commit() {
     try {

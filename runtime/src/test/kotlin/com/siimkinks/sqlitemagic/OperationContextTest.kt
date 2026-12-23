@@ -7,9 +7,9 @@ import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.LogLevel.ERROR
+import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
-import com.siimkinks.sqlitemagic.internal.MutationResults
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -258,7 +258,7 @@ internal class OperationContextTest {
         )
         val onWriter = mutableListOf<Boolean>()
         val statements = List(2) {
-          val use = { statement: SQLiteStatement, _: MutationResults ->
+          val use = { statement: SQLiteStatement, _: PooledConnection ->
             onWriter += connection.dbConnection.pool.holdsWriter()
             statement
           }

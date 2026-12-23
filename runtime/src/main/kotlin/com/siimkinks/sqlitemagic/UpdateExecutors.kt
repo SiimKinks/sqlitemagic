@@ -126,7 +126,7 @@ internal object UpdateExecutors {
   ) = context.withUpdateStatement(
     template = adapter.updateStatementSql(columnName),
     default = adapter is EntityDefaultIdentityAdapter<*> && columnName == adapter.defaultIdentityColumnName
-  ) { statement, results ->
+  ) { statement, pooled ->
     adapter.bindToUpdateStatement(
       statement = statement,
       entity = entity,
@@ -135,7 +135,7 @@ internal object UpdateExecutors {
     )
     executeUpdateDelete(
       statement = statement,
-      results = results
+      pooled = pooled
     )
   }
 
@@ -150,11 +150,11 @@ internal object UpdateExecutors {
     entities = entities,
     context = context,
     isCancelled = isCancelled,
-    operation = { entity ->
+    operation = { entity, entityContext ->
       val entityUpdated = execute(
         adapter = adapter,
         entity = entity,
-        context = context.childWithoutTableTriggers(),
+        context = entityContext,
         columnName = columnName
       )
       when {

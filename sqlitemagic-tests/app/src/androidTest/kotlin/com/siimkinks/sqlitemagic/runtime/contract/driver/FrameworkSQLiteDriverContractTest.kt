@@ -625,6 +625,25 @@ internal class FrameworkSQLiteDriverContractTest {
     assertThat(journalMode).isEqualTo("memory")
   }
 
+  @Test
+  fun totalChangesIncludeRowsThatTriggersChange() {
+    connection.execSQL("CREATE TABLE tag(id INTEGER PRIMARY KEY, name TEXT)")
+    connection.execSQL("CREATE TABLE log(name TEXT)")
+    connection.execSQL(
+      "CREATE TRIGGER skip BEFORE INSERT ON tag WHEN new.name = 'skipped' BEGIN " +
+          "INSERT INTO log VALUES (new.name); SELECT RAISE(IGNORE); END"
+    )
+
+    val totals = listOf("stored", "skipped").map { name ->
+      val before = mutations.totalChanges()
+      insert("INSERT INTO tag(name) VALUES ('$name')") to mutations.totalChanges() - before
+    }
+
+    assertThat(totals)
+      .containsExactly(1L to 1L, null to 1L)
+      .inOrder()
+  }
+
   private fun insertNotes() {
     connection.execSQL("CREATE TABLE note(id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
     connection.execSQL("BEGIN IMMEDIATE")

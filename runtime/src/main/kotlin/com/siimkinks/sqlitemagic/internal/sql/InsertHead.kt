@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic.internal.sql
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
 import com.siimkinks.sqlitemagic.Column
 import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_VALUES
 import com.siimkinks.sqlitemagic.RowSelection
@@ -19,11 +18,7 @@ internal class InsertHead(
   private val select: SelectNode<*, *>? = null,
   val upsert: UpsertClause? = null
 ) : MutationHead {
-  override val deletedTable
-    get() = when (conflictAlgorithm) {
-      CONFLICT_REPLACE -> table.name
-      else -> null
-    }
+  override val effect get() = writeEffect(conflictAlgorithm)
 
   override val cache get() = rows.all { it is ValuesRow }
 
@@ -34,7 +29,7 @@ internal class InsertHead(
       .append("INSERT")
       .append(CONFLICT_VALUES[conflictAlgorithm])
       .append(" INTO ")
-      .append(table.sqlSource)
+    context.appendTarget(table)
     when {
       rows.isEmpty() && select == null -> context.sql.append(" DEFAULT VALUES")
       else -> {

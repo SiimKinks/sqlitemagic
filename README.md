@@ -17,7 +17,7 @@ Simple yet powerful SQLite database layer for Android that makes database handli
   Android version
 * Kotlin coroutines and RxJava support for observed queries and one-shot operations
 * Full support for complex columns – related objects and embedded values
-* Support for SQLite views defined with the same DSL
+* Support for SQLite views and triggers defined with the same DSL
 * Full-text search with SQLite FTS5 and FTS4 – indexes declared on tables, kept in sync and migrated, searched, ranked
   and highlighted with the DSL
 * Persist any third party object with fully customizable object transformers
@@ -507,6 +507,29 @@ The table needs a stable row ID: an `@Id` stored as `INTEGER`, or a
 `BM25` and `HIGHLIGHT`. See [Full-text search](.agents/skills/sqlitemagic/references/full-text-search.md) for index
 options, joins and index maintenance.
 
+### SQL Triggers
+
+`TRIGGER` defines statements that SQLite runs for each changed row, with the same DSL as queries. `OLD` and `NEW` are
+the row before and after the change:
+
+```kotlin
+val LOG_TITLE = TRIGGER("log_title") AFTER UPDATE OF BOOK.TITLE ON BOOK WHEN {
+  NEW.TITLE IS_DISTINCT_FROM OLD.TITLE
+} BEGIN {
+  INSERT INTO TITLE_LOG COLUMNS TITLE_LOG.TITLE VALUES OLD.TITLE
+}
+
+SqliteMagic.builder(this)
+  .database(SqliteMagicDatabase())
+  .driver(FrameworkSQLiteDriver())
+  .triggers(LOG_TITLE)
+  .openDefaultConnection()
+```
+
+Triggers run in the order they are registered. When the database opens, it is changed to store exactly the registered
+triggers, so adding, editing or removing one needs no migration. Observed queries of the tables that triggers change
+are re-run. See [Triggers](.agents/skills/sqlitemagic/references/triggers.md) for `RAISE`, views and pitfalls.
+
 ### Migrate Database
 
 Debug databases migrate automatically when the schema changes. When releasing a new database version, raise
@@ -545,7 +568,7 @@ does to existing data, product flavors and editing migration scripts.
 - [Sample app](sqlitemagic-sample) – a todo app with tables, a view, full-text search, reactive queries and migration
   tests
 - [Using SqliteMagic](.agents/skills/sqlitemagic/SKILL.md) – a guide to every feature of 3.x and how to use it
-  idiomatically and efficiently: models, entity operations, the query DSL, raw SQL, views, full-text search,
+  idiomatically and efficiently: models, entity operations, the query DSL, raw SQL, views, triggers, full-text search,
   coroutines and RxJava, transactions, migrations and performance
 - [Upgrading from 2.x or 0.x](.agents/skills/sqlitemagic-upgrade/SKILL.md) – 3.x rewrites the query DSL and runs
   on an androidx `SQLiteDriver`; this guide maps legacy setup and queries to 3.x, lists behavior changes and covers the

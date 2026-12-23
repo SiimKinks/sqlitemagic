@@ -46,7 +46,8 @@ internal class DatabaseSchemaTest {
           tableCount = 1,
           temporarySchema = case.temporarySchema
         ),
-        downgrader = { _, _, _ -> }
+        downgrader = { _, _, _ -> },
+        triggers = RegisteredTriggers()
       )
       val actual = BundledSQLiteDriver()
         .open(MEMORY_DATABASE)
@@ -152,8 +153,9 @@ private class UpgradeFixture(
   init {
     whenever(connection.prepare(any()))
       .thenAnswer { invocation ->
-        when (val sql = invocation.getArgument<String>(0)) {
-          "SELECT name FROM main.sqlite_master WHERE type = 'view'" -> {
+        val sql = invocation.getArgument<String>(0)
+        when {
+          sql == "SELECT name FROM main.sqlite_master WHERE type = 'view'" -> {
             events += "lookup"
             var position = -1
             mock<SQLiteStatement>().also { statement ->
@@ -164,6 +166,7 @@ private class UpgradeFixture(
                 .close()
             }
           }
+          "main.sqlite_master" in sql -> mock<SQLiteStatement>()
           else -> mock<SQLiteStatement>().also { statement ->
             whenever(statement.step()).thenAnswer {
               events += "exec:$sql"
@@ -198,7 +201,8 @@ private class UpgradeFixture(
         events += "recreate"
       }
     },
-    downgrader = { _, oldVersion, newVersion -> events += "downgrade:$oldVersion->$newVersion" }
+    downgrader = { _, oldVersion, newVersion -> events += "downgrade:$oldVersion->$newVersion" },
+    triggers = RegisteredTriggers()
   )
 
   val version get() = schema.version

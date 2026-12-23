@@ -986,7 +986,7 @@ internal class InsertStatementTest {
       )
         .isEqualTo(0)
       assertThat(database.query("SELECT name FROM author WHERE id = 4") { it.getText(0) }).isEqualTo(listOf("Edith"))
-      assertThat(viewRecorder.triggers).isEmpty()
+      assertThat(viewRecorder.triggers).isEqualTo(listOf(setOf("author_summary")))
     }
   }
 

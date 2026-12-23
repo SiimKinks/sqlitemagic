@@ -99,4 +99,23 @@ internal class GeneratedIdRelationshipOperationsTest {
       .containsExactly(61L, 71L)
       .inOrder()
   }
+
+  @Test
+  fun `a bulk persist does not pass a generated relationship id to the next entity`() {
+    val adapters = GeneratedIdAdapters()
+    val connection = newRecursiveConnection()
+    connection.sqliteConnection.insertResults += listOf(91L, 92L, 93L)
+    val inserted = generatedIdParent(parentId = "")
+    val updated = inserted.copy(child = inserted.child.copy(id = "existing"))
+
+    assertThat(
+      adapters.parent
+        .bulkPersist(listOf(inserted, updated))
+        .usingConnection(connection.dbConnection)
+        .execute()
+    ).isTrue()
+    assertThat(adapters.state.fixedChildIds)
+      .containsExactly(91L, 0L)
+      .inOrder()
+  }
 }

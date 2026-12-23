@@ -13,6 +13,8 @@ internal class ConnectionOptions(
 internal interface SchemaCallback {
   val version: Int
 
+  fun applyDefaultPragmas(connection: SQLiteConnection) = Unit
+
   fun applySchemaPragmas(connection: SQLiteConnection)
 
   fun create(connection: SQLiteConnection)

@@ -199,5 +199,7 @@ internal class PooledConnectionTest {
     override fun executeInsert(statement: SQLiteStatement) = 0L
 
     override fun executeUpdateDelete(statement: SQLiteStatement) = 0
+
+    override fun totalChanges() = 0L
   }
 }

@@ -799,6 +799,9 @@ internal class ConnectionPool(
       connection.execSQL("PRAGMA wal_autocheckpoint = $WAL_AUTOCHECKPOINT_PAGES")
     }
     connection.execSQL("PRAGMA journal_size_limit = $JOURNAL_SIZE_LIMIT")
+    if (writer) {
+      schema.applyDefaultPragmas(connection)
+    }
     options.configureConnection?.invoke(connection)
     when {
       !writer -> connection.execSQL("PRAGMA query_only = 1")

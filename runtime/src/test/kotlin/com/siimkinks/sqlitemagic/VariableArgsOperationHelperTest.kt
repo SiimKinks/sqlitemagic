@@ -238,7 +238,7 @@ internal class VariableArgsOperationHelperTest {
 }
 
 internal fun OperationContext.executeBoundInsert(tableName: String) =
-  withBoundInsertStatement("""main."$tableName"""") { statement, results -> results.executeInsert(statement) }
+  withBoundInsertStatement("""main."$tableName"""") { statement, pooled -> pooled.mutations.executeInsert(statement) }
 
 internal fun OperationContext.executeBoundUpdate(
   tableName: String,
@@ -248,8 +248,8 @@ internal fun OperationContext.executeBoundUpdate(
   tableSource = """main."$tableName"""",
   resolutionColumn = resolutionColumn,
   resolutionValue = resolutionValue
-) { statement, results ->
-  results.executeUpdateDelete(statement)
+) { statement, pooled ->
+  pooled.mutations.executeUpdateDelete(statement)
 }
 
 private fun assertBoundColumns(

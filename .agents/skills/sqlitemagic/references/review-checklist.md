@@ -43,6 +43,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 - [ ] **Full-text search.** User input reaches `MATCH` through `ARTICLE_FTS.terms(input)`, so query syntax in it is
   searched as text; an FTS5 index runs only on the bundled driver and an FTS4 one on either; `HIGHLIGHT` and `SNIPPET`
   of a nullable column are handled as `String?` ([full-text-search.md](full-text-search.md)).
+- [ ] **Triggers.** Registered in every builder of the file; `WHEN` compares `OLD` and `NEW` with `IS_DISTINCT_FROM`;
+  guards are `AFTER` with `RAISE(ABORT, …)`; a test runs each one ([triggers.md](triggers.md)).
 - [ ] **Feature versions.** Window functions, `FILTER_WHERE`, `RIGHT`/`FULL` joins, row values and newer SQL functions
   are used only with the bundled driver or a `minSdk` whose SQLite has them.
 

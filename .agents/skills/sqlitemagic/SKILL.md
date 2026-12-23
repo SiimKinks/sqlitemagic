@@ -30,6 +30,7 @@ Read the reference a task needs, not all of them up front:
 | Building values and predicates: comparisons, NULL, arithmetic, aggregates, windows, text helpers, CASE/COALESCE, CAST, raw fragments, functions | [expressions.md](references/expressions.md) |
 | INSERT (with UPSERT), UPDATE and DELETE statements and whole raw SQL | [statements.md](references/statements.md) |
 | SQLite views from a DSL query | [views.md](references/views.md) |
+| SQL triggers: defining, registering, `RAISE`, notifications, pitfalls | [triggers.md](references/triggers.md) |
 | Observing queries and one-shot async work with coroutines or RxJava | [reactive.md](references/reactive.md) |
 | Transactions, threads, connections and errors | [transactions.md](references/transactions.md) |
 | Schema changes, release migrations and migration tests | [migrations.md](references/migrations.md) |
@@ -78,8 +79,8 @@ Every DSL declaration has KDoc; when the reference and the IDE disagree about a 
   BLOB) and surfaces SQLite's own errors. It does not emulate missing features: on the device's SQLite, a feature newer
   than the device's SQLite version fails when the statement is prepared.
 - **Change notification is built in.** Every write through the library notifies the observed queries that read the
-  changed tables, including the tables an `ON DELETE CASCADE` deletes from, after the transaction commits. Raw SQL
-  declares what it reads (`observes`) and changes (`notifies`).
+  changed tables, including the tables an `ON DELETE CASCADE` deletes from and a registered trigger changes, after the
+  transaction commits. Raw SQL declares what it reads (`observes`) and changes (`notifies`).
 
 ## Example schema
 

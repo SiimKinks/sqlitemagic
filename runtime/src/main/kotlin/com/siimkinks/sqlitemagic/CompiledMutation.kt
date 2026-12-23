@@ -13,7 +13,8 @@ class CompiledMutation internal constructor(
   private val prepared: PreparedQuery,
   internal val arguments: List<NativeValue>,
   private val tables: Array<out String>,
-  private val deletedTable: String?,
+  private val effect: TableEffect,
+  private val throughView: Boolean,
   private val cache: Boolean,
   private val skipped: Boolean,
   private val prelude: List<String>
@@ -54,6 +55,11 @@ class CompiledMutation internal constructor(
     changed: (T) -> Boolean
   ): T {
     val connection = resolveConnection()
+    val tracksChanges = throughView || connection.mayChangeUnreported(
+      tables = tables,
+      effect = effect
+    )
+    var changedUnreported = false
     val result = connection.write { pooled ->
       prelude.forEach(pooled::execute)
       pooled.withStatement(
@@ -66,20 +72,27 @@ class CompiledMutation internal constructor(
         )
         notifyingOnFailure(
           notify = { connection.sendChangedTables() },
-          block = { run(pooled.mutations, statement) }
+          block = {
+            pooled.trackingChanges(
+              tracked = tracksChanges,
+              reported = changed,
+              onUnreported = { changedUnreported = true },
+              block = { run(pooled.mutations, statement) }
+            )
+          }
         )
       }
     }
-    if (changed(result)) {
+    if (changedUnreported || changed(result)) {
       connection.sendChangedTables()
     }
     return result
   }
 
-  private fun DbConnectionImpl.sendChangedTables() = when (deletedTable) {
-    null -> sendTableTriggers(tables)
-    else -> sendDeleteTriggers(deletedTable)
-  }
+  private fun DbConnectionImpl.sendChangedTables() = sendTableTriggers(
+    tables = tables,
+    effect = effect
+  )
 
   internal fun resolveConnection() = prepared.connection.orDefault()
 }

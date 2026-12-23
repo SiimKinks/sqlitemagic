@@ -54,7 +54,7 @@ internal class RecordingSQLiteConnection : SQLiteConnection, MutationResults {
 
   override fun prepare(sql: String): SQLiteStatement = when {
     TRANSACTION_CONTROL.any(sql::startsWith) -> TransactionControlStatement(sql)
-    sql.startsWith("PRAGMA") -> ConnectionSetupStatement(sql)
+    sql.startsWith("PRAGMA") || "main.sqlite_master" in sql -> ConnectionSetupStatement(sql)
     else -> RecordingStatement(
       sql = sql,
       onStep = executions::add
@@ -75,6 +75,8 @@ internal class RecordingSQLiteConnection : SQLiteConnection, MutationResults {
     statement.step()
     return updateResults.removeFirstOrNull() ?: 1
   }
+
+  override fun totalChanges() = 0L
 
   override fun close() = Unit
 

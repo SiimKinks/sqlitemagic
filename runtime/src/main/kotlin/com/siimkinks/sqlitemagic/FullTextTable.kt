@@ -571,4 +571,6 @@ private class FullTextCommand(
     parameterValues = parameterValues,
     prelude = prelude
   )
+
+  override val triggerStep get() = TriggerStep(raw)
 }

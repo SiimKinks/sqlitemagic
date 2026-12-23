@@ -120,11 +120,11 @@ internal object PersistExecutors {
     entities = entities,
     context = context,
     isCancelled = isCancelled,
-    operation = { entity ->
+    operation = { entity, entityContext ->
       val result = execute(
         adapter = adapter,
         entity = entity,
-        context = context.childWithoutTableTriggers(),
+        context = entityContext,
         columnName = columnName
       )
       when (result) {

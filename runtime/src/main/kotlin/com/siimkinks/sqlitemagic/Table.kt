@@ -73,6 +73,8 @@ open class Table<T> @InternalSqliteMagicApi protected constructor(
 
   internal open val isPhysical get() = true
 
+  internal val isView get() = generatedView != null
+
   internal open fun addDependencies(destination: QueryDependencies.Builder) {
     destination.addSource(querySource)
     if (generatedView != null) {
