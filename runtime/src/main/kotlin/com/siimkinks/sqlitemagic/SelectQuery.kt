@@ -122,10 +122,13 @@ open class SelectQuery<T, S : Selection<T>> internal constructor(
    * [block], on the calling thread. The query holds a database connection until [block] returns, so keep [block]
    * short. This method runs synchronously in the calling thread.
    *
+   * With the framework driver, SQLite goes through the whole result before the first row is read. Add a LIMIT clause
+   * when [block] needs only the first rows; stopping early saves reading the other rows, but not finding them.
+   *
    * Example:
    * ```
-   * val firstBooks = (SELECT FROM BOOK ORDER_BY BOOK.TITLE.ASC())
-   *     .useRows { books -> books.take(10).toList() }
+   * (SELECT FROM BOOK ORDER_BY BOOK.TITLE.ASC())
+   *     .useRows { books -> books.forEach(::export) }
    * ```
    *
    * @param block Reads the rows of the query

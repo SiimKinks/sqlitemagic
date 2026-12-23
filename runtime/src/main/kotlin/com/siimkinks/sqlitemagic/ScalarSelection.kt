@@ -19,7 +19,10 @@ class ScalarSelection<R, N : SqlNullability, T> internal constructor(
 ) : Selection<T>() {
   override fun render(context: SqlRenderingContext) = context.renderOutput(expression)
 
-  override fun createExecutionReader(context: SqlRenderingContext) = ExecutionReader { read }
+  override fun createExecutionReader(context: SqlRenderingContext): ExecutionReader<T> {
+    val rowRead = read.direct
+    return ExecutionReader { rowRead }
+  }
 
   override fun forEachField(action: (ExpressionNode.Field) -> Unit) = expression.node.forEachField(action)
 
@@ -32,12 +35,15 @@ class ScalarSelection<R, N : SqlNullability, T> internal constructor(
     else -> -1
   }
 
-  internal fun <M> mapped(constructor: (T) -> M) = ScalarSelection(
-    expression = expression,
-    read = { statement, index -> constructor(read(statement, index)) },
-    widenedFrom = widenedFrom,
-    mappedWithFunction = true
-  )
+  internal fun <M> mapped(constructor: (T) -> M): ScalarSelection<R, N, M> {
+    val rowRead = read.direct
+    return ScalarSelection(
+      expression = expression,
+      read = { statement, index -> constructor(rowRead(statement, index)) },
+      widenedFrom = widenedFrom,
+      mappedWithFunction = true
+    )
+  }
 
   internal fun nullable() = ScalarSelection(
     expression = expression.nullable(),

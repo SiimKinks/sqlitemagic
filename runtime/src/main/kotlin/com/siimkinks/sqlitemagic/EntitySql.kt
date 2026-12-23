@@ -28,12 +28,12 @@ internal class EntitySql {
         conflictAlgorithm = conflictAlgorithm
       )
 
-  fun deleteOne(tableName: String, columnName: String) = deleteOneSql[columnName]
-    ?: "DELETE FROM ${quoteSqlIdentifier(tableName)} WHERE ${quoteSqlIdentifier(columnName)} IN (?)"
+  fun deleteOne(tableSource: String, columnName: String) = deleteOneSql[columnName]
+    ?: "DELETE FROM $tableSource WHERE ${quoteSqlIdentifier(columnName)} IN (?)"
         .also { deleteOneSql[columnName] = it }
 
-  fun deleteTable(tableName: String) = deleteTableSql
-    ?: "DELETE FROM ${quoteSqlIdentifier(tableName)} WHERE 1".also { deleteTableSql = it }
+  fun deleteTable(tableSource: String) = deleteTableSql
+    ?: "DELETE FROM $tableSource WHERE 1".also { deleteTableSql = it }
 
   private fun Array<String?>.formatted(template: String, conflictAlgorithm: Int) = this[conflictAlgorithm]
     ?: template

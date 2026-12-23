@@ -450,11 +450,14 @@ open class RawSelectQuery<T, O : RawTables> internal constructor(
    * [block], on the calling thread. The query holds a database connection until [block] returns, so keep [block]
    * short. This method runs synchronously in the calling thread.
    *
+   * With the framework driver, SQLite goes through the whole result before the first row is read. Add a LIMIT clause
+   * when [block] needs only the first rows; stopping early saves reading the other rows, but not finding them.
+   *
    * Example:
    * ```
-   * val firstTitle = (SELECT RAW "SELECT title FROM book ORDER BY title")
+   * (SELECT RAW "SELECT title FROM book ORDER BY title")
    *     .readAs(SqlType.STRING)
-   *     .useRows { titles -> titles.firstOrNull() }
+   *     .useRows { titles -> titles.forEach(::export) }
    * ```
    *
    * @param block Reads the rows of the query

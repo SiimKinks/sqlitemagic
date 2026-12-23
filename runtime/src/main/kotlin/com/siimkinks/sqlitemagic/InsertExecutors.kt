@@ -125,7 +125,7 @@ internal object InsertExecutors {
         values = context.bindValues,
         generatedRelationshipIds = context.generatedRelationshipIds
       )
-      val rowId = context.withBoundInsertStatement(adapter.tableName) { statement, results ->
+      val rowId = context.withBoundInsertStatement(adapter.tableSource) { statement, results ->
         executeStatement(
           statement = statement,
           results = results,

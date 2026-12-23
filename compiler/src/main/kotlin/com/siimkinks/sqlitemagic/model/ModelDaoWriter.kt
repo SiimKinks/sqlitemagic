@@ -9,9 +9,15 @@ import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_NEW_INSTANCE_WITH_ONLY_ID
 import com.siimkinks.sqlitemagic.GeneratedNames.VARIABLE_GENERATED_RELATIONSHIP_IDS
 import com.siimkinks.sqlitemagic.GeneratedNames.VARIABLE_IDENTITY_COLUMN_NAME
 import com.siimkinks.sqlitemagic.SqlStorageType
+import com.siimkinks.sqlitemagic.WriterTypes.BIND_BLOB_OR_NULL
+import com.siimkinks.sqlitemagic.WriterTypes.BIND_BOOLEAN_OR_NULL
+import com.siimkinks.sqlitemagic.WriterTypes.BIND_INTEGER_OR_NULL
+import com.siimkinks.sqlitemagic.WriterTypes.BIND_REAL_OR_NULL
+import com.siimkinks.sqlitemagic.WriterTypes.BIND_TEXT_OR_NULL
 import com.siimkinks.sqlitemagic.WriterTypes.BIND_VALUES_MAP
 import com.siimkinks.sqlitemagic.WriterTypes.GENERATED_RELATIONSHIP_IDS
 import com.siimkinks.sqlitemagic.WriterTypes.OPERATION_FAILED_EXCEPTION
+import com.siimkinks.sqlitemagic.WriterTypes.PUT_NOT_NULL
 import com.siimkinks.sqlitemagic.WriterTypes.SQLITE_STATEMENT
 import com.siimkinks.sqlitemagic.model.ModelConstructionStrategy.MUTABLE_PROPERTIES
 import com.siimkinks.sqlitemagic.model.ModelConstructionStrategy.PRIMARY_CONSTRUCTOR
@@ -56,21 +62,9 @@ private class TableDaoWriter(
         }
       }
       if (table.supportsIdentityOperations) {
-        addFunction(
-          notNullValues(
-            functionName = METHOD_BIND_NOT_NULL_FOR_INSERT,
-            columns = table.columnsForInsert,
-            excludesIdentityColumn = false
-          )
-        )
+        addFunction(bindNotNullForInsert())
           .addFunction(bindToUpdateStatement())
-          .addFunction(
-            notNullValues(
-              functionName = METHOD_BIND_NOT_NULL_FOR_UPDATE,
-              columns = table.allColumns,
-              excludesIdentityColumn = true
-            )
-          )
+          .addFunction(bindNotNullForUpdate())
       }
     }
     .addFunctions(rowReaders(table))
@@ -114,19 +108,40 @@ private class TableDaoWriter(
   private fun bindToInsertStatement() = FunSpec
     .builder(METHOD_BIND_TO_INSERT_STATEMENT)
     .addModifiers(OVERRIDE)
-    .addParameter(name = "statement", type = SQLITE_STATEMENT)
-    .addParameter(name = "entity", type = table.modelClassName)
-    .addParameter(name = VARIABLE_GENERATED_RELATIONSHIP_IDS, type = GENERATED_RELATIONSHIP_IDS)
+    .addParameter(
+      name = "statement",
+      type = SQLITE_STATEMENT
+    )
+    .addParameter(
+      name = "entity",
+      type = table.modelClassName
+    )
+    .addParameter(
+      name = VARIABLE_GENERATED_RELATIONSHIP_IDS,
+      type = GENERATED_RELATIONSHIP_IDS
+    )
     .addBindings(table.columnsForInsert)
     .build()
 
   private fun bindToUpdateStatement() = FunSpec
     .builder(METHOD_BIND_TO_UPDATE_STATEMENT)
     .addModifiers(OVERRIDE)
-    .addParameter(name = "statement", type = SQLITE_STATEMENT)
-    .addParameter(name = "entity", type = table.modelClassName)
-    .addParameter(name = VARIABLE_IDENTITY_COLUMN_NAME, type = STRING)
-    .addParameter(name = VARIABLE_GENERATED_RELATIONSHIP_IDS, type = GENERATED_RELATIONSHIP_IDS)
+    .addParameter(
+      name = "statement",
+      type = SQLITE_STATEMENT
+    )
+    .addParameter(
+      name = "entity",
+      type = table.modelClassName
+    )
+    .addParameter(
+      name = VARIABLE_IDENTITY_COLUMN_NAME,
+      type = STRING
+    )
+    .addParameter(
+      name = VARIABLE_GENERATED_RELATIONSHIP_IDS,
+      type = GENERATED_RELATIONSHIP_IDS
+    )
     .apply {
       val uniqueColumns = table.identityColumns.filterNot(ColumnElement::isId)
       when {
@@ -138,13 +153,8 @@ private class TableDaoWriter(
 
   private fun FunSpec.Builder.addIdentityUpdateBindings(): FunSpec.Builder {
     val identityColumns = table.identityColumns
-    fun FunSpec.Builder.addBindingsBy(identityColumn: ColumnElement) = addBindings(
-      columns = table
-        .allColumns
-        .filter { it !== identityColumn && it.isSetByUpdate } + identityColumn
-    )
     return when (identityColumns.size) {
-      1 -> addBindingsBy(identityColumns.single())
+      1 -> addPrimaryIdentityUpdateBindings()
       else -> beginControlFlow("when (%N)", VARIABLE_IDENTITY_COLUMN_NAME)
         .apply {
           identityColumns.forEachIndexed { index, identityColumn ->
@@ -155,11 +165,31 @@ private class TableDaoWriter(
                 index = index
               )
             )
-              .addBindingsBy(identityColumn)
-              .endControlFlow()
+            when (identityColumn) {
+              table.primaryIdentityColumn -> addPrimaryIdentityUpdateBindings()
+              else -> addBindings(table.columnsForUpdateBy(identityColumn) + identityColumn)
+            }
+            endControlFlow()
           }
         }
         .endControlFlow()
+    }
+  }
+
+  private fun FunSpec.Builder.addPrimaryIdentityUpdateBindings() = apply {
+    val identityColumn = checkNotNull(table.primaryIdentityColumn)
+    addStatement(
+      "%N(statement, entity, %N)",
+      METHOD_BIND_TO_INSERT_STATEMENT,
+      VARIABLE_GENERATED_RELATIONSHIP_IDS
+    )
+    if (table.insertIdentityColumn == null) {
+      val parameterIndex = table.columnsForInsert.size + 1
+      addBinding(
+        column = identityColumn,
+        parameterIndex = CodeBlock.of("%L", parameterIndex),
+        valueName = "value$parameterIndex"
+      )
     }
   }
 
@@ -169,11 +199,7 @@ private class TableDaoWriter(
     null -> addUniqueUpdateBindings(uniqueColumns)
     else -> beginControlFlow("when (%N)", VARIABLE_IDENTITY_COLUMN_NAME)
       .beginControlFlow("%S ->", idColumn.columnName)
-      .addBindings(
-        columns = table
-          .allColumns
-          .filter(ColumnElement::isSetByUpdate) + idColumn
-      )
+      .addPrimaryIdentityUpdateBindings()
       .endControlFlow()
       .beginControlFlow("else ->")
       .addUniqueUpdateBindings(uniqueColumns)
@@ -233,73 +259,92 @@ private class TableDaoWriter(
     endControlFlow()
   }
 
-  private fun notNullValues(
-    functionName: String,
-    columns: List<ColumnElement>,
-    excludesIdentityColumn: Boolean
-  ) = FunSpec
-    .builder(functionName)
+  private fun bindNotNullForInsert() = FunSpec
+    .builder(METHOD_BIND_NOT_NULL_FOR_INSERT)
     .addModifiers(OVERRIDE)
-    .addParameter(name = "entity", type = table.modelClassName)
-    .addParameter(name = "values", type = BIND_VALUES_MAP)
-    .addStatement("values.clear()")
+    .addParameter(
+      name = "entity",
+      type = table.modelClassName
+    )
+    .addParameter(
+      name = "values",
+      type = BIND_VALUES_MAP
+    )
+    .addParameter(
+      name = VARIABLE_GENERATED_RELATIONSHIP_IDS,
+      type = GENERATED_RELATIONSHIP_IDS
+    )
     .apply {
-      if (excludesIdentityColumn) {
-        addParameter(name = VARIABLE_IDENTITY_COLUMN_NAME, type = STRING)
-      }
-      addParameter(name = VARIABLE_GENERATED_RELATIONSHIP_IDS, type = GENERATED_RELATIONSHIP_IDS)
-      columns
-        .filterNot { excludesIdentityColumn && !it.isSetByUpdate }
-        .forEach { column ->
-          val nullableValue = column.bindingValueCanBeNull
-          val value = serializedAccessCode(column)
-          val nullableReceiver = when {
-            column.needsGeneratedRelationshipId -> CodeBlock.of("(%L)", value)
-            else -> value
-          }
-          val excludesSelectedIdentity = when {
-            excludesIdentityColumn && table.identityColumns.any { it === column } -> CodeBlock.of(
-              "%N != %S",
-              VARIABLE_IDENTITY_COLUMN_NAME,
-              column.columnName
-            )
-            else -> null
-          }
-          when {
-            nullableValue && excludesSelectedIdentity != null -> beginControlFlow(
-              "%L?.takeIf { %L }?.let",
-              nullableReceiver,
-              excludesSelectedIdentity
-            )
-              .addStatement(
-                "values.put(%S, %L)",
-                column.columnName,
-                column.databaseWriteValue(CodeBlock.of("it"))
-              )
-              .endControlFlow()
-            nullableValue -> beginControlFlow("%L?.let", nullableReceiver)
-              .addStatement(
-                "values.put(%S, %L)",
-                column.columnName,
-                column.databaseWriteValue(CodeBlock.of("it"))
-              )
-              .endControlFlow()
-            excludesSelectedIdentity != null -> beginControlFlow("if (%L)", excludesSelectedIdentity)
-              .addStatement(
-                "values.put(%S, %L)",
-                column.columnName,
-                column.databaseWriteValue(value)
-              )
-              .endControlFlow()
-            else -> addStatement(
-              "values.put(%S, %L)",
-              column.columnName,
-              column.databaseWriteValue(value)
-            )
-          }
+      when (val identityColumn = table.identityColumns.singleOrNull()) {
+        null -> {
+          addStatement("values.clear()")
+          table.columnsForInsert.forEach { addNotNullValue(it) }
         }
+        else -> {
+          addStatement(
+            "%N(entity, values, %S, %N)",
+            METHOD_BIND_NOT_NULL_FOR_UPDATE,
+            identityColumn.columnName,
+            VARIABLE_GENERATED_RELATIONSHIP_IDS
+          )
+          table.insertIdentityColumn?.let { addNotNullValue(it) }
+        }
+      }
     }
     .build()
+
+  private fun bindNotNullForUpdate() = FunSpec
+    .builder(METHOD_BIND_NOT_NULL_FOR_UPDATE)
+    .addModifiers(OVERRIDE)
+    .addParameter(
+      name = "entity",
+      type = table.modelClassName
+    )
+    .addParameter(
+      name = "values",
+      type = BIND_VALUES_MAP
+    )
+    .addParameter(
+      name = VARIABLE_IDENTITY_COLUMN_NAME,
+      type = STRING
+    )
+    .addParameter(
+      name = VARIABLE_GENERATED_RELATIONSHIP_IDS,
+      type = GENERATED_RELATIONSHIP_IDS
+    )
+    .addStatement("values.clear()")
+    .apply {
+      table.columnsForUpdate.forEach { column ->
+        val isIdentity = table.identityColumns.any { it === column }
+        if (isIdentity) {
+          beginControlFlow("if (%N != %S)", VARIABLE_IDENTITY_COLUMN_NAME, column.columnName)
+        }
+        addNotNullValue(column)
+        if (isIdentity) {
+          endControlFlow()
+        }
+      }
+    }
+    .build()
+
+  private fun FunSpec.Builder.addNotNullValue(column: ColumnElement) {
+    val value = serializedAccessCode(column)
+    when {
+      !column.bindingValueCanBeNull -> addStatement(
+        "values.put(%S, %L)",
+        column.columnName,
+        column.databaseWriteValue(value)
+      )
+      column.convertsDatabaseValue -> beginControlFlow("%L?.let", value)
+        .addStatement(
+          "values.put(%S, %L)",
+          column.columnName,
+          column.databaseWriteValue(CodeBlock.of("it"))
+        )
+        .endControlFlow()
+      else -> addStatement("values.%M(%S, %L)", PUT_NOT_NULL, column.columnName, value)
+    }
+  }
 
   private fun FunSpec.Builder.addBindings(columns: List<ColumnElement>) = apply {
     columns.forEachIndexed { index, column ->
@@ -319,6 +364,12 @@ private class TableDaoWriter(
   ) = apply {
     val value = serializedAccessCode(column)
     when {
+      column.bindingValueCanBeNull && !column.convertsDatabaseValue -> addStatement(
+        "statement.%M(%L, %L)",
+        column.nullableBinding,
+        parameterIndex,
+        value
+      )
       column.bindingValueCanBeNull -> addStatement("val %N = %L", valueName, value)
         .beginControlFlow("if (%N == null)", valueName)
         .addStatement("statement.bindNull(%L)", parameterIndex)
@@ -410,3 +461,20 @@ private fun ColumnElement.databaseWriteValue(value: CodeBlock) = when (sqlStorag
   SqlStorageType.BYTE -> CodeBlock.of("byteArrayOf(%L)", value)
   else -> value
 }
+
+private val ColumnElement.convertsDatabaseValue
+  get() = sqlStorageType == SqlStorageType.BOXED_BYTE_ARRAY || sqlStorageType == SqlStorageType.BYTE
+
+private val ColumnElement.nullableBinding
+  get() = when (sqlStorageType) {
+    SqlStorageType.BYTE_ARRAY,
+    SqlStorageType.BOXED_BYTE_ARRAY,
+    SqlStorageType.BYTE -> BIND_BLOB_OR_NULL
+    SqlStorageType.BOOLEAN -> BIND_BOOLEAN_OR_NULL
+    SqlStorageType.DOUBLE,
+    SqlStorageType.FLOAT -> BIND_REAL_OR_NULL
+    SqlStorageType.INT,
+    SqlStorageType.SHORT,
+    SqlStorageType.LONG -> BIND_INTEGER_OR_NULL
+    SqlStorageType.STRING -> BIND_TEXT_OR_NULL
+  }

@@ -390,8 +390,8 @@ val names = ((SELECT COLUMN AUTHOR.NAME FROM AUTHOR) UNION (SELECT COLUMN AUTHOR
 - `takeFirst()` and `count()` return plans: call `.execute()` (or `observe()`) on them.
 - Test existence with `takeFirst().execute() != null` on the ID or another NOT NULL column (a NULL value also reads
   as `null`), with `EXISTS`, or with `count().observe().isNotZero()` in a stream.
-- Use `useRows` to stream large results without building a list, or to stop early; keep the block short and free of
-  other database calls on the same thread's transaction.
+- Use `useRows` to stream large results without building a list; keep the block short and free of other database calls
+  on the same thread's transaction. To read only the first rows, add `LIMIT` instead of stopping early in the block.
 - `usingConnection(connection)` picks another `DbConnection` for the query; the default connection is resolved when
   the terminal runs.
 

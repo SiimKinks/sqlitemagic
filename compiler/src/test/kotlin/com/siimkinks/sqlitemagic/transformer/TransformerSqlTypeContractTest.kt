@@ -82,7 +82,7 @@ internal class TransformerSqlTypeContractTest {
           "EncodingType<Email, Email, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = EmailTransformer::emailToString",
-          "decode = EmailTransformer::stringToEmail",
+          "read = { statement, index -> EmailTransformer.stringToEmail(statement.getText(index)) }",
           "encodingNullness = Required"
         )
       }
@@ -91,7 +91,7 @@ internal class TransformerSqlTypeContractTest {
           "EncodingType<SentinelToken, SentinelToken, SqlNullable, SqlNullable> = nullableReadType(",
           "storage = SqlStorage.STRING",
           "encode = ::sentinelTokenToDb",
-          "decode = ::sentinelTokenFromDb",
+          "read = { statement, index -> sentinelTokenFromDb(statement.getText(index)) }",
           "encodingNullness = SqlNullable"
         )
       }
@@ -100,7 +100,7 @@ internal class TransformerSqlTypeContractTest {
           "EncodingType<List<Email>, List<Email>, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = ::emailsToDb",
-          "decode = ::emailsFromDb",
+          "read = { statement, index -> emailsFromDb(statement.getText(index)) }",
           "encodingNullness = Required"
         )
       }

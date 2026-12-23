@@ -4,7 +4,6 @@ import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.SqlType.STRING
 import com.siimkinks.sqlitemagic.internal.SqlStorage
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
@@ -26,7 +25,7 @@ internal class TypedRowSelectTest {
       },
       nullness = SqlNullable
     )
-    val nullableDecoder = requiredReadType(
+    val nullableDecoder = requiredDecodedType(
       storage = SqlStorage.LONG,
       encode = { value: Long? -> value ?: 0L },
       decode = { _: Long -> null as Long? },

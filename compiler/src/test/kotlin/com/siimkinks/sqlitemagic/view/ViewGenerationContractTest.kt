@@ -39,7 +39,7 @@ internal class ViewGenerationContractTest {
           """selectedRead = { statement, index -> statement.getRequiredText(index, """ +
               """"Column \"author.name\" was NULL") }""",
           "val RATING: Column<AuthorSummary, Int, SqlNullable, Int?, Int?, SqlNullable, Int?>",
-          """name = "rating"""",
+          """nullableColumn("rating", SqlType.INT)""",
           "SqliteMagic_AuthorSummary_Dao.objectFromRow(statement, startIndex)",
           "override infix fun AS(alias: String): AuthorSummaryTable",
           "public val AUTHOR_SUMMARY: AuthorSummaryTable"

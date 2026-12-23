@@ -1,7 +1,12 @@
 package com.siimkinks.sqlitemagic.model
 
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_COLUMN
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_NULLABLE_COLUMN
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_NULLABLE_INPUT_COLUMN
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UNIQUE_COLUMN
 import com.siimkinks.sqlitemagic.SqlStorageType
 import com.siimkinks.sqlitemagic.WriterTypes.SQL_TYPE
+import com.siimkinks.sqlitemagic.WriterTypes.UNIQUE_COLUMN
 import com.siimkinks.sqlitemagic.transformer.TransformerElement
 import com.siimkinks.sqlitemagic.utils.callCode
 import com.siimkinks.sqlitemagic.utils.namedArgument
@@ -15,7 +20,7 @@ import com.squareup.kotlinpoet.TypeName
 internal fun scalarFieldProperty(
   ownerTypeArguments: List<TypeName>,
   fieldClass: ClassName,
-  tableArgument: CodeBlock = CodeBlock.of("this"),
+  tableArgument: CodeBlock = THIS_TABLE,
   fieldName: String,
   columnName: String,
   position: Int? = null,
@@ -41,6 +46,17 @@ internal fun scalarFieldProperty(
     encoderInputNullable = transformer?.encoderInputNullable == true,
     encodingNullable = transformer?.serializedTypeCanBeNull == true
   )
+  val factory = when {
+    tableArgument != THIS_TABLE || transformer?.encoderInputNullable == true -> null
+    isSqlNullable -> METHOD_NULLABLE_COLUMN.takeIf {
+      encoding.bypassesNull && transformer?.decoderInputNullable != true
+    }
+    checksRequiredNull || read.descriptorResultType.isNullable -> null
+    encoding.bypassesNull -> METHOD_NULLABLE_INPUT_COLUMN
+    encoding.nullable -> null
+    fieldClass == UNIQUE_COLUMN -> METHOD_UNIQUE_COLUMN
+    else -> METHOD_COLUMN
+  }
   return PropertySpec
     .builder(
       name = fieldName,
@@ -56,17 +72,22 @@ internal fun scalarFieldProperty(
       )
     )
     .initializer(
-      callCode(
-        callee = CodeBlock.of("%T", fieldClass),
-        arguments = listOfNotNull(
-          namedArgument("table", "%L", tableArgument),
-          namedArgument("name", "%S", columnName),
-          position?.let { namedArgument("position", "%L", it) },
-          namedArgument("nullness", "%T", read.nullness),
-          namedArgument("parameterEncoding", "%T.%N.%M()", SQL_TYPE, read.descriptorName, encoding.factory),
-          namedArgument("selectedRead", "{ statement, index -> %L }", read.selectedRead)
+      when (factory) {
+        null -> callCode(
+          callee = CodeBlock.of("%T", fieldClass),
+          arguments = listOfNotNull(
+            namedArgument("table", "%L", tableArgument),
+            namedArgument("name", "%S", columnName),
+            position?.let { namedArgument("position", "%L", it) },
+            namedArgument("nullness", "%T", read.nullness),
+            namedArgument("parameterEncoding", "%T.%N.%M()", SQL_TYPE, read.descriptorName, encoding.factory),
+            namedArgument("selectedRead", "{ statement, index -> %L }", read.selectedRead)
+          )
         )
-      )
+        else -> CodeBlock.of("%N(%S, %T.%N)", factory, columnName, SQL_TYPE, read.descriptorName)
+      }
     )
     .build()
 }
+
+internal val THIS_TABLE = CodeBlock.of("this")

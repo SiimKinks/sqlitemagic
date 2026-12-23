@@ -7,14 +7,14 @@ import com.siimkinks.sqlitemagic.internal.ScatterMap
 import com.siimkinks.sqlitemagic.internal.appendQuotedSqlIdentifier
 
 internal inline fun <T> OperationContext.withBoundInsertStatement(
-  tableName: String,
+  tableSource: String,
   block: (SQLiteStatement, MutationResults) -> T
 ) = withBoundStatement(
   sql = buildString {
     append("INSERT")
     append(CONFLICT_VALUES[statementConflictAlgorithm])
     append(" INTO ")
-    appendQuotedSqlIdentifier(tableName)
+    append(tableSource)
     when {
       bindValues.isEmpty() -> append(" DEFAULT VALUES")
       else -> {
@@ -33,7 +33,7 @@ internal inline fun <T> OperationContext.withBoundInsertStatement(
 )
 
 internal inline fun <T> OperationContext.withBoundUpdateStatement(
-  tableName: String,
+  tableSource: String,
   resolutionColumn: String,
   resolutionValue: Any,
   block: (SQLiteStatement, MutationResults) -> T
@@ -42,7 +42,7 @@ internal inline fun <T> OperationContext.withBoundUpdateStatement(
     append("UPDATE")
     append(CONFLICT_VALUES[statementConflictAlgorithm])
     append(' ')
-    appendQuotedSqlIdentifier(tableName)
+    append(tableSource)
     append(" SET ")
     when {
       bindValues.isEmpty() -> {

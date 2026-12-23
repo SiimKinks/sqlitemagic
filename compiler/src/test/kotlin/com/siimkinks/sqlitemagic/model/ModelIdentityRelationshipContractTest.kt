@@ -78,7 +78,7 @@ internal class ModelIdentityRelationshipContractTest {
       .withGeneratedSource("UniqueRelationshipOwnerTable.kt") {
         it.assertContainsUnwrapped(
           "val TARGET: UniqueColumn<UniqueRelationshipOwner, String, Required, String, String, Required, String>",
-          "parameterEncoding = SqlType.STRING."
+          """uniqueColumn("target", SqlType.STRING)"""
         )
       }
       .withGeneratedSource("SqliteMagic_UniqueRelationshipOwner_Adapter.kt") {
@@ -315,7 +315,7 @@ internal class ModelIdentityRelationshipContractTest {
         it.assertContainsUnwrapped(
           "val AUTHOR: Column<Article, String, Required, String, String, Required, String>",
           "val ACCOUNT: Column<Article, AccountId, Required, AccountId, AccountId, Required, AccountId>",
-          "parameterEncoding = SqlType.ACCOUNT_ID.",
+          """column("account", SqlType.ACCOUNT_ID)""",
           "val PUBLISHER: Column<Article, Long, Required, Long, Long, Required, Long>"
         )
       }
@@ -355,7 +355,10 @@ internal class ModelIdentityRelationshipContractTest {
           "val RELATIONSHIP_ID: Column<RelationshipOwner, LeafId?, Required, LeafId, LeafId, SqlNullable, " +
               "LeafId?>",
           "value?.let { it.`value` }",
-          "dbValue?.let { SqliteMagic_LeafId_Dao.newInstanceWithOnlyId(it) }",
+          "read = { statement, index -> " +
+              "SqliteMagic_LeafId_Dao.newInstanceWithOnlyId(statement.getText(index)) }",
+          "nullableRead = { statement, index -> statement.getTextOrNull(index)?.let { stored -> " +
+              "SqliteMagic_LeafId_Dao.newInstanceWithOnlyId(stored) } }",
           "parameterEncoding = RelationshipIdEncodings.RELATIONSHIP_ID.parameterEncoding()",
           "private object RelationshipIdEncodings {",
           "val RELATIONSHIP_ID: EncodingType<LeafId?, LeafId?, SqlNullable, SqlNullable> = nullableReadType(",
@@ -383,7 +386,10 @@ internal class ModelIdentityRelationshipContractTest {
           "val RELATIONSHIP_ID: Column<NullableRelationshipOwner, NullableLeafId?, Required, NullableLeafId, " +
               "NullableLeafId, SqlNullable, NullableLeafId?>",
           "value?.let { it.`value` }",
-          "dbValue?.let { SqliteMagic_NullableLeafId_Dao.newInstanceWithOnlyId(it) }"
+          "read = { statement, index -> " +
+              "SqliteMagic_NullableLeafId_Dao.newInstanceWithOnlyId(statement.getText(index)) }",
+          "nullableRead = { statement, index -> statement.getTextOrNull(index)?.let { stored -> " +
+              "SqliteMagic_NullableLeafId_Dao.newInstanceWithOnlyId(stored) } }"
         )
       }
       .withGeneratedSource("NullableRelationshipIdTable.kt") {
@@ -415,9 +421,11 @@ internal class ModelIdentityRelationshipContractTest {
         )
       }
       .withGeneratedSource("PropagatedRelationshipOwnerTable.kt") {
-        it.assertContains(
-          "dbValue?.let {",
-          "SqliteMagic_NullableRelationshipLeaf_Dao.newInstanceWithOnlyId(it)"
+        it.assertContainsUnwrapped(
+          "read = { statement, index -> " +
+              "SqliteMagic_NullableRelationshipLeaf_Dao.newInstanceWithOnlyId(statement.getText(index)) }",
+          "nullableRead = { statement, index -> statement.getTextOrNull(index)?.let { stored -> " +
+              "SqliteMagic_NullableRelationshipLeaf_Dao.newInstanceWithOnlyId(stored) } }"
         )
       }
   }
@@ -430,7 +438,7 @@ internal class ModelIdentityRelationshipContractTest {
         it.assertContainsUnwrapped(
           "val ACCOUNT: Column<RequiredAccountOwner, RequiredAccountId, Required, RequiredAccountId, " +
               "RequiredAccountId, Required, RequiredAccountId>",
-          "parameterEncoding = SqlType.REQUIRED_ACCOUNT_ID."
+          """column("account", SqlType.REQUIRED_ACCOUNT_ID)"""
         )
       }
   }
@@ -440,8 +448,9 @@ internal class ModelIdentityRelationshipContractTest {
     GENERATED
       .isOk()
       .withGeneratedSource("NullableSourceRelationshipOwnerTable.kt") {
-        it.assertContains(
-          "dbValue?.let { SqliteMagic_NullableSourceRelationshipLeaf_Dao.newInstanceWithOnlyId"
+        it.assertContainsUnwrapped(
+          "nullableRead = { statement, index -> statement.getTextOrNull(index)?.let { stored -> " +
+              "SqliteMagic_NullableSourceRelationshipLeaf_Dao.newInstanceWithOnlyId("
         )
       }
   }
@@ -655,14 +664,18 @@ internal class ModelIdentityRelationshipContractTest {
         )
         listOf(
           "bindToInsertStatement",
-          "bindNotNullForInsert",
-          "bindToUpdateStatement",
           "bindNotNullForUpdate"
         ).forEach { binder ->
           generatedSource
             .functionBody(binder)
             .assertContains("""generatedRelationshipIds["child"] ?: entity.child.id""")
         }
+        generatedSource
+          .functionBody("bindToUpdateStatement")
+          .assertContains("bindToInsertStatement(statement, entity, generatedRelationshipIds)")
+        generatedSource
+          .functionBody("bindNotNullForInsert")
+          .assertContains("""bindNotNullForUpdate(entity, values, "id", generatedRelationshipIds)""")
       }
   }
 

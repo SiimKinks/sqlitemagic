@@ -1704,13 +1704,17 @@ public class com/siimkinks/sqlitemagic/Table : com/siimkinks/sqlitemagic/EntityV
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/siimkinks/sqlitemagic/internal/GeneratedView;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun AS (Ljava/lang/String;)Lcom/siimkinks/sqlitemagic/Table;
 	public final fun all ()Lcom/siimkinks/sqlitemagic/TableFields;
+	protected final fun column (Ljava/lang/String;Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/Column;
 	protected fun getEntityFields ()Ljava/util/List;
 	protected fun getEntityProperties ()Ljava/util/List;
 	protected fun getRelationships ()Ljava/util/List;
 	public final fun nullable ()Lcom/siimkinks/sqlitemagic/NullableEntity;
+	protected final fun nullableColumn (Ljava/lang/String;Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/Column;
+	protected final fun nullableInputColumn (Ljava/lang/String;Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/Column;
 	protected fun readEntity (Landroidx/sqlite/SQLiteStatement;ILcom/siimkinks/sqlitemagic/internal/RelatedEntities;)Ljava/lang/Object;
 	protected fun readPartialEntity (Landroidx/sqlite/SQLiteStatement;[ILcom/siimkinks/sqlitemagic/internal/RelatedEntities;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
+	protected final fun uniqueColumn (Ljava/lang/String;Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/UniqueColumn;
 }
 
 public final class com/siimkinks/sqlitemagic/TableFields : com/siimkinks/sqlitemagic/SqlOutput {
@@ -2076,9 +2080,13 @@ public final class com/siimkinks/sqlitemagic/internal/CursorWindowReadsKt {
 	public static final fun getBlobOrNull (Landroidx/sqlite/SQLiteStatement;I)[B
 	public static final fun getLongOrNull (Landroidx/sqlite/SQLiteStatement;I)Ljava/lang/Long;
 	public static final fun getRequiredBlob (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)[B
+	public static synthetic fun getRequiredBlob$default (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;ILjava/lang/Object;)[B
 	public static final fun getRequiredDouble (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)D
+	public static synthetic fun getRequiredDouble$default (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;ILjava/lang/Object;)D
 	public static final fun getRequiredLong (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)J
+	public static synthetic fun getRequiredLong$default (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;ILjava/lang/Object;)J
 	public static final fun getRequiredText (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)Ljava/lang/String;
+	public static synthetic fun getRequiredText$default (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public static final fun getTextOrNull (Landroidx/sqlite/SQLiteStatement;I)Ljava/lang/String;
 }
 
@@ -2119,6 +2127,7 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/EntityAdapter
 	public abstract fun getModuleName ()Ljava/lang/String;
 	public abstract fun getTableName ()Ljava/lang/String;
 	public abstract fun getTablePosition ()I
+	public abstract fun getTableSource ()Ljava/lang/String;
 	public abstract fun getWithoutRowId ()Z
 }
 
@@ -2165,12 +2174,21 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/EntityStateme
 	public abstract fun bindToInsertStatement (Landroidx/sqlite/SQLiteStatement;Ljava/lang/Object;Ljava/util/Map;)V
 }
 
+public final class com/siimkinks/sqlitemagic/internal/GeneratedBindingsKt {
+	public static final fun bindBlobOrNull (Landroidx/sqlite/SQLiteStatement;I[B)V
+	public static final fun bindBooleanOrNull (Landroidx/sqlite/SQLiteStatement;ILjava/lang/Boolean;)V
+	public static final fun bindIntegerOrNull (Landroidx/sqlite/SQLiteStatement;ILjava/lang/Number;)V
+	public static final fun bindRealOrNull (Landroidx/sqlite/SQLiteStatement;ILjava/lang/Number;)V
+	public static final fun bindTextOrNull (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)V
+	public static final fun putNotNull (Lcom/siimkinks/sqlitemagic/internal/MutableScatterMap;Ljava/lang/String;Ljava/lang/Object;)V
+}
+
 public final class com/siimkinks/sqlitemagic/internal/GeneratedEncodingsKt {
 	public static final fun nullBypassParameterEncoding (Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/internal/ParameterEncoding;
 	public static final fun nullableEncodingParameterEncoding (Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/internal/ParameterEncoding;
-	public static final fun nullableReadType (Lcom/siimkinks/sqlitemagic/internal/Storage;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/siimkinks/sqlitemagic/SqlNullability;)Lcom/siimkinks/sqlitemagic/EncodingType;
+	public static final fun nullableReadType (Lcom/siimkinks/sqlitemagic/internal/Storage;Lkotlin/jvm/functions/Function1;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/SqlNullability;)Lcom/siimkinks/sqlitemagic/EncodingType;
 	public static final fun requiredEncodingParameterEncoding (Lcom/siimkinks/sqlitemagic/EncodingType;)Lcom/siimkinks/sqlitemagic/internal/ParameterEncoding;
-	public static final fun requiredReadType (Lcom/siimkinks/sqlitemagic/internal/Storage;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/siimkinks/sqlitemagic/SqlNullability;)Lcom/siimkinks/sqlitemagic/EncodingType;
+	public static final fun requiredReadType (Lcom/siimkinks/sqlitemagic/internal/Storage;Lkotlin/jvm/functions/Function1;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/SqlNullability;)Lcom/siimkinks/sqlitemagic/EncodingType;
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/internal/GeneratedSchema {

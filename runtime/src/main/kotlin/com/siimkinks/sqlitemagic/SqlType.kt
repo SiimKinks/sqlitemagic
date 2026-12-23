@@ -63,15 +63,13 @@ object SqlType {
 private fun <T : Any> builtinType(storage: Storage<T>) = EncodingType<T, T, Required, Required>(
   encode = storage.encode,
   nonNullRead = storage.read,
-  selectRead = requiredReader(
-    read = storage.read,
-    checkedRead = storage.requiredRead
-  ),
+  selectRead = requiredReader(storage.read),
   readNullness = Required
 )
 
 private val NUMBER_READ = NullAwareRead(
   read = ::readNumber,
+  orThrow = ::readNumber,
   orNull = ::readNumberOrNull
 )
 

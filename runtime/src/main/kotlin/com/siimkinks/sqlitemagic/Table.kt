@@ -15,6 +15,8 @@ import com.siimkinks.sqlitemagic.internal.SqliteSchema.MAIN
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaIdentity
 import com.siimkinks.sqlitemagic.internal.TableRelationship
+import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
+import com.siimkinks.sqlitemagic.internal.parameterEncoding
 import com.siimkinks.sqlitemagic.internal.sql.QualifiedColumns
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
 
@@ -77,6 +79,53 @@ open class Table<T> @InternalSqliteMagicApi protected constructor(
       destination.addObservedTables(generatedView.definition.queryDependencies.observedTables)
     }
   }
+
+  @InternalSqliteMagicApi
+  protected fun <W, R> column(
+    name: String,
+    type: EncodingType<W, R, Required, *>
+  ): Column<T, R, Required, R, W, Required, R> = Column(
+    table = this,
+    name = name,
+    nullness = Required,
+    parameterEncoding = type.parameterEncoding(),
+    selectedRead = type.nonNullRead
+  )
+
+  @InternalSqliteMagicApi
+  protected fun <W : Any, R> nullableInputColumn(
+    name: String,
+    type: EncodingType<W, R, *, *>
+  ): Column<T, R, Required, R, W?, SqlNullable, R?> = Column(
+    table = this,
+    name = name,
+    nullness = Required,
+    parameterEncoding = type.nullBypassParameterEncoding(),
+    selectedRead = type.nonNullRead
+  )
+
+  @InternalSqliteMagicApi
+  protected fun <W : Any, R> nullableColumn(
+    name: String,
+    type: EncodingType<W, R, *, *>
+  ): Column<T, R, SqlNullable, R?, W?, SqlNullable, R?> = Column(
+    table = this,
+    name = name,
+    nullness = SqlNullable,
+    parameterEncoding = type.nullBypassParameterEncoding()
+  )
+
+  @InternalSqliteMagicApi
+  protected fun <W, R> uniqueColumn(
+    name: String,
+    type: EncodingType<W, R, Required, *>
+  ): UniqueColumn<T, R, Required, R, W, Required, R> = UniqueColumn(
+    table = this,
+    name = name,
+    nullness = Required,
+    parameterEncoding = type.parameterEncoding(),
+    selectedRead = type.nonNullRead
+  )
 
   @InternalSqliteMagicApi
   protected open val entityFields: List<Column<T, *, *, *, *, *, *>>? = null

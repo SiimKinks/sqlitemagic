@@ -170,7 +170,8 @@ SqliteMagic.builder(this)
   .openDefaultConnection()
 ```
 
-`DbConnection.clearData()` deletes all rows of all tables, for example on sign-out; observers are notified.
+`DbConnection.clearData()` deletes all rows of all tables, for example on sign-out. It clears children before
+their parents along cascade relationships where possible. Observers are notified.
 
 ## Models in several modules
 

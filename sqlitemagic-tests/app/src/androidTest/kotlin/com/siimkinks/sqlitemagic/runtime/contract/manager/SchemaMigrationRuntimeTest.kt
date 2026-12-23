@@ -666,10 +666,11 @@ internal class SchemaMigrationRuntimeTest {
         connection.readRows("SELECT id, name FROM query_composition_author_view")
       ).containsExactly(listOf(VIEW_AUTHOR_ID.toString(), "$VIEW_AUTHOR_NAME-old"))
       assertThat(
-        connection.readStrings(
-          "SELECT name FROM sqlite_master WHERE type = 'view' AND name = 'reader_required_nullable_table_view'"
+        connection.schemaObjectNames(
+          master = SQLITE_MASTER,
+          type = "view"
         )
-      ).isEmpty()
+      ).containsExactly("query_composition_author_view")
     }
   }
 
@@ -838,7 +839,8 @@ private class DdlFailureMigrationDatabase(
             master = SQLITE_MASTER,
             type = "view"
           )
-          check("reader_required_nullable_table_view" in earlierViews)
+          check(earlierViews.isNotEmpty())
+          check("query_composition_author_view" !in earlierViews)
           throw failure
         }
         else -> connection.prepare(sql)

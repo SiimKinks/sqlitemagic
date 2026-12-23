@@ -55,7 +55,10 @@ internal data class TableElement(
   val identityColumns = listOfNotNull(idColumn) + eligibleUniqueColumns.filterNot { it === idColumn }
   val recursiveRelationshipColumns = relationshipColumns.filter(ColumnElement::isHandledRecursively)
   val rowIdColumn = allColumns.singleOrNull(ColumnElement::isRowId)
-  val columnsForInsert = allColumns.filterNot { it.id?.isAutoIncrement == true || it.isRowId }
+  val primaryIdentityColumn = idColumn ?: identityColumns.singleOrNull()
+  val columnsForUpdate = columnsForUpdateBy(primaryIdentityColumn)
+  val insertIdentityColumn = primaryIdentityColumn?.takeUnless { it.id?.isAutoIncrement == true }
+  val columnsForInsert = columnsForUpdate + listOfNotNull(insertIdentityColumn)
   val generatedIdAssignmentColumn = idColumn
     ?.takeIf { it.id?.run { isAutoIncrement && canAssignGeneratedId } == true }
     ?: rowIdColumn?.takeIf { it.access.isMutable }
@@ -67,4 +70,7 @@ internal data class TableElement(
   val hasCascadeDelete get() = allColumns.any { it.relationship?.onDeleteCascade == true }
 
   val tablePositionPropertyName get() = "${FIELD_TABLE_POSITION}_$artifactStem"
+
+  fun columnsForUpdateBy(identityColumn: ColumnElement?) =
+    allColumns.filter { it !== identityColumn && it.isSetByUpdate }
 }

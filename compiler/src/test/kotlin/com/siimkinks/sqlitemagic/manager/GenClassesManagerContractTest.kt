@@ -3,11 +3,13 @@ package com.siimkinks.sqlitemagic.manager
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.google.devtools.ksp.processing.Dependencies
 import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_VERSION
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
 import com.siimkinks.sqlitemagic.index.IndexElement
+import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
 import com.siimkinks.sqlitemagic.model.TableElement
 import com.siimkinks.sqlitemagic.processing.ProcessingStep
 import com.siimkinks.sqlitemagic.processing.ProcessingStepResult
@@ -26,6 +28,7 @@ import com.siimkinks.sqlitemagic.utils.assertGeneratedSources
 import com.siimkinks.sqlitemagic.utils.assertNotGeneratedSources
 import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.functionBody
+import com.siimkinks.sqlitemagic.utils.hasMessage
 import com.siimkinks.sqlitemagic.utils.insertBeforeLast
 import com.siimkinks.sqlitemagic.utils.isOk
 import com.siimkinks.sqlitemagic.utils.unwrapped
@@ -36,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -392,6 +396,290 @@ internal class GenClassesManagerContractTest {
               """cascadeTables["books"] = arrayOf("books", "chapters") } """
         )
       }
+  }
+
+  @ParameterizedTest(name = "persistent tables declared first: {0}")
+  @ValueSource(booleans = [true, false])
+  fun `maps cascades of persistent and temporary tables that share names`(persistentTablesFirst: Boolean) {
+    val persistentTables = """
+      @Table("author")
+      data class Author(@Id val id: Long?)
+
+      @Table("book")
+      data class Book(
+        @Id val id: Long?,
+        @Index @Column(onDeleteCascade = true) val author: Author
+      )
+    """
+    val temporaryTables = """
+      @Table("author", options = [TEMPORARY])
+      data class DraftAuthor(@Id val id: Long?)
+
+      @Table("book", options = [TEMPORARY])
+      data class DraftBook(
+        @Id val id: Long?,
+        @Index @Column(onDeleteCascade = true) val author: DraftAuthor
+      )
+
+      @Table("chapter", options = [TEMPORARY])
+      data class DraftChapter(
+        @Id val id: Long?,
+        @Index @Column(onDeleteCascade = true) val book: DraftBook
+      )
+    """
+    compiler
+      .compile(
+        SourceFile.kotlin(
+          name = "SharedNames.kt",
+          contents = """
+            package $PACKAGE
+
+            import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.Id
+            import com.siimkinks.sqlitemagic.annotation.Index
+            import com.siimkinks.sqlitemagic.annotation.Table
+            import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
+          """ + when {
+            persistentTablesFirst -> persistentTables + temporaryTables
+            else -> temporaryTables + persistentTables
+          }
+        )
+      )
+      .isOk()
+      .withGeneratedSource("SqliteMagicDatabase.kt") { generatedSource ->
+        assertThat(
+          generatedSource
+            .functionBody("collectCascadeTables")
+            .unwrapped()
+        ).isEqualTo(
+          "cascadeTables: MutableScatterMap<String, Array<String>>) { " +
+              """cascadeTables["author"] = arrayOf("author", "book", "chapter") """ +
+              """cascadeTables["book"] = arrayOf("book", "chapter") } """
+        )
+      }
+  }
+
+  @Test
+  fun `entity statements reach only their own table when a temporary table shares its name`() {
+    val compilation = compiler
+      .compile(
+        SourceFile.kotlin(
+          name = "SharedName.kt",
+          contents = """
+            package $PACKAGE
+
+            import com.siimkinks.sqlitemagic.annotation.Id
+            import com.siimkinks.sqlitemagic.annotation.Table
+            import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
+
+            @Table("author")
+            data class Author(@Id(autoIncrement = false) val id: Long, val name: String)
+
+            @Table("author", options = [TEMPORARY])
+            data class DraftAuthor(@Id(autoIncrement = false) val id: Long, val name: String)
+          """
+        )
+      )
+      .isOk()
+    val database = compilation.database()
+
+    mapOf(
+      "Author" to "main",
+      "DraftAuthor" to "temp"
+    ).forEach { (model, schema) ->
+      @Suppress("UNCHECKED_CAST")
+      val adapter = compilation
+        .loadClass("com.siimkinks.sqlitemagic.SqliteMagic_${model}_Adapter")
+        .getField("INSTANCE")
+        .get(null) as EntityIdentityAdapter<Any>
+      val entity = compilation
+        .loadClass("$PACKAGE.$model")
+        .getConstructor(Long::class.java, String::class.java)
+
+      val names = BundledSQLiteDriver()
+        .open(":memory:")
+        .use { connection ->
+          database.createSchema(connection)
+          database.createTemporarySchema(connection)
+          fun names() = listOf("main", "temp").associateWith { schema ->
+            connection
+              .prepare("""SELECT name FROM $schema."author" ORDER BY id""")
+              .use { statement ->
+                buildList {
+                  while (statement.step()) {
+                    add(statement.getText(0))
+                  }
+                }
+              }
+          }
+          connection.execSQL("""INSERT INTO main."author" VALUES (1, 'seed')""")
+          connection.execSQL("""INSERT INTO temp."author" VALUES (1, 'seed')""")
+          buildList {
+            connection
+              .prepare(adapter.insertSql.format(""))
+              .use { statement ->
+                adapter.bindToInsertStatement(
+                  statement = statement,
+                  entity = entity.newInstance(2L, "inserted"),
+                  generatedRelationshipIds = emptyMap()
+                )
+                statement.step()
+              }
+            add(names())
+            connection
+              .prepare(
+                adapter
+                  .updateStatementSql("id")
+                  .format("")
+              )
+              .use { statement ->
+                adapter.bindToUpdateStatement(
+                  statement = statement,
+                  entity = entity.newInstance(1L, "updated"),
+                  columnName = "id",
+                  generatedRelationshipIds = emptyMap()
+                )
+                statement.step()
+              }
+            add(names())
+            connection.execSQL("DELETE FROM ${adapter.tableSource}")
+            add(names())
+          }
+        }
+
+      val otherSchema = listOf("main", "temp").single { it != schema }
+      assertWithMessage(model)
+        .that(names)
+        .containsExactly(
+          mapOf(schema to listOf("seed", "inserted"), otherSchema to listOf("seed")),
+          mapOf(schema to listOf("updated", "inserted"), otherSchema to listOf("seed")),
+          mapOf(schema to emptyList(), otherSchema to listOf("seed"))
+        )
+        .inOrder()
+    }
+  }
+
+  @Test
+  fun `clears the tables that deletes cascade into before the tables they reference`() {
+    compiler
+      .compile(
+        SourceFile.kotlin(
+          name = "ClearedTables.kt",
+          contents = """
+            package $PACKAGE
+
+            import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.Id
+            import com.siimkinks.sqlitemagic.annotation.Table
+
+            @Table("authors")
+            data class Author(@Id val id: Long?)
+
+            @Table("folders")
+            data class Folder(
+              @Id val id: Long?,
+              @Column(handleRecursively = false, onDeleteCascade = true) val pinned: Shortcut?
+            )
+
+            @Table("shortcuts")
+            data class Shortcut(
+              @Id val id: Long?,
+              @Column(handleRecursively = false, onDeleteCascade = true) val folder: Folder?
+            )
+
+            @Table("books")
+            data class Book(
+              @Id val id: Long?,
+              @Column(onDeleteCascade = true) val author: Author
+            )
+
+            @Table("chapters")
+            data class Chapter(
+              @Id val id: Long?,
+              @Column(onDeleteCascade = true) val book: Book,
+              @Column(onDeleteCascade = true) val author: Author
+            )
+
+            @Table("reviews")
+            data class Review(
+              @Id val id: Long?,
+              val book: Book
+            )
+          """
+        )
+      )
+      .isOk()
+      .withGeneratedSource("SqliteMagicDatabase.kt") { generatedSource ->
+        assertThat(
+          Regex("""changedTables\.add\("(\w+)"\)""")
+            .findAll(generatedSource.functionBody("clearTables"))
+            .map { it.groupValues[1] }
+            .toList()
+        )
+          .containsExactly("chapters", "books", "authors", "shortcuts", "folders", "reviews")
+          .inOrder()
+      }
+  }
+
+  @Test
+  fun `warns about cascading relationships that no index covers`() {
+    val result = compiler.compile(
+      SourceFile.kotlin(
+        name = "CascadeIndexes.kt",
+        contents = """
+          package $PACKAGE
+
+          import com.siimkinks.sqlitemagic.annotation.Column
+          import com.siimkinks.sqlitemagic.annotation.Embedded
+          import com.siimkinks.sqlitemagic.annotation.Id
+          import com.siimkinks.sqlitemagic.annotation.Index
+          import com.siimkinks.sqlitemagic.annotation.Table
+          import com.siimkinks.sqlitemagic.annotation.Unique
+
+          @Table("authors")
+          data class Author(@Id val id: Long?)
+
+          data class Credits(@Column(onDeleteCascade = true) val editor: Author)
+
+          @Index("leading_index")
+          @Table("leading_books")
+          data class LeadingBook(
+            @Id val id: Long?,
+            @Column(belongsToIndex = "leading_index", onDeleteCascade = true) val author: Author,
+            @Column(belongsToIndex = "leading_index") val title: String
+          )
+
+          @Index("trailing_index")
+          @Table("trailing_books")
+          data class TrailingBook(
+            @Id val id: Long?,
+            @Column(belongsToIndex = "trailing_index") val title: String,
+            @Column(belongsToIndex = "trailing_index", onDeleteCascade = true) val author: Author
+          )
+
+          @Table("books")
+          data class Book(
+            @Id val id: Long?,
+            @Index @Column(onDeleteCascade = true) val indexed: Author,
+            @Unique @Column(onDeleteCascade = true) val unique: Author,
+            val withoutCascade: Author,
+            @Column(onDeleteCascade = true) val unindexed: Author,
+            @Embedded val credits: Credits
+          )
+        """
+      )
+    )
+      .isOk()
+
+    assertThat(
+      Regex("""(\S+) uses onDeleteCascade without an index""")
+        .findAll(result.messages)
+        .map { it.groupValues[1] }
+        .toList()
+    ).containsExactly("TrailingBook.author", "Book.unindexed", "Book.credits.editor")
+    result.hasMessage(
+      """so every row deleted from "authors" reads the whole "books" table. Add @Index to Book.unindexed"""
+    )
   }
 
   @ParameterizedTest(name = "{0}")

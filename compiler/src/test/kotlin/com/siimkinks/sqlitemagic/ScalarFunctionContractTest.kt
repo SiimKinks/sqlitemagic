@@ -32,6 +32,7 @@ internal class ScalarFunctionContractTest {
           import com.siimkinks.sqlitemagic.Table
           import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
           import com.siimkinks.sqlitemagic.internal.SqlStorage
+          import com.siimkinks.sqlitemagic.internal.getRequiredText
           import com.siimkinks.sqlitemagic.internal.requiredReadType
           import com.siimkinks.sqlitemagic.scalarFunction
           import typewitness.Exact
@@ -43,7 +44,14 @@ internal class ScalarFunctionContractTest {
           val EMAIL = requiredReadType(
             storage = SqlStorage.STRING,
             encode = Email::value,
-            decode = ::Email,
+            read = { statement, index -> Email(statement.getText(index)) },
+            requiredRead = { statement, index -> Email(statement.getRequiredText(index)) },
+            nullableRead = { statement, index ->
+              when {
+                statement.isNull(index) -> null
+                else -> Email(statement.getText(index))
+              }
+            },
             encodingNullness = Required
           )
 

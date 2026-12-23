@@ -327,8 +327,9 @@ internal class ScalarFieldContractTest {
   @Test
   fun `generated fields read required columns as their property types`() {
     GENERATED.tableSource.assertContainsUnwrapped(
-      "selectedRead = { statement, index -> statement.getText(index) }",
-      "selectedRead = { statement, index -> statement.getBlob(index) }",
+      """column("required_text", SqlType.STRING)""",
+      """column("required_blob", SqlType.BYTE_ARRAY)""",
+      """column("token", SqlType.FIELD_TOKEN)""",
       "selectedRead = { statement, index -> SentinelTokenTransformer.fromDb(statement.getText(index)) }",
       "selectedRead = { statement, index -> checkNotNull(DecodedTokenTransformer.fromDb(statement.getText(index))) { " +
           """"Transformer fixtures.scalarfield.DecodedTokenTransformer.fromDb returned null for required property """ +
@@ -339,11 +340,11 @@ internal class ScalarFieldContractTest {
   @Test
   fun `generated fields read SQL NULL of nullable columns as null`() {
     GENERATED.tableSource.assertContainsUnwrapped(
-      "selectedRead = { statement, index -> statement.getTextOrNull(index) }",
+      """nullableColumn("optional_text", SqlType.STRING)""",
       "selectedRead = { statement, index -> SentinelTokenTransformer.fromDb(statement.getTextOrNull(index)) }",
       "selectedRead = { statement, index -> statement.getTextOrNull(index)?.let { stored -> " +
           "DecodedTokenTransformer.fromDb(stored) } }",
-      "selectedRead = { statement, index -> (if (statement.isNull(index)) null else statement.getBoolean(index)) }"
+      """nullableColumn("optional_boolean", SqlType.BOOLEAN)"""
     )
   }
 

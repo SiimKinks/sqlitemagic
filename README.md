@@ -344,8 +344,8 @@ val first: Author? = (SELECT FROM AUTHOR).takeFirst().execute()
 val count: Long = (SELECT FROM AUTHOR).count().execute()
 
 // rows read one at a time while the block runs
-val firstTitles = (SELECT COLUMN BOOK.TITLE FROM BOOK ORDER_BY BOOK.TITLE.ASC())
-  .useRows { titles -> titles.take(10).toList() }
+(SELECT COLUMN BOOK.TITLE FROM BOOK ORDER_BY BOOK.TITLE.ASC())
+  .useRows { titles -> titles.forEach(::export) }
 ```
 
 There is so much more to querying data like joins, subqueries, compound queries, common table expressions (`WITH`),

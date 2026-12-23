@@ -10,6 +10,7 @@ internal data class ParameterEncodingPolicy(
   val factory: MemberName,
   val nullable: Boolean
 ) {
+  val bypassesNull get() = factory == NULL_BYPASS_PARAMETER_ENCODING
   val nullness get() = nullnessType(nullable)
 
   fun parameterResultType(resultType: TypeName) = resultType.copy(nullable = resultType.isNullable || nullable)

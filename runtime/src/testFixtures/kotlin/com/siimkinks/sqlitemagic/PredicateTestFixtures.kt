@@ -14,11 +14,10 @@ import com.siimkinks.sqlitemagic.internal.ScatterMap
 import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
 import com.siimkinks.sqlitemagic.internal.parameterEncoding
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 
 internal data class Token(val value: String)
 
-internal val TOKEN_TYPE = requiredReadType(
+internal val TOKEN_TYPE = requiredDecodedType(
   storage = SqlStorage.STRING,
   encode = { value: Token -> "db:${value.value}" },
   decode = { Token(it.removePrefix("db:")) },

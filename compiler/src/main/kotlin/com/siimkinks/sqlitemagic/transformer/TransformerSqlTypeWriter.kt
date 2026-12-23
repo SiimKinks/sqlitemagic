@@ -12,9 +12,12 @@ import com.siimkinks.sqlitemagic.WriterTypes.REQUIRED_READ_TYPE
 import com.siimkinks.sqlitemagic.WriterTypes.SQL_STORAGE
 import com.siimkinks.sqlitemagic.WriterTypes.SQL_TYPE
 import com.siimkinks.sqlitemagic.WriterTypes.nullnessType
+import com.siimkinks.sqlitemagic.model.nullableReadCode
+import com.siimkinks.sqlitemagic.model.rawReadCode
 import com.siimkinks.sqlitemagic.utils.callCode
 import com.siimkinks.sqlitemagic.utils.namedArgument
 import com.siimkinks.sqlitemagic.writer.parameterEncodingPolicy
+import com.siimkinks.sqlitemagic.writer.requiredDatabaseValueGetter
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
@@ -74,21 +77,50 @@ internal class TransformerSqlTypeWriter(
     )
     .build()
 
-  private fun descriptorInitializer() = callCode(
-    callee = CodeBlock.of(
-      "%M",
-      when {
-        transformer.decoderInputNullable -> NULLABLE_READ_TYPE
-        else -> REQUIRED_READ_TYPE
-      }
-    ),
-    arguments = listOf(
-      namedArgument("storage", "%T.%N", SQL_STORAGE, checkNotNull(transformer.serializedType.sqlStorageType).name),
-      namedArgument("encode", "%L", transformer.objectToDbValueMethod.callableReference()),
-      namedArgument("decode", "%L", transformer.dbValueToObjectMethod.callableReference()),
-      namedArgument("encodingNullness", "%T", nullnessType(transformer.serializedTypeCanBeNull))
+  private fun descriptorInitializer(): CodeBlock {
+    val storageType = checkNotNull(transformer.serializedType.sqlStorageType)
+    val requiredRead = when {
+      transformer.decoderInputNullable -> null
+      else -> namedArgument(
+        "requiredRead",
+        "{ statement, index -> %L }",
+        transformer.deserializedValueGetter(
+          requiredDatabaseValueGetter(
+            storageType = storageType,
+            index = CodeBlock.of("index")
+          )
+        )
+      )
+    }
+    return callCode(
+      callee = CodeBlock.of(
+        "%M",
+        when {
+          transformer.decoderInputNullable -> NULLABLE_READ_TYPE
+          else -> REQUIRED_READ_TYPE
+        }
+      ),
+      arguments = listOfNotNull(
+        namedArgument("storage", "%T.%N", SQL_STORAGE, storageType.name),
+        namedArgument("encode", "%L", transformer.objectToDbValueMethod.callableReference()),
+        namedArgument(
+          "read",
+          "{ statement, index -> %L }",
+          transformer.deserializedValueGetter(rawReadCode(storageType))
+        ),
+        requiredRead,
+        namedArgument(
+          "nullableRead",
+          "{ statement, index -> %L }",
+          nullableReadCode(
+            sqlStorageType = storageType,
+            transformer = transformer
+          )
+        ),
+        namedArgument("encodingNullness", "%T", nullnessType(transformer.serializedTypeCanBeNull))
+      )
     )
-  )
+  }
 
   private fun asValueConversion(nullable: Boolean): FunSpec {
     val encoding = parameterEncodingPolicy(

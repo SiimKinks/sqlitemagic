@@ -27,7 +27,8 @@ import kotlin.annotation.AnnotationTarget.FIELD
  * @property onDeleteCascade Whether an `ON DELETE CASCADE` foreign-key action should be added to
  *     the table definition for a related model, and turns on foreign-key enforcement for the database. The
  *     referenced row must then exist whenever this row is written; with [handleRecursively] `false`, the caller
- *     writes it first.
+ *     writes it first. Index the column with [Index]: deleting a referenced row looks up its children by this
+ *     column and reads the whole table without an index. The build warns about unindexed columns.
  *
  * @property belongsToIndex Name of the composite index to which this column belongs.
  */

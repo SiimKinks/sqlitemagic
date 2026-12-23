@@ -6,9 +6,7 @@ import com.siimkinks.sqlitemagic.SqlType.BOOLEAN
 import com.siimkinks.sqlitemagic.SqlType.LONG
 import com.siimkinks.sqlitemagic.SqlType.STRING
 import com.siimkinks.sqlitemagic.internal.SqlStorage
-import com.siimkinks.sqlitemagic.internal.nullableReadType
 import com.siimkinks.sqlitemagic.internal.parameterEncoding
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -366,7 +364,7 @@ internal class ScalarSelectTest {
     )
 
     val decodes = mutableListOf<String>()
-    val sentinel = nullableReadType(
+    val sentinel = nullableDecodedType(
       storage = SqlStorage.STRING,
       encode = { value: String -> value },
       decode = { value ->
@@ -375,7 +373,7 @@ internal class ScalarSelectTest {
       },
       encodingNullness = SqlNullable
     )
-    val required = requiredReadType(
+    val required = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = { value: String -> value },
       decode = { value ->

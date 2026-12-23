@@ -2,7 +2,6 @@ package com.siimkinks.sqlitemagic
 
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.internal.SqlStorage
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -44,7 +43,7 @@ internal class ArithmeticSemanticsTest {
 
   @Test
   fun `custom number operands compute on their stored value`() {
-    val amountType = requiredReadType(
+    val amountType = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = BigDecimal::toPlainString,
       decode = ::BigDecimal,

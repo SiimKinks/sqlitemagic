@@ -5,6 +5,7 @@ import com.google.devtools.ksp.symbol.KSFile
 import com.siimkinks.sqlitemagic.Const.DEFAULT_TRANSFORMERS
 import com.siimkinks.sqlitemagic.GeneratedNames.PACKAGE_ROOT
 import com.siimkinks.sqlitemagic.WriterTypes.CHECK_NOT_NULL
+import com.siimkinks.sqlitemagic.writer.decodedOrNull
 import com.squareup.kotlinpoet.CodeBlock
 
 private val SELECTOR_WORD_BOUNDARY = Regex("([a-z])([A-Z])")
@@ -37,10 +38,9 @@ internal data class TransformerElement(
   fun deserializedValueGetter(valueGetter: CodeBlock) =
     dbValueToObjectMethod.callWithArgument(valueGetter)
 
-  fun nullableDeserializedValueGetter(valueOrNull: CodeBlock) = CodeBlock.of(
-    "%L?.let { stored -> %L }",
-    valueOrNull,
-    deserializedValueGetter(CodeBlock.of("stored"))
+  fun nullableDeserializedValueGetter(valueOrNull: CodeBlock) = decodedOrNull(
+    valueOrNull = valueOrNull,
+    decode = ::deserializedValueGetter
   )
 
   fun requiredDeserializedValue(

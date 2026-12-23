@@ -240,6 +240,7 @@ data class Library(
   order.
 - Index every `onDeleteCascade` column, as the first column of an index: deleting, replacing or re-keying a parent row
   looks up its children by that column, and without such an index each lookup scans the child table.
+  The compiler warns when a cascade column lacks a leading index.
 - Index what queries filter, join and sort by: foreign keys used in `WHERE`, columns in frequent `ORDER_BY` with
   `LIMIT`. Each index slows writes and takes space; do not index every column.
 

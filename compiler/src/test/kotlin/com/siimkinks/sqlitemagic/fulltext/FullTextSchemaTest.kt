@@ -7,7 +7,6 @@ import androidx.sqlite.execSQL
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.GeneratedDatabase
 import com.siimkinks.sqlitemagic.manager.genClassesManagerProcessingSteps
-import com.siimkinks.sqlitemagic.utils.ProcessorCompilationResult
 import com.siimkinks.sqlitemagic.utils.SqliteMagicCompiler
 import com.siimkinks.sqlitemagic.utils.SqliteMagicSources.PACKAGE
 import com.siimkinks.sqlitemagic.utils.isOk
@@ -467,9 +466,5 @@ internal class FullTextSchemaTest {
     }
 
     fun database() = GENERATED.database()
-
-    fun ProcessorCompilationResult.database() = loadClass("com.siimkinks.sqlitemagic.SqliteMagicDatabase")
-      .getConstructor()
-      .newInstance() as GeneratedDatabase
   }
 }

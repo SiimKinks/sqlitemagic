@@ -47,14 +47,15 @@ internal class ModelRowIdContractTest {
       .isOk()
       .withGeneratedSource("SqliteMagic_Note_Adapter.kt") {
         it.assertContains(
-          """insertSql: String = "INSERT%s INTO \"note\" (\"id\", \"title\") VALUES (?, ?)"""",
-          """"UPDATE%s \"note\" SET \"title\"=? WHERE \"id\"=?""""
+          """insertSql: String = "INSERT%s INTO main.\"note\" (\"title\", \"id\") VALUES (?, ?)"""",
+          """"UPDATE%s main.\"note\" SET \"title\"=? WHERE \"id\"=?""""
         )
       }
       .withGeneratedSource("SqliteMagic_Note_Dao.kt") { generatedSource ->
         generatedSource.assertContainsUnwrapped(
-          "statement.bindText(1, entity.id) statement.bindText(2, entity.title) }",
           "statement.bindText(1, entity.title) statement.bindText(2, entity.id) }",
+          "{ bindToInsertStatement(statement, entity, generatedRelationshipIds) }",
+          """bindNotNullForUpdate(entity, values, "id", generatedRelationshipIds) values.put("id", entity.id) }""",
           """values.clear() values.put("title", entity.title) }"""
         )
         generatedSource.assertDoesNotContain("entity.rowId)")
@@ -81,7 +82,10 @@ internal class ModelRowIdContractTest {
     GENERATED
       .isOk()
       .withGeneratedSource("NoteTable.kt") {
-        it.assertContains("val ROW_ID: Column<Note, Long, Required, Long, Long?, SqlNullable, Long?> = Column(")
+        it.assertContainsUnwrapped(
+          "val ROW_ID: Column<Note, Long, Required, Long, Long?, SqlNullable, Long?> = " +
+              """nullableInputColumn("row_id", SqlType.LONG)"""
+        )
       }
   }
 

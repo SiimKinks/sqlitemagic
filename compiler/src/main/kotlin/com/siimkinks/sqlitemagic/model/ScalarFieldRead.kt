@@ -4,6 +4,7 @@ import com.siimkinks.sqlitemagic.SqlStorageType
 import com.siimkinks.sqlitemagic.WriterTypes.nullnessType
 import com.siimkinks.sqlitemagic.transformer.TransformerElement
 import com.siimkinks.sqlitemagic.writer.databaseValueGetter
+import com.siimkinks.sqlitemagic.writer.decodedOrNull
 import com.siimkinks.sqlitemagic.writer.nullableDatabaseValueGetter
 import com.siimkinks.sqlitemagic.writer.requiredDatabaseValueGetter
 import com.squareup.kotlinpoet.CodeBlock
@@ -34,25 +35,12 @@ internal class ScalarFieldRead(
   }
   val nullness = nullnessType(nullable = isSqlNullable)
   val selectedRead = when {
-    isSqlNullable -> nullableReadCode()
+    isSqlNullable -> nullableReadCode(
+      sqlStorageType = sqlStorageType,
+      transformer = transformer
+    )
     else -> requiredReadCode()
   }
-
-  private fun nullableReadCode(): CodeBlock {
-    val raw = rawRead()
-    val rawOrNull = nullableDatabaseValueGetter(
-      storageType = sqlStorageType,
-      index = CodeBlock.of("index")
-    )
-    return when {
-      transformer == null -> rawOrNull ?: nullOr(raw)
-      transformer.decoderInputNullable -> transformer.deserializedValueGetter(rawOrNull ?: nullOr(raw))
-      rawOrNull != null -> transformer.nullableDeserializedValueGetter(rawOrNull)
-      else -> nullOr(transformer.deserializedValueGetter(raw))
-    }
-  }
-
-  private fun nullOr(read: CodeBlock) = CodeBlock.of("(if (statement.isNull(index)) null else %L)", read)
 
   private fun requiredReadCode(): CodeBlock {
     val checkedRaw = when {
@@ -61,7 +49,7 @@ internal class ScalarFieldRead(
         index = CodeBlock.of("index"),
         nullMessage = """Column "$columnName" was NULL"""
       )
-      else -> rawRead()
+      else -> rawReadCode(sqlStorageType)
     }
     return when {
       transformer == null -> checkedRaw
@@ -72,9 +60,42 @@ internal class ScalarFieldRead(
       else -> transformer.deserializedValueGetter(checkedRaw)
     }
   }
+}
 
-  private fun rawRead() = databaseValueGetter(
-    storageType = sqlStorageType,
-    index = CodeBlock.of("index")
+internal fun rawReadCode(sqlStorageType: SqlStorageType) = databaseValueGetter(
+  storageType = sqlStorageType,
+  index = CodeBlock.of("index")
+)
+
+internal fun nullableReadCode(
+  sqlStorageType: SqlStorageType,
+  transformer: TransformerElement?
+) = when {
+  transformer == null -> rawReadOrNullCode(sqlStorageType)
+  transformer.decoderInputNullable -> transformer.deserializedValueGetter(rawReadOrNullCode(sqlStorageType))
+  else -> nullableReadCode(
+    sqlStorageType = sqlStorageType,
+    decode = transformer::deserializedValueGetter
   )
 }
+
+internal fun nullableReadCode(
+  sqlStorageType: SqlStorageType,
+  decode: (CodeBlock) -> CodeBlock
+) = when (val rawOrNull = nullableValueGetter(sqlStorageType)) {
+  null -> nullOr(decode(rawReadCode(sqlStorageType)))
+  else -> decodedOrNull(
+    valueOrNull = rawOrNull,
+    decode = decode
+  )
+}
+
+private fun rawReadOrNullCode(sqlStorageType: SqlStorageType) =
+  nullableValueGetter(sqlStorageType) ?: nullOr(rawReadCode(sqlStorageType))
+
+private fun nullableValueGetter(sqlStorageType: SqlStorageType) = nullableDatabaseValueGetter(
+  storageType = sqlStorageType,
+  index = CodeBlock.of("index")
+)
+
+private fun nullOr(read: CodeBlock) = CodeBlock.of("(if (statement.isNull(index)) null else %L)", read)

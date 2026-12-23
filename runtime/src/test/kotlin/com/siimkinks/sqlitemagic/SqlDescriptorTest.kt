@@ -4,6 +4,7 @@ import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.siimkinks.sqlitemagic.SqlType.BYTE
 import com.siimkinks.sqlitemagic.SqlType.DOUBLE
 import com.siimkinks.sqlitemagic.SqlType.FLOAT
 import com.siimkinks.sqlitemagic.SqlType.LONG
@@ -19,8 +20,7 @@ import com.siimkinks.sqlitemagic.internal.getRequiredLong
 import com.siimkinks.sqlitemagic.internal.getRequiredText
 import com.siimkinks.sqlitemagic.internal.identity
 import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
-import com.siimkinks.sqlitemagic.internal.nullableReadType
-import com.siimkinks.sqlitemagic.internal.requiredReadType
+import com.siimkinks.sqlitemagic.internal.parameterEncoding
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
@@ -84,7 +84,7 @@ internal class SqlDescriptorTest {
   @Test
   fun `direct sentinel and contextual null reads stay distinct`() {
     var decodes = 0
-    val descriptor = nullableReadType(
+    val descriptor = nullableDecodedType(
       storage = SqlStorage.STRING,
       encode = String::toString,
       decode = { value ->
@@ -107,7 +107,7 @@ internal class SqlDescriptorTest {
 
   @Test
   fun `required SQL may have a nullable decoder result`() {
-    val descriptor = requiredReadType(
+    val descriptor = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = ::identity,
       decode = fun(_: String): String? = null,
@@ -123,7 +123,7 @@ internal class SqlDescriptorTest {
 
   @Test
   fun `required built-in and transformer readers reject actual NULL while nullable reader bypasses it`() {
-    val descriptor = requiredReadType(
+    val descriptor = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = ::identity,
       decode = ::identity,
@@ -165,6 +165,7 @@ internal class SqlDescriptorTest {
     whenever(statement.getColumnType(0)).thenReturn(SQLITE_DATA_INTEGER)
     whenever(statement.getText(0)).thenReturn("raw")
     whenever((statement as CursorWindowReads).getTextOrNull(0)).thenReturn("text")
+    whenever((statement as CursorWindowReads).getBlobOrNull(0)).thenReturn(byteArrayOf(7))
     val text = "x".expr(STRING)
 
     listOf(
@@ -193,6 +194,12 @@ internal class SqlDescriptorTest {
         calls = listOf("isNull", "getLong")
       ),
       ReadCase(
+        label = "nullable BYTE expression",
+        read = "x".expr(BYTE.nullable).selectRead,
+        expected = 7.toByte(),
+        calls = listOf("getBlobOrNull")
+      ),
+      ReadCase(
         label = "selected required STRING expression",
         read = ScalarSelection(
           expression = text,
@@ -218,7 +225,7 @@ internal class SqlDescriptorTest {
       ),
       ReadCase(
         label = "nullable form of a required transformer over TEXT",
-        read = requiredReadType(
+        read = requiredDecodedType(
           storage = SqlStorage.STRING,
           encode = ::identity,
           decode = String::uppercase,
@@ -231,7 +238,7 @@ internal class SqlDescriptorTest {
       ),
       ReadCase(
         label = "nullable form of a required transformer over INTEGER",
-        read = requiredReadType(
+        read = requiredDecodedType(
           storage = SqlStorage.LONG,
           encode = ::identity,
           decode = Long::toString,
@@ -244,7 +251,7 @@ internal class SqlDescriptorTest {
       ),
       ReadCase(
         label = "nullable form of a nullable-input transformer checks SQL NULL before decoding",
-        read = nullableReadType(
+        read = nullableDecodedType(
           storage = SqlStorage.STRING,
           encode = ::identity,
           decode = { value: String? -> value?.uppercase() },
@@ -374,6 +381,94 @@ internal class SqlDescriptorTest {
   }
 
   @Test
+  fun `required types and columns read a non-zero value in one call`() {
+    data class ReadCase(
+      val label: String,
+      val type: ReadContract<*, *, Any?>,
+      val expected: Any,
+      val calls: List<String> = listOf("getLong")
+    )
+
+    val label = requiredDecodedType(
+      storage = SqlStorage.LONG,
+      encode = String::toLong,
+      decode = Long::toString,
+      encodingNullness = Required
+    )
+    val statement = mock<SQLiteStatement>()
+    whenever(statement.getLong(0)).thenReturn(7L)
+    val sqlNull = mock<SQLiteStatement>()
+    whenever(sqlNull.isNull(0)).thenReturn(true)
+
+    listOf(
+      ReadCase(
+        label = "built-in type",
+        type = LONG,
+        expected = 7L
+      ),
+      ReadCase(
+        label = "transformer type",
+        type = label,
+        expected = "7"
+      ),
+      ReadCase(
+        label = "column",
+        type = Column(
+          table = TestSchema.table,
+          name = "label",
+          nullness = Required,
+          parameterEncoding = label.parameterEncoding(),
+          selectedRead = label.nonNullRead
+        ),
+        expected = "7"
+      ),
+      ReadCase(
+        label = "column compared with nullable values",
+        type = Column(
+          table = TestSchema.table,
+          name = "id",
+          nullness = Required,
+          parameterEncoding = LONG.nullBypassParameterEncoding(),
+          selectedRead = LONG.nonNullRead
+        ),
+        expected = 7L
+      ),
+      ReadCase(
+        label = "column with its own read",
+        type = Column(
+          table = TestSchema.table,
+          name = "id",
+          nullness = Required,
+          parameterEncoding = LONG.parameterEncoding(),
+          selectedRead = SQLiteStatement::getLong
+        ),
+        expected = 7L,
+        calls = listOf("isNull", "getLong")
+      )
+    ).forEach { case ->
+      mapOf<String, (SQLiteStatement) -> Any?>(
+        "readAs" to { case.type.columnRead(it, 0) },
+        "rows.read" to {
+          case.type.readValue(
+            statement = it,
+            index = 0
+          )
+        }
+      ).forEach { (path, read) ->
+        clearInvocations(statement)
+        val value = read(statement)
+
+        assertWithMessage("${case.label}, $path")
+          .that(value to statement.callNames())
+          .isEqualTo(case.expected to case.calls)
+        assertWithMessage("${case.label}, $path, SQL NULL")
+          .that(sqlExceptionMessage { read(sqlNull) })
+          .isEqualTo("Required SQL result returned SQL NULL")
+      }
+    }
+  }
+
+  @Test
   fun `nullable key reads check SQL NULL only for a zero`() {
     data class ReadCase(
       val label: String,
@@ -422,7 +517,7 @@ internal class SqlDescriptorTest {
   @Test
   fun `SQL operand never enters a broad host encoder`() {
     var encodes = 0
-    val descriptor: EncodingType<Any, Any, Required, Required> = requiredReadType(
+    val descriptor: EncodingType<Any, Any, Required, Required> = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = { value: Any ->
         encodes++

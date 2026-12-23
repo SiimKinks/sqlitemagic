@@ -12,7 +12,6 @@ import com.siimkinks.sqlitemagic.SqlType.STRING
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.parameterEncoding
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -178,7 +177,7 @@ internal class MutationStatementTest {
     data class AccountId(val value: Long)
     class Article
 
-    val accountType = requiredReadType(
+    val accountType = requiredDecodedType(
       storage = SqlStorage.LONG,
       encode = { id: AccountId -> id.value + 1L },
       decode = { AccountId(it - 1L) },

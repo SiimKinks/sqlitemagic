@@ -29,7 +29,6 @@ import com.siimkinks.sqlitemagic.utils.namedArgument
 import com.siimkinks.sqlitemagic.writer.FullTextTableStructureWriter
 import com.siimkinks.sqlitemagic.writer.ReadTableStructureWriter
 import com.siimkinks.sqlitemagic.writer.ReadTableStructureWriter.PartialRead
-import com.siimkinks.sqlitemagic.writer.databaseValueGetter
 import com.siimkinks.sqlitemagic.writer.entityProperties
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
@@ -79,7 +78,7 @@ internal class ModelTableWriter(
         field = FieldTarget(
           fieldClass = column.fieldClass,
           ownerTypeArguments = listOf(table.modelClassName),
-          table = CodeBlock.of("this"),
+          table = THIS_TABLE,
           encodingsClassName = table.generationNames.tableClassName,
           fieldName = column.fieldName,
           columnName = column.columnName
@@ -258,12 +257,7 @@ internal class ModelTableWriter(
       else -> namedArgument(
         "selectedRead",
         "{ statement, index -> %L }",
-        relationship.deserializedDeclaredIdValue(
-          databaseValueGetter(
-            storageType = column.sqlStorageType,
-            index = CodeBlock.of("index")
-          )
-        )
+        relationship.deserializedDeclaredIdValue(rawReadCode(column.sqlStorageType))
       )
     }
     return PropertySpec
@@ -330,10 +324,17 @@ internal class ModelTableWriter(
               relationship.serializedDeclaredIdValue(value = CodeBlock.of("it"))
             ),
             namedArgument(
-              "decode",
-              "{ dbValue: %T -> dbValue?.let { %L } }",
-              relationship.referencedIdSerializedType.typeName.copy(nullable = true),
-              relationship.deserializedDeclaredIdValue(CodeBlock.of("it"))
+              "read",
+              "{ statement, index -> %L }",
+              relationship.deserializedDeclaredIdValue(rawReadCode(column.sqlStorageType))
+            ),
+            namedArgument(
+              "nullableRead",
+              "{ statement, index -> %L }",
+              nullableReadCode(
+                sqlStorageType = column.sqlStorageType,
+                decode = relationship::deserializedDeclaredIdValue
+              )
             ),
             namedArgument("encodingNullness", "%T", SQL_NULLABLE)
           )

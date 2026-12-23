@@ -335,9 +335,9 @@ internal class OperationContextTest {
     }
     assertThat(listOf(singleDeletes[0], tableDeletes[0], twoEntityDelete))
       .containsExactly(
-        """DELETE FROM "books" WHERE "id" IN (?)""",
-        """DELETE FROM "books" WHERE 1""",
-        """DELETE FROM "books" WHERE "id" IN (?,?)"""
+        """DELETE FROM main."books" WHERE "id" IN (?)""",
+        """DELETE FROM main."books" WHERE 1""",
+        """DELETE FROM main."books" WHERE "id" IN (?,?)"""
       )
       .inOrder()
   }
@@ -369,6 +369,7 @@ internal class OperationContextTest {
   ) = object : EntityAdapterMetadata {
     override val moduleName = moduleName
     override val tableName = tableName
+    override val tableSource = """main."$tableName""""
     override val insertSql = "INSERT%s INTO $tableName"
     override val tablePosition = tablePosition
     override val withoutRowId = false

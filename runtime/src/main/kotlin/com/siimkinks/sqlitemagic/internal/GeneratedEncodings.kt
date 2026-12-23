@@ -6,7 +6,6 @@ import com.siimkinks.sqlitemagic.Required
 import com.siimkinks.sqlitemagic.SqlNullability
 import com.siimkinks.sqlitemagic.SqlNullable
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
-import com.siimkinks.sqlitemagic.requiredReader
 
 @InternalSqliteMagicApi
 class ParameterEncoding<in W, out R, out N : SqlNullability, out T> internal constructor(
@@ -33,17 +32,20 @@ fun <H : Any, R, E : SqlNullability, RN : SqlNullability> EncodingType<H, R, E, 
 fun <W, R, S : Any, E : SqlNullability> requiredReadType(
   storage: Storage<S>,
   encode: (W) -> S?,
-  decode: (S) -> R,
+  read: ValueRead<R>,
+  requiredRead: ValueRead<R>,
+  nullableRead: ValueRead<R?>,
   encodingNullness: E
 ): EncodingType<W, R, E, Required> {
-  val nonNullRead = storage.decodedRead(decode)
+  val nonNullRead = NullAwareRead(
+    read = read,
+    orThrow = requiredRead,
+    orNull = nullableRead
+  )
   return EncodingType(
     encode = storage.encoding(encode),
     nonNullRead = nonNullRead,
-    selectRead = requiredReader(
-      read = nonNullRead,
-      checkedRead = { statement, index -> decode(storage.requiredRead(statement, index)) }
-    ),
+    selectRead = nonNullRead.orThrow,
     readNullness = Required
   )
 }
@@ -53,37 +55,15 @@ fun <W, R, S : Any, E : SqlNullability> requiredReadType(
 fun <W, R, S : Any, E : SqlNullability> nullableReadType(
   storage: Storage<S>,
   encode: (W) -> S?,
-  decode: (S?) -> R,
+  read: ValueRead<R>,
+  nullableRead: ValueRead<R>,
   encodingNullness: E
 ): EncodingType<W, R, E, SqlNullable> = EncodingType(
   encode = storage.encoding(encode),
-  nonNullRead = { statement, index ->
-    decode(storage.read(statement, index))
-  },
-  selectRead = when (val readOrNull = storage.nullableRead) {
-    null -> ValueRead { statement, index ->
-      decode(
-        when {
-          statement.isNull(index) -> null
-          else -> storage.read(statement, index)
-        }
-      )
-    }
-    else -> ValueRead { statement, index -> decode(readOrNull(statement, index)) }
-  },
+  nonNullRead = read,
+  selectRead = nullableRead,
   readNullness = SqlNullable
 )
-
-private fun <S : Any, R> Storage<S>.decodedRead(decode: (S) -> R): ValueRead<R> {
-  val decoded = ValueRead { statement, index -> decode(read(statement, index)) }
-  return when (val readOrNull = nullableRead) {
-    null -> decoded
-    else -> NullAwareRead(
-      read = decoded,
-      orNull = { statement, index -> readOrNull(statement, index)?.let(decode) }
-    )
-  }
-}
 
 private fun <W, S : Any> Storage<S>.encoding(toStorage: (W) -> S?): (W) -> NativeValue = {
   toStorage(it)?.let(encode) ?: NativeValue.Null

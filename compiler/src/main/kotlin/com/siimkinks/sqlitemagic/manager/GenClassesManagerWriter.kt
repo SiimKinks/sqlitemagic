@@ -258,7 +258,7 @@ internal class GenClassesManagerWriter(
       fullTextIndexes
         .flatMap(FullTextIndexElement::dropTriggerSql)
         .forEach { addStatement("%L", execSql(it)) }
-      tables.forEach { table ->
+      cascadingTablesFirst(tables).forEach { table ->
         addStatement("%L", execSql("DELETE FROM ${table.schema.qualifiedSqlIdentifier(table.tableName)}"))
         addStatement("changedTables.add(%S)", table.tableName)
       }
@@ -387,32 +387,61 @@ internal class GenClassesManagerWriter(
 }
 
 private fun cascadeTableNames(tables: List<TableElement>): Map<String, Set<String>> {
-  val dependentsByTableName = buildMap<String, MutableList<String>> {
-    tables.forEach { table ->
-      table.allColumns
-        .mapNotNull(ColumnElement::relationship)
-        .filter(RelationshipElement::onDeleteCascade)
-        .forEach { relationship ->
-          getOrPut(
-            key = relationship.referencedTableName,
-            defaultValue = ::arrayListOf
-          ).add(table.tableName)
-        }
-    }
-  }
+  val dependents = cascadeDependents(
+    tables = tables,
+    key = RelationshipElement::referencedTableName
+  )
   return tables
     .associate { table ->
       val tableNames = linkedSetOf(table.tableName)
       val pending = ArrayDeque(tableNames)
       while (pending.isNotEmpty()) {
-        dependentsByTableName[pending.removeFirst()]
+        dependents[pending.removeFirst()]
           .orEmpty()
+          .map(TableElement::tableName)
           .filter(tableNames::add)
           .forEach(pending::addLast)
       }
       table.tableName to tableNames
     }
     .filterValues { it.size > 1 }
+}
+
+private fun cascadingTablesFirst(tables: List<TableElement>): List<TableElement> {
+  val dependents = cascadeDependents(
+    tables = tables,
+    key = RelationshipElement::referencedTableTypeKey
+  )
+  val visited = hashSetOf<String>()
+  val ordered = ArrayList<TableElement>(tables.size)
+
+  fun visit(table: TableElement) {
+    if (!visited.add(table.typeKey)) return
+    dependents[table.typeKey]
+      .orEmpty()
+      .forEach(::visit)
+    ordered += table
+  }
+
+  tables.forEach(::visit)
+  return ordered
+}
+
+private fun cascadeDependents(
+  tables: List<TableElement>,
+  key: (RelationshipElement) -> String
+) = buildMap<String, MutableList<TableElement>> {
+  tables.forEach { table ->
+    table.allColumns
+      .mapNotNull(ColumnElement::relationship)
+      .filter(RelationshipElement::onDeleteCascade)
+      .forEach { relationship ->
+        getOrPut(
+          key = key(relationship),
+          defaultValue = ::arrayListOf
+        ).add(table)
+      }
+  }
 }
 
 private val CONNECTION_PARAMETER = ParameterSpec(name = "connection", type = SQLITE_CONNECTION)

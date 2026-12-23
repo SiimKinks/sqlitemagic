@@ -43,27 +43,27 @@ internal class VariableArgsOperationHelperTest {
 
     val expectedStatements = listOf(
       ExpectedStatement(
-        prefix = """INSERT OR IGNORE INTO "books"""",
+        prefix = """INSERT OR IGNORE INTO main."books"""",
         suffix = ") VALUES (?,?)",
         values = mapOf("a" to "first", "b" to "second")
       ),
       ExpectedStatement(
-        prefix = """INSERT OR IGNORE INTO "authors"""",
+        prefix = """INSERT OR IGNORE INTO main."authors"""",
         suffix = ") VALUES (?)",
         values = mapOf("a" to "first")
       ),
       ExpectedStatement(
-        prefix = """UPDATE OR IGNORE "books"""",
+        prefix = """UPDATE OR IGNORE main."books"""",
         suffix = """ WHERE "key"=?""",
         values = mapOf("a" to "first")
       ),
       ExpectedStatement(
-        prefix = """UPDATE OR IGNORE "authors"""",
+        prefix = """UPDATE OR IGNORE main."authors"""",
         suffix = """ WHERE "id"=?""",
         values = mapOf("a" to "first", "b" to 2L)
       ),
       ExpectedStatement(
-        prefix = """INSERT OR IGNORE INTO "books"""",
+        prefix = """INSERT OR IGNORE INTO main."books"""",
         suffix = ") VALUES (?,?)",
         values = mapOf("a" to "first", "b" to 2L)
       )
@@ -100,7 +100,7 @@ internal class VariableArgsOperationHelperTest {
     )
 
     assertThat(connection.sqliteConnection.executions.map(RecordedExecution::sql))
-      .containsExactly("""INSERT INTO "books"("a") VALUES (?)""", """UPDATE "books" SET "a"=? WHERE "id"=?""")
+      .containsExactly("""INSERT INTO main."books"("a") VALUES (?)""", """UPDATE main."books" SET "a"=? WHERE "id"=?""")
       .inOrder()
   }
 
@@ -216,7 +216,7 @@ internal class VariableArgsOperationHelperTest {
 
       assertWithMessage(case.label)
         .that(execution.sql)
-        .isEqualTo("""UPDATE "books" SET "value"=? WHERE "id"=?""")
+        .isEqualTo("""UPDATE main."books" SET "value"=? WHERE "id"=?""")
       for (index in 1..2) {
         assertWithMessage("${case.label}: binding $index")
           .that(execution.bindings[index])
@@ -238,14 +238,14 @@ internal class VariableArgsOperationHelperTest {
 }
 
 internal fun OperationContext.executeBoundInsert(tableName: String) =
-  withBoundInsertStatement(tableName) { statement, results -> results.executeInsert(statement) }
+  withBoundInsertStatement("""main."$tableName"""") { statement, results -> results.executeInsert(statement) }
 
 internal fun OperationContext.executeBoundUpdate(
   tableName: String,
   resolutionColumn: String,
   resolutionValue: Any
 ) = withBoundUpdateStatement(
-  tableName = tableName,
+  tableSource = """main."$tableName"""",
   resolutionColumn = resolutionColumn,
   resolutionValue = resolutionValue
 ) { statement, results ->

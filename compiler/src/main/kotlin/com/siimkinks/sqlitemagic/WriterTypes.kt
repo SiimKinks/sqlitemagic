@@ -156,6 +156,12 @@ internal object WriterTypes {
   val SQL_EXCEPTION = ClassName("android.database", "SQLException")
 
   val CHECK_NOT_NULL = MemberName("kotlin", "checkNotNull")
+  val BIND_BLOB_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindBlobOrNull", isExtension = true)
+  val BIND_BOOLEAN_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindBooleanOrNull", isExtension = true)
+  val BIND_INTEGER_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindIntegerOrNull", isExtension = true)
+  val BIND_REAL_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindRealOrNull", isExtension = true)
+  val BIND_TEXT_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindTextOrNull", isExtension = true)
+  val PUT_NOT_NULL = MemberName(PACKAGE_INTERNAL, "putNotNull", isExtension = true)
   val NULLABLE_READ_TYPE = MemberName(PACKAGE_INTERNAL, "nullableReadType")
   val GET_TEXT_OR_NULL = MemberName(PACKAGE_INTERNAL, "getTextOrNull", isExtension = true)
   val GET_BLOB_OR_NULL = MemberName(PACKAGE_INTERNAL, "getBlobOrNull", isExtension = true)

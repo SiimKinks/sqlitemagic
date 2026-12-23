@@ -323,10 +323,8 @@ private class LiveSelectedRow(outputs: SelectedOutputs) : SelectedRow(outputs) {
     this.startIndex = startIndex
   }
 
-  override fun <T> get(expression: SqlExpression<*, *, T>) = expression.selectRead(
-    statement,
-    startIndex + starts[outputs.position(expression)]
-  )
+  @Suppress("UNCHECKED_CAST")
+  override fun <T> get(expression: SqlExpression<*, *, T>) = read(outputs.position(expression)) as T
 
   @Suppress("UNCHECKED_CAST")
   override fun <T> get(entity: EntityValue<T>) = read(outputs.position(entity)) as T

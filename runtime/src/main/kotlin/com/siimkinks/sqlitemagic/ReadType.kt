@@ -38,16 +38,19 @@ internal val <T> ReadContract<*, *, T>.columnRead
       Required -> requiredReader(selectRead)
       SqlNullable -> selectRead
     } as ValueRead<T>
-  }
+  }.direct
 
 @Suppress("UNCHECKED_CAST")
 internal fun <T> ReadContract<*, *, T>.readValue(statement: SQLiteStatement, index: Int) = when (this) {
   is ReadType -> selectRead(statement, index)
   is Column<*, *, *, *, *, *, *> -> {
-    if (nullness == Required && statement.isNull(index)) {
-      throw requiredSqlNull()
-    }
-    selectRead(statement, index) as T
+    val read = selectRead
+    when {
+      nullness == SqlNullable -> read(statement, index)
+      read is NullAwareRead -> read.orThrow(statement, index)
+      statement.isNull(index) -> throw requiredSqlNull()
+      else -> read(statement, index)
+    } as T
   }
 }
 
@@ -161,34 +164,53 @@ internal const val REQUIRED_SQL_NULL = "Required SQL result returned SQL NULL"
 
 internal fun requiredSqlNull() = SQLException(REQUIRED_SQL_NULL)
 
-internal fun <T> requiredReader(
-  read: ValueRead<T>,
-  checkedRead: ValueRead<T> = ValueRead { statement, index ->
-    when {
-      statement.isNull(index) -> throw requiredSqlNull()
-      else -> read(statement, index)
+internal fun <T> requiredReader(read: ValueRead<T>): ValueRead<T> = when (read) {
+  is NullAwareRead<T> -> read.orThrow
+  is RequiredRead<T> -> read
+  else -> RequiredRead(
+    read = read,
+    checkedRead = { statement, index ->
+      when {
+        statement.isNull(index) -> throw requiredSqlNull()
+        else -> read(statement, index)
+      }
     }
-  }
-): ValueRead<T> = RequiredRead(
-  read = read,
-  checkedRead = checkedRead
-)
+  )
+}
 
 internal fun <R> contextualRead(read: ValueRead<R>): ValueRead<R?> = when (read) {
   is NullAwareRead<R> -> read.orNull
   is RequiredRead<R> -> contextualRead(read.read)
-  is NullableRead<*> -> read
+  is NullableRead<*>,
+  is NullSafeRead<*> -> read
   else -> NullableRead(read)
 }
 
+internal val <T> ValueRead<T>.direct
+  get() = when (this) {
+    is NullAwareRead<T> -> read
+    is RequiredRead<T> -> checkedRead
+    is NullSafeRead<T> -> read
+    else -> this
+  }
+
 internal class NullAwareRead<T>(
-  read: ValueRead<T>,
-  val orNull: ValueRead<T?>
-) : ValueRead<T> by read
+  val read: ValueRead<T>,
+  orThrow: ValueRead<T>,
+  orNull: ValueRead<T?>
+) : ValueRead<T> by read {
+  val orThrow: ValueRead<T> = RequiredRead(
+    read = this,
+    checkedRead = orThrow
+  )
+  val orNull: ValueRead<T?> = NullSafeRead(orNull)
+}
+
+private class NullSafeRead<T>(val read: ValueRead<T>) : ValueRead<T> by read
 
 private class RequiredRead<T>(
   val read: ValueRead<T>,
-  checkedRead: ValueRead<T>
+  val checkedRead: ValueRead<T>
 ) : ValueRead<T> by checkedRead
 
 private class NullableRead<T>(private val read: ValueRead<T>) : ValueRead<T?> {

@@ -74,6 +74,9 @@ internal class GenClassesManagerStep(
       if (!validateConfiguredSubmoduleStructures(environment, database, currentStructure)) {
         return Failed
       }
+      database
+        .unindexedCascadeWarnings()
+        .forEach(environment.logger::warn)
       DebugMigrationCoordinator(
         configuration = DebugMigrationConfiguration.from(environment.options),
         logger = environment.logger

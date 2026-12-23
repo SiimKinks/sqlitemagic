@@ -233,7 +233,7 @@ internal val SelectValue<*, *>.entity
   }
 
 internal fun SelectValue<*, *>.read(related: RelatedEntities?): ValueRead<Any?> = when (this) {
-  is SqlExpression<*, *, *> -> selectRead
+  is SqlExpression<*, *, *> -> selectRead.direct
   is EntityValue<*> -> {
     val table = readTable
     ValueRead { statement, index ->

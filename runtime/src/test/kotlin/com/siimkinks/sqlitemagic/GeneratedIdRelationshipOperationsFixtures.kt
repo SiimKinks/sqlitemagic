@@ -44,6 +44,7 @@ private class GeneratedIdParentAdapter(
   EntityRecursiveAdapter<GeneratedIdParent> {
   override val moduleName: String? = null
   override val tableName = "generated_id_parent"
+  override val tableSource = """main."generated_id_parent""""
   override val insertSql = "INSERT%s INTO generated_id_parent (id, child) VALUES (?, ?)"
   override val tablePosition = 1
   override val maxColumns = 2

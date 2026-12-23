@@ -79,7 +79,7 @@ internal class ModelGenerationContractTest {
           "override val moduleName: String? = null",
           """override val tableName: String = "library_books"""",
           "override val insertSql: String =",
-          """INSERT%s INTO \"library_books\"""",
+          """INSERT%s INTO main.\"library_books\"""",
           "internal object SqliteMagic_LibraryBook_Adapter",
           "EntityDefaultIdentityAdapter<LibraryBook>",
           "EntityIdentityStatementBinder<LibraryBook> by SqliteMagic_LibraryBook_Dao",
@@ -101,10 +101,11 @@ internal class ModelGenerationContractTest {
           .assertContains(
             "class LibraryBookTable",
             "Table<LibraryBook>",
-            "parameterEncoding = SqlType.STRING.",
-            "parameterEncoding = SqlType.DOUBLE.",
-            "parameterEncoding = SqlType.BYTE_ARRAY.",
-            "nullness = SqlNullable",
+            """uniqueColumn("book_key", SqlType.STRING)""",
+            """column("title_text", SqlType.STRING)""",
+            """column("rating", SqlType.DOUBLE)""",
+            """nullableColumn("subtitle", SqlType.STRING)""",
+            """column("cover", SqlType.BYTE_ARRAY)""",
             "override infix fun AS("
           )
       }
@@ -190,8 +191,12 @@ internal class ModelGenerationContractTest {
       .isOk()
       .assertGeneratedSources(
         "SqliteMagic_NullableIdentityTarget_Adapter.kt",
+        "NullableIdentityTargetTable.kt",
         "SqliteMagic_NullableIdentityOwner_Dao.kt"
       )
+      .withGeneratedSource("NullableIdentityTargetTable.kt") {
+        it.assertContains("""nullableInputColumn("id", SqlType.LONG)""")
+      }
       .withGeneratedSource("SqliteMagic_NullableIdentityTarget_Adapter.kt") {
         it.assertContains(
           """override val defaultIdentityColumnName: String = "id""""
@@ -298,12 +303,12 @@ internal class ModelGenerationContractTest {
       )
       .withGeneratedSource("SqliteMagic_GeneratedIdModel_Adapter.kt") { generatedSource ->
         generatedSource.assertContains(
-          """INSERT%s INTO \"generated_id_model\" (\"value\") VALUES (?)""",
-          """UPDATE%s \"generated_id_model\" SET \"value\"=? WHERE \"id\"=?""",
+          """INSERT%s INTO main.\"generated_id_model\" (\"value\") VALUES (?)""",
+          """UPDATE%s main.\"generated_id_model\" SET \"value\"=? WHERE \"id\"=?""",
           "override fun assignGeneratedId(",
           "entity.id = rowId"
         )
-        generatedSource.assertDoesNotContain("""INSERT%s INTO \"generated_id_model\" (\"id\",""")
+        generatedSource.assertDoesNotContain("""INSERT%s INTO main.\"generated_id_model\" (\"id\",""")
       }
       .withGeneratedSource("SqliteMagic_GeneratedIdModel_Dao.kt") {
         it.assertContains(
@@ -338,17 +343,21 @@ internal class ModelGenerationContractTest {
         )
       )
       .isOk()
-      .assertGeneratedSources("SqliteMagic_UpdateNullOmissionGuards_Dao.kt")
+      .assertGeneratedSources(
+        "SqliteMagic_UpdateNullOmissionGuards_Dao.kt",
+        "UpdateNullOmissionGuardsTable.kt"
+      )
+      .withGeneratedSource("UpdateNullOmissionGuardsTable.kt") {
+        it.assertContains("""nullableColumn("nullable_unique_value", SqlType.STRING)""")
+      }
       .withGeneratedSource("SqliteMagic_UpdateNullOmissionGuards_Dao.kt") {
         it.assertContains(
           "when (columnName)",
           """"id" ->""",
           "else -> {",
           """if (columnName != "identity_value")""",
-          "entity.nullableValue?.let {",
-          """values.put("nullable_value", it)""",
-          "entity.nullableUniqueValue?.let {",
-          """values.put("nullable_unique_value", it)""",
+          """values.putNotNull("nullable_value", entity.nullableValue)""",
+          """values.putNotNull("nullable_unique_value", entity.nullableUniqueValue)""",
           """values.put("regular_value", entity.regularValue)"""
         )
       }
@@ -393,13 +402,13 @@ internal class ModelGenerationContractTest {
       )
       .withGeneratedSource("SqliteMagic_StorageMatrix_Dao.kt") { generatedSource ->
         generatedSource.assertContains(
-          "statement.bindLong(1, entity.id)",
+          "statement.bindLong(13, entity.id)",
           "statement.bindBlob",
           ".toByteArray()",
           "byteArrayOf",
           "statement.bindDouble",
           "statement.bindText",
-          "statement.bindNull",
+          "statement.bindTextOrNull(9, entity.nullableText)",
           "statement.getBlob",
           "toTypedArray()",
           "statement.getFloat",
@@ -407,11 +416,8 @@ internal class ModelGenerationContractTest {
           "enabled = statement.getBoolean(startIndex + 10)",
           "nullableEnabled = if (statement.isNull(startIndex + 11)) null else statement.getBoolean(startIndex + 11)",
           "uniqueEnabled = statement.getBoolean(startIndex + 12)",
-          "statement.bindBoolean(11, entity.enabled)",
-          "statement.bindBoolean(12, value12)",
-          "statement.bindBoolean(13, entity.uniqueEnabled)",
           "statement.bindBoolean(10, entity.enabled)",
-          "statement.bindBoolean(11, value11)",
+          "statement.bindBooleanOrNull(11, entity.nullableEnabled)",
           "statement.bindBoolean(12, entity.uniqueEnabled)"
         )
         generatedSource.assertDoesNotContain("BooleanTransformer.dbValueToObject")
@@ -425,18 +431,21 @@ internal class ModelGenerationContractTest {
             "val UNIQUE_ENABLED: UniqueColumn<StorageMatrix, Boolean, Required, Boolean, Boolean, Required, Boolean>",
             "val TEXT: Column<StorageMatrix, String, Required, String, String, Required, String>",
             "val NULLABLE_TEXT: Column<StorageMatrix, String, SqlNullable, String?, String?, SqlNullable, String?>",
-            "selectedRead = { statement, index -> statement.getBlob(index).toTypedArray() }",
-            "selectedRead = { statement, index -> statement.getBoolean(index) }",
-            "selectedRead = { statement, index -> " +
-                "(if (statement.isNull(index)) null else statement.getBoolean(index)) }"
+            """uniqueColumn("id", SqlType.LONG)""",
+            """column("primitive_bytes", SqlType.BYTE_ARRAY)""",
+            """column("boxed_bytes", SqlType.BOXED_BYTE_ARRAY)""",
+            """column("byte", SqlType.BYTE)""",
+            """column("double", SqlType.DOUBLE)""",
+            """column("float", SqlType.FLOAT)""",
+            """column("int", SqlType.INT)""",
+            """column("short", SqlType.SHORT)""",
+            """column("text", SqlType.STRING)""",
+            """nullableColumn("nullable_text", SqlType.STRING)""",
+            """column("enabled", SqlType.BOOLEAN)""",
+            """nullableColumn("nullable_enabled", SqlType.BOOLEAN)""",
+            """uniqueColumn("unique_enabled", SqlType.BOOLEAN)"""
           )
-          .assertContains(
-            "parameterEncoding = SqlType.BOOLEAN.",
-            "parameterEncoding = SqlType.STRING.",
-            "parameterEncoding = SqlType.BOXED_BYTE_ARRAY.",
-            "nullness = Required",
-            "nullness = SqlNullable"
-          )
+          .assertDoesNotContain("selectedRead")
       }
   }
 

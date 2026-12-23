@@ -31,8 +31,9 @@ asks. Apply these in order of impact.
   instead of large `OFFSET`s ([queries.md](queries.md#filtering-grouping-ordering-pagination)).
 - **One query instead of N.** Join or use `IN query` instead of querying per item in a loop; a subquery column
   (`asScalar() AS "…"`) or a grouped derived source instead of a count query per row.
-- **Stream large results.** `useRows { rows -> … }` reads rows lazily without building the whole list, and can stop
-  early. Keep the block short; it holds a connection.
+- **Stream large results.** `useRows { rows -> … }` reads rows lazily without building the whole list. Keep the block
+  short; it holds a connection. When only the first rows are needed, add `LIMIT`: on the framework driver SQLite goes
+  through the whole result before the first row, so stopping early in the block does not save that work.
 - **Keep big blobs out of hot rows.** Rows larger than a cursor window (~2 MB) cannot be read on the framework driver;
   large blobs in a frequently read table slow every read of it. Store them in their own table or as files.
 
@@ -49,9 +50,10 @@ asks. Apply these in order of impact.
 ## Index for the queries you run
 
 - Index every `onDeleteCascade` column as the first column of an index (`@Index` on `val author: Author`): each
-  parent delete looks up its children by it, a full scan of the child table without one. Index other foreign keys
-  that queries filter or join by, and columns that `WHERE` plus `ORDER_BY … LIMIT` use together, as one composite
-  index; its columns follow property declaration order, so declare them in that order.
+  parent delete looks up its children by it, a full scan of the child table without one, and the build warns when
+  the index is missing. Index other foreign keys that queries filter or join by, and columns that `WHERE` plus
+  `ORDER_BY … LIMIT` use together, as one composite index; its columns follow property declaration order, so declare
+  them in that order.
 - Unique lookups (`@Unique`, unique indexes) are indexed already, as is the `@Id`.
 - Expressions over a column (`LOWER(x)`, `x + 1`, `CAST`) and leading-wildcard `LIKE "%…"` cannot use a plain index;
   store a normalized column when such a lookup is frequent.

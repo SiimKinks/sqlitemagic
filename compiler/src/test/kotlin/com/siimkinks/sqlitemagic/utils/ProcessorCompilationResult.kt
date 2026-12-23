@@ -3,6 +3,8 @@ package com.siimkinks.sqlitemagic.utils
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.Environment
+import com.siimkinks.sqlitemagic.GeneratedDatabase
+import com.siimkinks.sqlitemagic.GeneratedNames.PACKAGE_ROOT
 import com.tschuchort.compiletesting.CompilationResult
 import com.tschuchort.compiletesting.JvmCompilationResult
 import com.tschuchort.compiletesting.KotlinCompilation.ExitCode
@@ -83,6 +85,10 @@ internal class ProcessorCompilationResult(
     .toList()
 
   fun loadClass(className: String): Class<*> = result.classLoader.loadClass(className)
+
+  fun database() = loadClass("$PACKAGE_ROOT.SqliteMagicDatabase")
+    .getConstructor()
+    .newInstance() as GeneratedDatabase
 
   fun generatedSources() = GeneratedSources(
     exitCode = exitCode,

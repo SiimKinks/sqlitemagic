@@ -8,6 +8,7 @@ import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_MODULE_NAME
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_NAME
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_POSITION
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_SCHEMA
+import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_SOURCE
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TRIGGER_TABLE_NAMES
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_WITHOUT_ROW_ID
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_ASSIGN_GENERATED_ID
@@ -36,6 +37,7 @@ import com.siimkinks.sqlitemagic.WriterTypes.STRING_ARRAY
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
 import com.siimkinks.sqlitemagic.utils.callCode
 import com.siimkinks.sqlitemagic.utils.namedArgument
+import com.siimkinks.sqlitemagic.utils.qualifiedSqlIdentifier
 import com.siimkinks.sqlitemagic.utils.quoteSqlIdentifier
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.BOOLEAN
@@ -74,6 +76,13 @@ internal class ModelAdapterWriter(
           name = FIELD_TABLE_NAME,
           type = STRING,
           initializer = CodeBlock.of("%S", table.tableName)
+        )
+      )
+      .addProperty(
+        metadataProperty(
+          name = FIELD_TABLE_SOURCE,
+          type = STRING,
+          initializer = CodeBlock.of("%S", table.source)
         )
       )
       .addProperty(
@@ -392,22 +401,24 @@ private enum class RelationshipOperation(
 private val ColumnElement.identityValueCanBeNull get() = isValueNullable || serializedValueCanBeNull
 
 private fun TableElement.insertSql() = when {
-  columnsForInsert.isEmpty() -> "INSERT%s INTO ${quoteSqlIdentifier(tableName)} DEFAULT VALUES"
+  columnsForInsert.isEmpty() -> "INSERT%s INTO $source DEFAULT VALUES"
   else -> {
     val names = columnsForInsert.joinToString(separator = ", ", transform = ColumnElement::quotedColumnName)
     val values = columnsForInsert.joinToString(separator = ", ") { "?" }
-    "INSERT%s INTO ${quoteSqlIdentifier(tableName)} ($names) VALUES ($values)"
+    "INSERT%s INTO $source ($names) VALUES ($values)"
   }
 }
 
 private fun TableElement.updateSql(identityColumn: ColumnElement): String {
-  val columns = allColumns.filter { it !== identityColumn && it.isSetByUpdate }
+  val columns = columnsForUpdateBy(identityColumn)
   val identity = identityColumn.quotedColumnName
   val setters = when {
     columns.isEmpty() -> "$identity=$identity"
     else -> columns.joinToString(separator = ", ") { "${it.quotedColumnName}=?" }
   }
-  return "UPDATE%s ${quoteSqlIdentifier(tableName)} SET $setters WHERE $identity=?"
+  return "UPDATE%s $source SET $setters WHERE $identity=?"
 }
+
+private val TableElement.source get() = schema.qualifiedSqlIdentifier(tableName)
 
 private val ColumnElement.quotedColumnName get() = quoteSqlIdentifier(columnName)

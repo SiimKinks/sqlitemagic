@@ -18,6 +18,7 @@ import com.siimkinks.sqlitemagic.WriterTypes.GET_REQUIRED_LONG
 import com.siimkinks.sqlitemagic.WriterTypes.GET_REQUIRED_TEXT
 import com.siimkinks.sqlitemagic.WriterTypes.GET_TEXT_OR_NULL
 import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.joinToCode
 
 internal fun databaseValueGetter(
   storageType: SqlStorageType,
@@ -41,23 +42,36 @@ internal fun nullableDatabaseValueGetter(
 ) = when (storageType) {
   BYTE_ARRAY -> CodeBlock.of("statement.%M(%L)", GET_BLOB_OR_NULL, index)
   BOXED_BYTE_ARRAY -> CodeBlock.of("statement.%M(%L)?.toTypedArray()", GET_BLOB_OR_NULL, index)
+  BYTE -> CodeBlock.of("statement.%M(%L)?.get(0)", GET_BLOB_OR_NULL, index)
   STRING -> CodeBlock.of("statement.%M(%L)", GET_TEXT_OR_NULL, index)
   else -> null
 }
 
+internal fun decodedOrNull(valueOrNull: CodeBlock, decode: (CodeBlock) -> CodeBlock) = CodeBlock.of(
+  "%L?.let { stored -> %L }",
+  valueOrNull,
+  decode(CodeBlock.of("stored"))
+)
+
 internal fun requiredDatabaseValueGetter(
   storageType: SqlStorageType,
   index: CodeBlock,
-  nullMessage: String
-) = when (storageType) {
-  BYTE_ARRAY -> CodeBlock.of("statement.%M(%L, %S)", GET_REQUIRED_BLOB, index, nullMessage)
-  BOXED_BYTE_ARRAY -> CodeBlock.of("statement.%M(%L, %S).toTypedArray()", GET_REQUIRED_BLOB, index, nullMessage)
-  BYTE -> CodeBlock.of("statement.%M(%L, %S)[0]", GET_REQUIRED_BLOB, index, nullMessage)
-  BOOLEAN -> CodeBlock.of("(statement.%M(%L, %S) != 0L)", GET_REQUIRED_LONG, index, nullMessage)
-  DOUBLE -> CodeBlock.of("statement.%M(%L, %S)", GET_REQUIRED_DOUBLE, index, nullMessage)
-  FLOAT -> CodeBlock.of("statement.%M(%L, %S).toFloat()", GET_REQUIRED_DOUBLE, index, nullMessage)
-  INT -> CodeBlock.of("statement.%M(%L, %S).toInt()", GET_REQUIRED_LONG, index, nullMessage)
-  LONG -> CodeBlock.of("statement.%M(%L, %S)", GET_REQUIRED_LONG, index, nullMessage)
-  SHORT -> CodeBlock.of("statement.%M(%L, %S).toShort()", GET_REQUIRED_LONG, index, nullMessage)
-  STRING -> CodeBlock.of("statement.%M(%L, %S)", GET_REQUIRED_TEXT, index, nullMessage)
+  nullMessage: String? = null
+): CodeBlock {
+  val arguments = listOfNotNull(
+    index,
+    nullMessage?.let { CodeBlock.of("%S", it) }
+  ).joinToCode()
+  return when (storageType) {
+    BYTE_ARRAY -> CodeBlock.of("statement.%M(%L)", GET_REQUIRED_BLOB, arguments)
+    BOXED_BYTE_ARRAY -> CodeBlock.of("statement.%M(%L).toTypedArray()", GET_REQUIRED_BLOB, arguments)
+    BYTE -> CodeBlock.of("statement.%M(%L)[0]", GET_REQUIRED_BLOB, arguments)
+    BOOLEAN -> CodeBlock.of("(statement.%M(%L) != 0L)", GET_REQUIRED_LONG, arguments)
+    DOUBLE -> CodeBlock.of("statement.%M(%L)", GET_REQUIRED_DOUBLE, arguments)
+    FLOAT -> CodeBlock.of("statement.%M(%L).toFloat()", GET_REQUIRED_DOUBLE, arguments)
+    INT -> CodeBlock.of("statement.%M(%L).toInt()", GET_REQUIRED_LONG, arguments)
+    LONG -> CodeBlock.of("statement.%M(%L)", GET_REQUIRED_LONG, arguments)
+    SHORT -> CodeBlock.of("statement.%M(%L).toShort()", GET_REQUIRED_LONG, arguments)
+    STRING -> CodeBlock.of("statement.%M(%L)", GET_REQUIRED_TEXT, arguments)
+  }
 }

@@ -55,6 +55,7 @@ internal fun compileExpressionConsumer(
     import com.siimkinks.sqlitemagic.internal.SqlStorage
     import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
     import com.siimkinks.sqlitemagic.internal.parameterEncoding
+    import com.siimkinks.sqlitemagic.internal.getRequiredText
     import com.siimkinks.sqlitemagic.internal.requiredReadType
     import com.siimkinks.sqlitemagic.minus
     import com.siimkinks.sqlitemagic.not
@@ -74,17 +75,36 @@ internal fun compileExpressionConsumer(
     val TOKEN_TYPE = requiredReadType(
       storage = SqlStorage.STRING,
       encode = { value: Token -> "db:" + value.value },
-      decode = { value: String -> Token(value.removePrefix("db:")) },
+      read = { statement, index -> Token(statement.getText(index).removePrefix("db:")) },
+      requiredRead = { statement, index -> Token(statement.getRequiredText(index).removePrefix("db:")) },
+      nullableRead = { statement, index ->
+        when {
+          statement.isNull(index) -> null
+          else -> Token(statement.getText(index).removePrefix("db:"))
+        }
+      },
       encodingNullness = Required
     )
 
     val DECODED_TYPE = requiredReadType(
       storage = SqlStorage.STRING,
       encode = { value: Token? -> value?.value ?: "absent" },
-      decode = { value: String ->
-        when (value) {
+      read = { statement, index ->
+        when (val value = statement.getText(index)) {
           "absent" -> null
           else -> Token(value)
+        }
+      },
+      requiredRead = { statement, index ->
+        when (val value = statement.getRequiredText(index)) {
+          "absent" -> null
+          else -> Token(value)
+        }
+      },
+      nullableRead = { statement, index ->
+        when {
+          statement.isNull(index) || statement.getText(index) == "absent" -> null
+          else -> Token(statement.getText(index))
         }
       },
       encodingNullness = Required

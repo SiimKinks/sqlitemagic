@@ -105,7 +105,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<NullableEmail?, NullableEmail?, SqlNullable, SqlNullable> = nullableReadType(",
           "storage = SqlStorage.STRING",
           "encode = NullableEmailTransformer::emailToString",
-          "decode = NullableEmailTransformer::stringToEmail",
+          "read = { statement, index -> NullableEmailTransformer.stringToEmail(statement.getText(index)) }",
           "encodingNullness = SqlNullable"
         )
       ),
@@ -135,7 +135,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<List<ListedEmail?>?, List<ListedEmail?>?, SqlNullable, SqlNullable> = nullableReadType(",
           "storage = SqlStorage.STRING",
           "encode = NullableEmailListTransformer::emailsToString",
-          "decode = NullableEmailListTransformer::stringToEmails",
+          "read = { statement, index -> NullableEmailListTransformer.stringToEmails(statement.getText(index)) }",
           "encodingNullness = SqlNullable"
         )
       ),
@@ -162,7 +162,9 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<NumericEmail, NumericEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.LONG",
           "encode = NumericEmailTransformer::emailToLong",
-          "decode = NumericEmailTransformer::longToEmail",
+          "read = { statement, index -> NumericEmailTransformer.longToEmail(statement.getLong(index)) }",
+          "requiredRead = { statement, index -> " +
+              "NumericEmailTransformer.longToEmail(statement.getRequiredLong(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -189,7 +191,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<VerifiedEmail, VerifiedEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.BOOLEAN",
           "encode = VerifiedEmailTransformer::emailToBoolean",
-          "decode = VerifiedEmailTransformer::booleanToEmail",
+          "read = { statement, index -> VerifiedEmailTransformer.booleanToEmail(statement.getBoolean(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -216,7 +218,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<ByteArrayEmail, ByteArrayEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.BYTE_ARRAY",
           "encode = ByteArrayEmailTransformer::emailToBytes",
-          "decode = ByteArrayEmailTransformer::bytesToEmail",
+          "read = { statement, index -> ByteArrayEmailTransformer.bytesToEmail(statement.getBlob(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -245,7 +247,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<CompanionEmail, CompanionEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = EmailTransformer.Companion::emailToString",
-          "decode = EmailTransformer.Companion::stringToEmail",
+          "read = { statement, index -> EmailTransformer.Companion.stringToEmail(statement.getText(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -274,7 +276,8 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<NestedEmail, NestedEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = TransformerContainer.NestedEmailTransformer::emailToString",
-          "decode = TransformerContainer.NestedEmailTransformer::stringToEmail",
+          "read = { statement, index ->",
+          "TransformerContainer.NestedEmailTransformer.stringToEmail(statement.getText(index))",
           "encodingNullness = Required"
         )
       ),
@@ -301,7 +304,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<KeywordEmail, KeywordEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = KeywordEmailTransformer::`when`",
-          "decode = KeywordEmailTransformer::`when`",
+          "read = { statement, index -> KeywordEmailTransformer.`when`(statement.getText(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -339,7 +342,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<PackagedEmail, PackagedEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = ::serializerTransform",
-          "decode = ::deserializerTransform",
+          "read = { statement, index -> deserializerTransform(statement.getText(index)) }",
           "encodingNullness = Required",
           "import com.example.sqlitemagic.transformers.deserializer.transform as deserializerTransform",
           "import com.example.sqlitemagic.transformers.serializer.transform as serializerTransform"
@@ -375,7 +378,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<NonNullJavaEmail, NonNullJavaEmail, Required, Required> = requiredReadType(",
           "storage = SqlStorage.STRING",
           "encode = NonNullJavaEmailTransformer::emailToString",
-          "decode = NonNullJavaEmailTransformer::stringToEmail",
+          "read = { statement, index -> NonNullJavaEmailTransformer.stringToEmail(statement.getText(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -410,7 +413,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<NullableJavaEmail, NullableJavaEmail, SqlNullable, SqlNullable> = nullableReadType(",
           "storage = SqlStorage.STRING",
           "encode = NullableJavaEmailTransformer::emailToString",
-          "decode = NullableJavaEmailTransformer::stringToEmail",
+          "read = { statement, index -> NullableJavaEmailTransformer.stringToEmail(statement.getText(index)) }",
           "encodingNullness = SqlNullable"
         )
       ),
@@ -440,7 +443,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<PrimitiveJavaEmail?, PrimitiveJavaEmail?, Required, Required> = requiredReadType(",
           "storage = SqlStorage.LONG",
           "encode = PrimitiveJavaEmailTransformer::emailToLong",
-          "decode = PrimitiveJavaEmailTransformer::longToEmail",
+          "read = { statement, index -> PrimitiveJavaEmailTransformer.longToEmail(statement.getLong(index)) }",
           "encodingNullness = Required"
         )
       ),
@@ -470,7 +473,7 @@ internal class TransformerCodeGenerationStepTest {
           "EncodingType<PlatformJavaEmail?, PlatformJavaEmail?, SqlNullable, SqlNullable> = nullableReadType(",
           "storage = SqlStorage.STRING",
           "encode = JavaEmailTransformer::emailToString",
-          "decode = JavaEmailTransformer::stringToEmail",
+          "read = { statement, index -> JavaEmailTransformer.stringToEmail(statement.getText(index)) }",
           "encodingNullness = SqlNullable"
         )
       )

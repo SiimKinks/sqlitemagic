@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic.internal
 
 import android.database.SQLException
 import androidx.sqlite.SQLiteStatement
+import com.siimkinks.sqlitemagic.REQUIRED_SQL_NULL
 
 /**
  * Reads of a [SQLiteStatement] whose engine copies the rows of an execution into a window before they are read.
@@ -84,7 +85,7 @@ fun SQLiteStatement.getLongOrNull(index: Int): Long? {
  * @throws SQLException if the value is SQL NULL
  */
 @InternalSqliteMagicApi
-fun SQLiteStatement.getRequiredLong(index: Int, nullMessage: String): Long {
+fun SQLiteStatement.getRequiredLong(index: Int, nullMessage: String = REQUIRED_SQL_NULL): Long {
   val value = getLong(index)
   if (value == 0L && isNull(index)) {
     throw SQLException(nullMessage)
@@ -101,7 +102,7 @@ fun SQLiteStatement.getRequiredLong(index: Int, nullMessage: String): Long {
  * @throws SQLException if the value is SQL NULL
  */
 @InternalSqliteMagicApi
-fun SQLiteStatement.getRequiredDouble(index: Int, nullMessage: String): Double {
+fun SQLiteStatement.getRequiredDouble(index: Int, nullMessage: String = REQUIRED_SQL_NULL): Double {
   val value = getDouble(index)
   if (value == 0.0 && isNull(index)) {
     throw SQLException(nullMessage)
@@ -118,7 +119,7 @@ fun SQLiteStatement.getRequiredDouble(index: Int, nullMessage: String): Double {
  * @throws SQLException if the value is SQL NULL
  */
 @InternalSqliteMagicApi
-fun SQLiteStatement.getRequiredText(index: Int, nullMessage: String) =
+fun SQLiteStatement.getRequiredText(index: Int, nullMessage: String = REQUIRED_SQL_NULL) =
   getTextOrNull(index) ?: throw SQLException(nullMessage)
 
 /**
@@ -130,5 +131,5 @@ fun SQLiteStatement.getRequiredText(index: Int, nullMessage: String) =
  * @throws SQLException if the value is SQL NULL
  */
 @InternalSqliteMagicApi
-fun SQLiteStatement.getRequiredBlob(index: Int, nullMessage: String) =
+fun SQLiteStatement.getRequiredBlob(index: Int, nullMessage: String = REQUIRED_SQL_NULL) =
   getBlobOrNull(index) ?: throw SQLException(nullMessage)

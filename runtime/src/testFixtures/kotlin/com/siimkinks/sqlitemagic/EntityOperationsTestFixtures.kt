@@ -32,6 +32,7 @@ internal class TestAdapter(
 ) : EntityDefaultIdentityAdapter<TestEntity>, EntityGeneratedIdAdapter<TestEntity> {
   override val moduleName: String? = null
   override val tableName = "books"
+  override val tableSource = """main."books""""
   override val insertSql = "INSERT%s INTO books (id, key, name) VALUES (?, ?, ?)"
   override val tablePosition = 0
   override val maxColumns = 3

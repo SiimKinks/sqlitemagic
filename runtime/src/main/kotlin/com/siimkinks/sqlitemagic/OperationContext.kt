@@ -122,12 +122,12 @@ internal class OperationContext private constructor(
 
   fun deleteSql(columnName: String, count: Int) = when (count) {
     1 -> entitySql().deleteOne(
-      tableName = adapter.tableName,
+      tableSource = adapter.tableSource,
       columnName = columnName
     )
     else -> buildString {
       append("DELETE FROM ")
-      appendQuotedSqlIdentifier(adapter.tableName)
+      append(adapter.tableSource)
       append(" WHERE ")
       appendQuotedSqlIdentifier(columnName)
       append(" IN (")
@@ -136,7 +136,7 @@ internal class OperationContext private constructor(
     }
   }
 
-  fun deleteTableSql() = entitySql().deleteTable(adapter.tableName)
+  fun deleteTableSql() = entitySql().deleteTable(adapter.tableSource)
 
   inline fun <T> withStatement(
     sql: () -> String,

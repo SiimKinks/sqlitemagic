@@ -9,12 +9,11 @@ import com.siimkinks.sqlitemagic.internal.EntityProperty
 import com.siimkinks.sqlitemagic.internal.RelatedEntities
 import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
-import com.siimkinks.sqlitemagic.internal.nullableReadType
 import com.siimkinks.sqlitemagic.internal.parameterEncoding
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-private val decodedNickname = nullableReadType(
+private val decodedNickname = nullableDecodedType(
   storage = SqlStorage.STRING,
   encode = { value: String -> value },
   decode = { value -> value ?: "none" },

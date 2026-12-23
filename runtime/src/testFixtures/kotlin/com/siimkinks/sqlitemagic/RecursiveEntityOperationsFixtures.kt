@@ -113,6 +113,7 @@ internal class RecursiveGrandchildAdapter(
 ) : EntityDefaultIdentityAdapter<RecursiveGrandchild> {
   override val moduleName: String? = null
   override val tableName = RECURSIVE_GRANDCHILD_TABLE
+  override val tableSource = """main."$RECURSIVE_GRANDCHILD_TABLE""""
   override val insertSql = "INSERT%s INTO $RECURSIVE_GRANDCHILD_TABLE (id) VALUES (?)"
   override val tablePosition = 0
   override val maxColumns = 1
@@ -187,6 +188,7 @@ internal class RecursiveChildAdapter(
   EntityRecursiveAdapter<RecursiveChild> {
   override val moduleName: String? = null
   override val tableName = RECURSIVE_CHILD_TABLE
+  override val tableSource = """main."$RECURSIVE_CHILD_TABLE""""
   override val insertSql = "INSERT%s INTO $RECURSIVE_CHILD_TABLE (id, grandchild) VALUES (?, ?)"
   override val tablePosition = 1
   override val maxColumns = 2
@@ -321,6 +323,7 @@ internal class RecursiveParentAdapter(
   EntityRecursiveAdapter<RecursiveParent> {
   override val moduleName: String? = null
   override val tableName = RECURSIVE_PARENT_TABLE
+  override val tableSource = """main."$RECURSIVE_PARENT_TABLE""""
   override val insertSql = "INSERT%s INTO $RECURSIVE_PARENT_TABLE (id, child) VALUES (?, ?)"
   override val tablePosition = 2
   override val maxColumns = 2

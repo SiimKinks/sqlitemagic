@@ -18,6 +18,7 @@ internal fun <M> EntityAdapter<M>.recursiveOrNull() = this as? EntityRecursiveAd
 interface EntityAdapterMetadata {
   val moduleName: String?
   val tableName: String
+  val tableSource: String
   val insertSql: String
   val tablePosition: Int
   val withoutRowId: Boolean

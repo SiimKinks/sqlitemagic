@@ -4,8 +4,6 @@ import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding
-import com.siimkinks.sqlitemagic.internal.nullableReadType
-import com.siimkinks.sqlitemagic.internal.requiredReadType
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Assert.assertThrows
@@ -28,7 +26,7 @@ internal class SqlParameterContractTest {
   @Test
   fun `nullable host adapter bypasses required encoder for null`() {
     var encodes = 0
-    val descriptor = requiredReadType(
+    val descriptor = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = { token: Token ->
         encodes++
@@ -51,7 +49,7 @@ internal class SqlParameterContractTest {
   @Test
   fun `registered nullable host encoder receives null for every initial value`() {
     val encodedValues = mutableListOf<Token?>()
-    val descriptor = requiredReadType(
+    val descriptor = requiredDecodedType(
       storage = SqlStorage.STRING,
       encode = { token: Token? ->
         encodedValues += token
@@ -79,7 +77,7 @@ internal class SqlParameterContractTest {
   @Test
   fun `encoder-produced null binds SQL NULL and uses contextual result null`() {
     var decodes = 0
-    val descriptor = nullableReadType(
+    val descriptor = nullableDecodedType(
       storage = SqlStorage.STRING,
       encode = { _: Token -> null },
       decode = { value ->

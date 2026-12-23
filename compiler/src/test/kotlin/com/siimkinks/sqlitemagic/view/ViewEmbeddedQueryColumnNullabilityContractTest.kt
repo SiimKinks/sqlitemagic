@@ -91,10 +91,10 @@ internal class ViewEmbeddedQueryColumnNullabilityContractTest {
       )
       .withGeneratedSource("EmbeddedQueryColumnNullabilityViewTable.kt") {
         it.assertContains(
-          "selectedRead = { statement, index -> (if (statement.isNull(index)) null else statement.getInt(index)) }",
+          """nullableColumn("outer_optional_inner_number", SqlType.INT)""",
+          """nullableColumn("inner_optional_inner_number", SqlType.INT)""",
           """selectedRead = { statement, index -> statement.getRequiredLong(index, """ +
               """"Column \"required_inner_number\" was NULL").toInt() }""",
-          "parameterEncoding = SqlType.INT.nullBypassParameterEncoding()",
           "parameterEncoding = SqlType.INT.parameterEncoding()"
         )
       }
