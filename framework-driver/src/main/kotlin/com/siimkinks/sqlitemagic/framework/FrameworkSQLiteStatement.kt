@@ -27,7 +27,7 @@ import android.database.sqlite.SQLiteStatement as FrameworkProgram
 internal class FrameworkSQLiteStatement(
   private val db: SQLiteDatabase,
   private val sql: String,
-  private val idleWindow: IdleCursorWindow,
+  private val idleWindows: IdleCursorWindows,
   private val readSnapshot: ReadSnapshot,
   private val transaction: TransactionState
 ) : SQLiteStatement, CursorWindowReads {
@@ -54,7 +54,7 @@ internal class FrameworkSQLiteStatement(
       if (SDK_INT >= P) {
         setFillWindowForwardOnly(true)
       }
-      idleWindow
+      idleWindows
         .take()
         ?.let(::setWindow)
     }
@@ -173,7 +173,7 @@ internal class FrameworkSQLiteStatement(
     val window = opened.window
     window?.acquireReference()
     opened.close()
-    window?.let(idleWindow::release)
+    window?.let(idleWindows::release)
   }
 
   private fun mutationProgram() = program ?: boundRowMutationProgram()

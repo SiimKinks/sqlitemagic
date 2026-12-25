@@ -2,7 +2,9 @@
 
 package com.siimkinks.sqlitemagic
 
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.siimkinks.sqlitemagic.SqlType.BOOLEAN
 import com.siimkinks.sqlitemagic.SqlType.INT
 import com.siimkinks.sqlitemagic.SqlType.LONG
@@ -129,13 +131,15 @@ internal val linus = Person(
 internal val people = listOf(ada, grace, unnamed, linus)
 
 internal fun personDatabase(
-  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0)
+  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
+  driver: SQLiteDriver = BundledSQLiteDriver()
 ) = TestDatabase(
   "CREATE TABLE person (id INTEGER PRIMARY KEY, name TEXT, age INTEGER NOT NULL, parent_id INTEGER, " +
       "token TEXT NOT NULL, flag INTEGER)",
   "INSERT INTO person VALUES (1, 'Ada', 36, NULL, 'db:a', 1), (2, 'Grace', 85, 1, 'db:g', 0), " +
       "(3, NULL, 17, 2, 'db:n', NULL), (4, 'Linus', 17, 4, 'db:l', 1)",
-  adapterSettings = adapterSettings
+  adapterSettings = adapterSettings,
+  driver = driver
 )
 
 internal data class Pet(

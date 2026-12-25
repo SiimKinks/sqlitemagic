@@ -167,14 +167,22 @@ sealed class SelectedRow(
    * @throws IllegalArgumentException if [entity] is not selected
    */
   abstract operator fun <T> get(entity: NullableEntity<T>): T?
+
+  /**
+   * Get a selected list.
+   *
+   * @param list Selected list, created with [asList]. It must be the same instance that is selected
+   * @return Rows of the list's query, empty if it returns no rows for this row
+   * @throws IllegalArgumentException if [list] is not selected
+   */
+  abstract operator fun <T> get(list: ListValue<T>): List<T>
 }
 
 internal class SelectedOutputs(
   values: List<SelectValue<*, *>>,
-  val layout: ValueLayout
+  val layout: ValueLayout,
+  val reads: Array<ValueRead<Any?>>
 ) {
-  val reads = Array(values.size) { values[it].read(layout.related(it)) }
-
   private val positions = MutableObjectIntMap<SelectValue<*, *>>(initialCapacity = values.size)
     .apply {
       values.forEachIndexed { index, value ->
@@ -233,29 +241,35 @@ internal class SelectedOutputs(
         }
       }
     }
+
+  fun position(list: ListValue<*>) = positions
+    .getOrDefault(
+      key = list,
+      defaultValue = -1
+    )
+    .also {
+      require(it >= 0) { "The list was not selected; read it with the ListValue instance that is selected" }
+    }
 }
 
 internal class OwnedRowsReader(
   private val values: List<SelectValue<*, *>>,
-  private val layout: ValueLayout
+  private val layout: ValueLayout,
+  private val reads: Array<ValueRead<Any?>>
 ) : ExecutionReader<SelectedRow> {
   private var read: OwnedRowRead? = null
 
   override fun open(): ValueRead<SelectedRow> = read ?: OwnedRowRead(
-    values = values,
-    layout = layout
+    SelectedOutputs(
+      values = values,
+      layout = layout,
+      reads = reads
+    )
   ).also { read = it }
 }
 
-private class OwnedRowRead(
-  values: List<SelectValue<*, *>>,
-  layout: ValueLayout
-) : ValueRead<SelectedRow> {
-  private val outputs = SelectedOutputs(
-    values = values,
-    layout = layout
-  )
-  private val starts = layout.starts
+private class OwnedRowRead(private val outputs: SelectedOutputs) : ValueRead<SelectedRow> {
+  private val starts = outputs.layout.starts
   private val reads = outputs.reads
 
   override fun invoke(statement: SQLiteStatement, index: Int): SelectedRow = OwnedSelectedRow(
@@ -267,6 +281,7 @@ private class OwnedRowRead(
 internal class LiveRowsReader<M>(
   private val values: List<SelectValue<*, *>>,
   private val layout: ValueLayout,
+  private val reads: Array<ValueRead<Any?>>,
   private val mapper: (SelectedRow) -> M
 ) : ExecutionReader<M> {
   private var outputs: SelectedOutputs? = null
@@ -275,7 +290,8 @@ internal class LiveRowsReader<M>(
     val row = LiveSelectedRow(
       outputs ?: SelectedOutputs(
         values = values,
-        layout = layout
+        layout = layout,
+        reads = reads
       ).also { outputs = it }
     )
     return ValueRead { statement, startIndex ->
@@ -301,6 +317,9 @@ private class OwnedSelectedRow(
 
   @Suppress("UNCHECKED_CAST")
   override fun <T> get(entity: NullableEntity<T>) = values[outputs.position(entity)] as T?
+
+  @Suppress("UNCHECKED_CAST")
+  override fun <T> get(list: ListValue<T>) = values[outputs.position(list)] as List<T>
 
   override fun equals(other: Any?) = other is OwnedSelectedRow && values.contentEquals(other.values)
 
@@ -331,6 +350,9 @@ private class LiveSelectedRow(outputs: SelectedOutputs) : SelectedRow(outputs) {
 
   @Suppress("UNCHECKED_CAST")
   override fun <T> get(entity: NullableEntity<T>) = read(outputs.position(entity)) as T?
+
+  @Suppress("UNCHECKED_CAST")
+  override fun <T> get(list: ListValue<T>) = read(outputs.position(list)) as List<T>
 
   private fun read(position: Int) = reads[position](statement, startIndex + starts[position])
 }

@@ -289,4 +289,7 @@ private fun SelectQuery<*, *>.unmappedArm(other: SelectQuery<*, *>) = other.node
   require(!node.selection.mappedWithFunction && !arm.selection.mappedWithFunction) {
     "A compound arm cannot be mapped with mapTo; map the compound instead, as in (a UNION b).mapTo { … }"
   }
+  require(!node.selection.hasLists && !arm.selection.hasLists) {
+    "A compound arm cannot select a list; select the list in a query of the compound's rows"
+  }
 }

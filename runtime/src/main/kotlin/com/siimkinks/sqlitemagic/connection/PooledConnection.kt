@@ -3,10 +3,12 @@ package com.siimkinks.sqlitemagic.connection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.MutationResults
+import com.siimkinks.sqlitemagic.internal.SnapshotReads
 
 internal class PooledConnection(
   val connection: SQLiteConnection,
-  private val driverPoolsConnections: Boolean = false
+  val driverPoolsConnections: Boolean = false,
+  private val reader: Boolean = false
 ) : AutoCloseable {
   private val readback = when (connection) {
     is MutationResults -> null
@@ -130,6 +132,42 @@ internal class PooledConnection(
     }
     commit()
     return result
+  }
+
+  inline fun <T> inSnapshot(block: () -> T): T {
+    if (!beginSnapshot()) {
+      return block()
+    }
+    val result = try {
+      block()
+    } catch (failure: Throwable) {
+      try {
+        endSnapshot()
+      } catch (endFailure: Throwable) {
+        failure.addSuppressed(endFailure)
+      }
+      throw failure
+    }
+    endSnapshot()
+    return result
+  }
+
+  fun beginSnapshot() = when {
+    !reader -> false
+    connection is SnapshotReads -> {
+      connection.beginSnapshot()
+      true
+    }
+    connection.inTransaction() -> false
+    else -> {
+      execute("BEGIN")
+      true
+    }
+  }
+
+  fun endSnapshot() = when (connection) {
+    is SnapshotReads -> connection.endSnapshot()
+    else -> commit()
   }
 
   fun commit() {

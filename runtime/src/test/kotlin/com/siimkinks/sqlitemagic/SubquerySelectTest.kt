@@ -356,4 +356,18 @@ internal class SubquerySelectTest {
       )
     }
   }
+
+  @Test
+  fun `a table that a nested query joins automatically leaves the enclosing row visible`() {
+    val query = (SELECT COLUMN AUTHOR.NAME FROM AUTHOR
+        WHERE EXISTS(
+          SELECT COLUMN BOOK.ID FROM BOOK
+              WHERE ((PUBLISHER.NAME IS "Tor") AND (BOOK.AUTHOR IS_NOT AUTHOR.ID))
+        )
+        ORDER_BY AUTHOR.ID.ASC())
+
+    assertThat(query.rowsIn(::libraryDatabase))
+      .containsExactly("Grace", "Linus")
+      .inOrder()
+  }
 }

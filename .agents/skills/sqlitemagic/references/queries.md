@@ -14,6 +14,7 @@ plans. Expressions used inside queries are in [expressions.md](expressions.md). 
 - [Joins and aliases](#joins-and-aliases)
 - [Full-text search](#full-text-search)
 - [Subqueries and derived sources](#subqueries-and-derived-sources)
+- [Lists in rows](#lists-in-rows)
 - [Common table expressions](#common-table-expressions)
 - [Compound queries](#compound-queries)
 - [Terminals](#terminals)
@@ -29,6 +30,7 @@ plans. Expressions used inside queries are in [expressions.md](expressions.md). 
 | `SELECT DISTINCT BOOK.PAGES FROM BOOK` | `List<Int>`, distinct values |
 | `SELECT.COLUMNS(BOOK.ID, BOOK.TITLE).FROM(BOOK)` | `List<Row2<Long, String>>`; two to nine values give `Row2`…`Row9` |
 | `SELECT.COLUMNS(AUTHOR, COUNT(BOOK.ID)).FROM(AUTHOR)…` | `List<Row2<Author, Long>>`: a table is one value, its entity |
+| `SELECT.COLUMNS(AUTHOR, booksOfAuthor).FROM(AUTHOR)…` | `List<Row2<Author, List<Book>>>` with `booksOfAuthor` from [`asList()`](#lists-in-rows) |
 | `SELECT.COLUMNS(BOOK.ID, AUTHOR.all()).FROM(BOOK)…` | `List<SelectedRow>`: any `all()` list or more than nine values |
 | `….mapTo(::BookRow)` | `List<BookRow>`, constructor arguments checked against the selected types |
 | `….mapTo { row -> … }` | your type, from a wide `SelectedRow` row |
@@ -332,6 +334,55 @@ val authorsWithLatest = SELECT.COLUMNS(AUTHOR.NAME, latestTitle).FROM(AUTHOR)
   entity with `SELECT COLUMN authorTotals[AUTHOR] FROM authorTotals` (`List<Author>`), or `SELECT DISTINCT`.
 - A nested query never chooses a connection; call `usingConnection` on the outermost query only. Mapping of a nested
   query (`mapTo`) is ignored where SQL consumes it.
+
+## Lists in rows
+
+`query.asList()` reads all rows that a query returns for each row of the enclosing query: an author with their books, an
+order with its lines. Use it instead of a query per row, or a join whose rows are grouped in Kotlin.
+
+```kotlin
+data class AuthorWithBooks(val author: Author, val books: List<Book>)
+
+val books = (
+    SELECT FROM BOOK
+        WHERE (BOOK.AUTHOR IS AUTHOR.ID)
+        ORDER_BY BOOK.TITLE.ASC()
+    )
+  .asList()
+val authorsWithBooks: List<AuthorWithBooks> = (
+    SELECT.COLUMNS(AUTHOR, books)
+        FROM AUTHOR
+        ORDER_BY AUTHOR.NAME.ASC()
+        LIMIT 20
+    )
+  .mapTo(::AuthorWithBooks)
+  .execute()
+```
+
+- Correlation is that of [subqueries](#subqueries-and-derived-sources): `AUTHOR.ID` is the enclosing query's row. Alias
+  the inner table to list rows of the same table (`val child = CATEGORY AS "child"`).
+- The list's query is a normal query. `ORDER_BY` orders the list and `LIMIT 3` takes three rows per author, while
+  `LIMIT` of the enclosing query counts authors. Unlike `asScalar()`, it keeps `mapTo` and `queryDeep()`. For a
+  many-to-many relationship, join the link table inside it.
+- No matching rows read as an empty list, never `null`. For at most one row use `LIMIT 1` and `books.firstOrNull()`.
+- Several lists in one selection do not multiply each other. The query of a list can select lists itself, and those can
+  use the columns of every enclosing query.
+- Read a list from a wide row with `row[books]`, using the instance that is selected.
+- Select lists in the outermost query or in the query of another list. A query with a list is rejected as a derived
+  source, CTE, compound arm, view, `mapTo(TABLE)` or `INSERT … SELECT`. The other way round works: the list's query can
+  use all of them.
+- A list is a value of the row only: `WHERE` and `ORDER_BY` do not take it. Filter by it with `EXISTS(query)`, sort by
+  its size with a `COUNT()` subquery and `asScalar()`.
+- `SELECT.DISTINCT` must also select the enclosing columns that its lists use, directly or in a selected entity.
+- Inside a list, the columns of the enclosing row are bound values. Raw SQL there cannot name them, and `RANK`, `BM25`,
+  `HIGHLIGHT` or `SNIPPET` of the enclosing query's search must be selected in the enclosing query.
+- `observe()` also emits when a table of a list changes. `takeFirst()` loads the lists of one row, `count()` none, and
+  `useRows` loads them as it reads: row by row on the bundled driver and for 16 rows at a time on the others.
+- Lists and rows come from the same state of the database, unless the query reads on the write connection: in a
+  transaction, in an in-memory database, with `readerConnections(0)` or `AndroidSQLiteDriver`, or when it reads
+  temporary tables or undeclared raw SQL. There, rows and lists that `useRows` reads later include what its block
+  writes, and outside a transaction another process or another `DbConnection` open on the same file can write in
+  between.
 
 ## Common table expressions
 

@@ -338,6 +338,10 @@ val booksPerAuthor = (
     )
   .execute()
 
+// a list of related rows in each row -- List<Row2<Author, List<Book>>>
+val books = (SELECT FROM BOOK WHERE (BOOK.AUTHOR IS AUTHOR.ID) ORDER_BY BOOK.TITLE.ASC()).asList()
+val authorsWithBooks = (SELECT.COLUMNS(AUTHOR, books) FROM AUTHOR).execute()
+
 // single columns, the first result and counting
 val titles: List<String> = (SELECT COLUMN BOOK.TITLE FROM BOOK).execute()
 val first: Author? = (SELECT FROM AUTHOR).takeFirst().execute()

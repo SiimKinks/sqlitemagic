@@ -1,8 +1,10 @@
 package com.siimkinks.sqlitemagic
 
+import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.RelatedEntities
 import com.siimkinks.sqlitemagic.internal.ValueRead
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
+import com.siimkinks.sqlitemagic.internal.sql.ListExecution
 import com.siimkinks.sqlitemagic.internal.sql.RelationshipPlanner
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
 import com.siimkinks.sqlitemagic.internal.sql.derivedOutputName
@@ -24,7 +26,7 @@ abstract class Selection<out T> internal constructor() {
 
   internal open fun planRelatedEntities(planner: RelationshipPlanner): RelatedEntities? = null
 
-  internal open fun planValues(planner: RelationshipPlanner): ValueLayout? = null
+  internal open fun planValues(planner: RelationshipPlanner?): ValueLayout? = null
 
   internal open val exportedValues: List<SqlExpression<*, *, *>?> get() = emptyList()
 
@@ -43,6 +45,8 @@ abstract class Selection<out T> internal constructor() {
   internal open fun widenedIndex(selected: SqlExpression<*, *, *>) = -1
 
   internal open val mappedWithFunction get() = false
+
+  internal open val hasLists get() = false
 
   internal fun exportedName(index: Int) = exportedNames[index]
 
@@ -94,4 +98,15 @@ internal fun SqlRenderingContext.appendOutput(expression: SqlExpression<*, *, *>
 
 internal fun interface ExecutionReader<out T> {
   fun open(): ValueRead<T>
+
+  fun cursor(
+    statement: SQLiteStatement,
+    execution: ListExecution,
+    parentColumn: Int = -1,
+    chunkSize: Int = execution.rowsPerStatement
+  ): RowCursor<T> = StatementCursor(
+    statement = statement,
+    read = open(),
+    parentColumn = parentColumn
+  )
 }

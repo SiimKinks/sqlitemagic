@@ -65,7 +65,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 
 - [ ] No `execute().size`, `execute().isEmpty()`, `execute().first()` where `count()`, `takeFirst()` or `EXISTS` fits.
 - [ ] No filtering, sorting, grouping or pagination in Kotlin over a full result.
-- [ ] No query per item in a loop; joins, `IN query` or subquery columns instead.
+- [ ] No query per item in a loop and no joined rows regrouped in Kotlin; joins, `IN query`, subquery columns or
+  `query.asList()` instead.
 - [ ] Word search over text uses a full-text index and `MATCH`; `LIKE "%term%"` scans the whole table.
 - [ ] Selections match what the code reads; entity reads only where the object is needed; `queryDeep()` only where
   related values are read.

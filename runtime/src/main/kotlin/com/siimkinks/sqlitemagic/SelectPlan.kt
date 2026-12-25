@@ -3,6 +3,7 @@ package com.siimkinks.sqlitemagic
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.QueryObservation
+import com.siimkinks.sqlitemagic.internal.sql.ListExecution
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import com.siimkinks.sqlitemagic.internal.sql.PreparedQuery
 
@@ -28,22 +29,46 @@ sealed class SelectPlan<T>(
 
   internal fun boundArguments() = arguments ?: prepared.bind(emptyList())
 
-  internal fun run(dbConnection: DbConnectionImpl, isDisposed: () -> Boolean) = prepared.withStatement(
-    dbConnection = dbConnection,
-    values = boundArguments()
-  ) { statement ->
-    mapRows(
-      statement = statement,
-      isDisposed = isDisposed
+  internal abstract fun mapLists(statement: SQLiteStatement, execution: ListExecution): T
+
+  internal fun run(dbConnection: DbConnectionImpl, isDisposed: () -> Boolean) = when {
+    prepared.hasLists -> prepared.withLists(
+      dbConnection = dbConnection,
+      values = boundArguments(),
+      isDisposed = isDisposed,
+      block = ::mapLists
     )
+    else -> prepared.withStatement(
+      dbConnection = dbConnection,
+      values = boundArguments()
+    ) { statement ->
+      mapRows(
+        statement = statement,
+        isDisposed = isDisposed
+      )
+    }
   }
 
-  internal fun executePlan() = useStatement { statement ->
-    mapRows(
-      statement = statement,
-      isDisposed = NOT_DISPOSED
-    )
+  internal fun executePlan() = when {
+    prepared.hasLists -> useLists(block = ::mapLists)
+    else -> useStatement { statement ->
+      mapRows(
+        statement = statement,
+        isDisposed = NOT_DISPOSED
+      )
+    }
   }
+
+  internal inline fun <R> useLists(
+    rows: Boolean = false,
+    block: (SQLiteStatement, ListExecution) -> R
+  ) = prepared.withLists(
+    values = boundArguments(),
+    dbConnection = prepared.connection.orDefault(),
+    rows = rows,
+    isDisposed = NOT_DISPOSED,
+    block = block
+  )
 
   internal inline fun <R> useStatement(
     rows: Boolean = false,
@@ -143,11 +168,23 @@ class CompiledSelect<T> internal constructor(
    * @return Result of [block]
    * @throws IllegalArgumentException if the query has parameters without bound values
    */
-  fun <R> useRows(block: (Sequence<T>) -> R): R = useStatement(rows = true) { statement ->
-    QueryRows(
-      statement = statement,
-      read = reader.open()
-    ).use(block)
+  fun <R> useRows(block: (Sequence<T>) -> R): R = when {
+    prepared.hasLists -> useLists(rows = true) { statement, execution ->
+      QueryRows(
+        reader.cursor(
+          statement = statement,
+          execution = execution
+        )
+      ).use(block)
+    }
+    else -> useStatement(rows = true) { statement ->
+      QueryRows(
+        StatementCursor(
+          statement = statement,
+          read = reader.open()
+        )
+      ).use(block)
+    }
   }
 
   override fun mapRows(statement: SQLiteStatement, isDisposed: () -> Boolean): List<T> {
@@ -159,6 +196,21 @@ class CompiledSelect<T> internal constructor(
     do {
       rows.add(read(statement, 0))
     } while (!isDisposed() && statement.step())
+    return rows
+  }
+
+  override fun mapLists(statement: SQLiteStatement, execution: ListExecution): List<T> {
+    val cursor = reader.cursor(
+      statement = statement,
+      execution = execution
+    )
+    if (!cursor.step()) {
+      return emptyList()
+    }
+    val rows = ArrayList<T>((statement as? CursorWindowReads)?.rowCount ?: DEFAULT_ROW_CAPACITY)
+    do {
+      rows.add(cursor.read())
+    } while (!execution.isDisposed() && cursor.step())
     return rows
   }
 }
@@ -209,6 +261,18 @@ class CompiledFirst<T> internal constructor(
     statement.step() -> reader.open()(statement, 0)
     else -> null
   }
+
+  override fun mapLists(statement: SQLiteStatement, execution: ListExecution): T? {
+    val cursor = reader.cursor(
+      statement = statement,
+      execution = execution,
+      chunkSize = 1
+    )
+    return when {
+      cursor.step() -> cursor.read()
+      else -> null
+    }
+  }
 }
 
 /**
@@ -252,6 +316,11 @@ class CompiledCount internal constructor(
     statement.step()
     return statement.getLong(0)
   }
+
+  override fun mapLists(statement: SQLiteStatement, execution: ListExecution) = mapRows(
+    statement = statement,
+    isDisposed = execution.isDisposed
+  )
 }
 
 private const val DEFAULT_ROW_CAPACITY = 10

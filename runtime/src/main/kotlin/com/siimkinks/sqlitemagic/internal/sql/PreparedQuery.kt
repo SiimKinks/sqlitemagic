@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.ParameterAssignment
 import com.siimkinks.sqlitemagic.QueryDependencies
+import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.MutableObjectIntMap
 import com.siimkinks.sqlitemagic.internal.ScatterSet
 
@@ -22,7 +23,9 @@ internal class PreparedQuery(
   parameters: ScatterSet<ParameterIdentity<*>>?,
   val dependencies: QueryDependencies,
   val connection: DbConnectionImpl?,
-  private val readWidth: Int
+  private val readWidth: Int,
+  val hasLists: Boolean = false,
+  val ownBindings: Int = bindings.size
 ) {
   val requiresWriter = dependencies.readsTemporaryObjects || !dependencies.declaresSources
 
@@ -61,6 +64,40 @@ internal class PreparedQuery(
     }
   }
 
+  inline fun <R> withLists(
+    dbConnection: DbConnectionImpl,
+    values: List<NativeValue>,
+    rows: Boolean = false,
+    noinline isDisposed: () -> Boolean,
+    block: (SQLiteStatement, ListExecution) -> R
+  ): R = dbConnection.read(
+    requiresWriter = requiresWriter,
+    rows = rows
+  ) { pooled ->
+    pooled.inSnapshot {
+      pooled.withStatement(sql) { statement ->
+        bindNativeValues(
+          statement = statement,
+          values = values,
+          count = ownBindings
+        )
+        block(
+          statement,
+          ListExecution(
+            pooled = pooled,
+            arguments = values,
+            offset = ownBindings,
+            rowsPerStatement = when {
+              statement is CursorWindowReads || pooled.driverPoolsConnections -> ROWS_PER_LIST_STATEMENT
+              else -> 1
+            },
+            isDisposed = isDisposed
+          )
+        )
+      }
+    }
+  }
+
   fun checkReadWidth(statement: SQLiteStatement) {
     if (readWidth != 0) {
       val columnCount = statement.getColumnCount()
@@ -77,8 +114,8 @@ private class ParameterSlots(
   private val ordinals = MutableObjectIntMap<ParameterIdentity<*>>(initialCapacity = parameterCount)
   private val slotOrdinals = IntArray(bindings.size) { slot ->
     when (val binding = bindings[slot]) {
-      is NativeValue -> NOT_A_PARAMETER
       is ParameterIdentity<*> -> ordinalOf(binding)
+      else -> NOT_A_PARAMETER
     }
   }
 
@@ -129,12 +166,18 @@ internal fun prepareQuery(
   readWidth: Int = 0
 ): PreparedQuery {
   renderable.render(context)
+  val listBindings = context.listBindings
   return PreparedQuery(
     sql = context.sql.toString(),
-    bindings = context.bindings,
+    bindings = when (listBindings) {
+      null -> context.bindings
+      else -> context.bindings + listBindings
+    },
     parameters = context.parameters,
     dependencies = context.dependencies.build(),
     connection = connection,
-    readWidth = readWidth
+    readWidth = readWidth,
+    hasLists = context.selectedLists != null,
+    ownBindings = context.bindings.size
   )
 }

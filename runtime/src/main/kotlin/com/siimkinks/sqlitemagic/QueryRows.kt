@@ -7,11 +7,9 @@ import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLITE_DATA_NULL
 import androidx.sqlite.SQLITE_DATA_TEXT
 import androidx.sqlite.SQLiteStatement
-import com.siimkinks.sqlitemagic.internal.ValueRead
 
 internal class QueryRows<T>(
-  private val statement: SQLiteStatement,
-  private val read: ValueRead<T>
+  private val rows: RowCursor<T>
 ) : Sequence<T> {
   private var open = true
   private var iterated = false
@@ -36,7 +34,7 @@ internal class QueryRows<T>(
     override fun hasNext(): Boolean {
       checkRowsOpen(open)
       if (!stepped) {
-        hasRow = statement.step()
+        hasRow = rows.step()
         stepped = true
       }
       return hasRow
@@ -47,7 +45,7 @@ internal class QueryRows<T>(
         throw NoSuchElementException()
       }
       stepped = false
-      return read(statement, 0)
+      return rows.read()
     }
   }
 }

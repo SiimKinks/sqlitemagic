@@ -24,8 +24,8 @@ internal sealed interface ExpressionNode : SqlRenderable {
       context.bindings
         .map { binding ->
           when (binding) {
-            is NativeValue -> "value"
             is ParameterIdentity<*> -> binding.name
+            else -> "value"
           }
         }
         .distinct()
@@ -45,11 +45,16 @@ internal sealed interface ExpressionNode : SqlRenderable {
   ) : ExpressionNode {
     val quotedName = quoteSqlIdentifier(name)
 
+    fun isColumn(field: Field) = table === field.table && name == field.name
+
     override fun outerJoinNull(context: SqlRenderingContext) = takeIf { widened || context.isNullExtended(table) }
 
     override fun forEachField(action: (Field) -> Unit) = action(this)
 
     override fun render(context: SqlRenderingContext) {
+      if (context.bindOuterColumn(this)) {
+        return
+      }
       val qualifier = context.qualifier(table)
       if (qualifier.isNotEmpty()) {
         context.sql

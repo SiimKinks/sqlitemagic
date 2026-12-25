@@ -116,6 +116,7 @@ public class com/siimkinks/sqlitemagic/Column : com/siimkinks/sqlitemagic/Encoda
 public final class com/siimkinks/sqlitemagic/CompiledCount : com/siimkinks/sqlitemagic/SelectPlan {
 	public final fun bind ([Lcom/siimkinks/sqlitemagic/ParameterAssignment;)Lcom/siimkinks/sqlitemagic/CompiledCount;
 	public final fun execute ()J
+	public synthetic fun mapLists$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lcom/siimkinks/sqlitemagic/internal/sql/ListExecution;)Ljava/lang/Object;
 	public synthetic fun mapRows$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
@@ -148,6 +149,7 @@ public final class com/siimkinks/sqlitemagic/CompiledRowIdInsert {
 public final class com/siimkinks/sqlitemagic/CompiledSelect : com/siimkinks/sqlitemagic/SelectPlan {
 	public final fun bind ([Lcom/siimkinks/sqlitemagic/ParameterAssignment;)Lcom/siimkinks/sqlitemagic/CompiledSelect;
 	public final fun execute ()Ljava/util/List;
+	public synthetic fun mapLists$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lcom/siimkinks/sqlitemagic/internal/sql/ListExecution;)Ljava/lang/Object;
 	public synthetic fun mapRows$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 	public final fun useRows (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
@@ -903,6 +905,17 @@ public final class com/siimkinks/sqlitemagic/LimitClause$DefaultImpls {
 	public static fun LIMIT (Lcom/siimkinks/sqlitemagic/LimitClause;J)Lcom/siimkinks/sqlitemagic/SelectLimitStage;
 }
 
+public final class com/siimkinks/sqlitemagic/ListRows {
+}
+
+public final class com/siimkinks/sqlitemagic/ListValue : com/siimkinks/sqlitemagic/SelectValue {
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/siimkinks/sqlitemagic/ListValueKt {
+	public static final fun asList (Lcom/siimkinks/sqlitemagic/SelectQuery;)Lcom/siimkinks/sqlitemagic/ListValue;
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/Logger {
 	public abstract fun logDebug (Ljava/lang/String;)V
 	public abstract fun logError (Ljava/lang/String;Ljava/lang/Throwable;)V
@@ -1585,6 +1598,7 @@ public final class com/siimkinks/sqlitemagic/SelectWhereStage : com/siimkinks/sq
 public abstract class com/siimkinks/sqlitemagic/SelectedRow {
 	public synthetic fun <init> (Lcom/siimkinks/sqlitemagic/SelectedOutputs;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public abstract fun get (Lcom/siimkinks/sqlitemagic/EntityValue;)Ljava/lang/Object;
+	public abstract fun get (Lcom/siimkinks/sqlitemagic/ListValue;)Ljava/util/List;
 	public abstract fun get (Lcom/siimkinks/sqlitemagic/NullableEntity;)Ljava/lang/Object;
 	public abstract fun get (Lcom/siimkinks/sqlitemagic/SqlExpression;)Ljava/lang/Object;
 }
@@ -2504,6 +2518,11 @@ public abstract class com/siimkinks/sqlitemagic/internal/ScatterSet {
 	public final fun isEmpty ()Z
 	public final fun isNotEmpty ()Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/siimkinks/sqlitemagic/internal/SnapshotReads {
+	public abstract fun beginSnapshot ()V
+	public abstract fun endSnapshot ()V
 }
 
 public final class com/siimkinks/sqlitemagic/internal/SqlStorage {

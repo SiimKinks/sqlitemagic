@@ -6,11 +6,17 @@ Version 3.1.1 _(unreleased)_
 
 * New: The compiler warns when an `onDeleteCascade` column lacks an index. To avoid a full scan of the child table
   for each parent row you delete, add `@Index` to the property or put it first in a composite index
+* New: Read rows together with lists of their related rows. `query.asList()` turns a query into a value of
+  `SELECT.COLUMNS`: with `books` from `(SELECT FROM BOOK WHERE (BOOK.AUTHOR IS AUTHOR.ID)).asList()`,
+  `SELECT.COLUMNS(AUTHOR, books) FROM AUTHOR` returns `Row2<Author, List<Book>>`. Lists have their own filters, order,
+  limit and `mapTo`, can contain other lists, and are observed with their query
 * New: `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM` compare values that can be NULL. The result is never NULL, and
   the value can be a Kotlin `null`: `BOOK.SUBTITLE IS_NOT_DISTINCT_FROM subtitle`
 * New: Define SQL triggers with `TRIGGER("name") AFTER UPDATE ON BOOK WHEN { … } BEGIN { … }` and register them with
   `triggers(…)` on the connection builder. They run in the registered order, and you can add, edit or remove them
   without a migration. Observers of the tables that a trigger changes are notified
+* Fix: In a nested query, a column of the enclosing query's table now always refers to the enclosing row. Previously,
+  if SqliteMagic joined another occurrence of that table automatically, the column could refer to the joined row
 * Fix: Inserting, updating or deleting entities in a persistent table no longer modifies a temporary table with
   the same name
 * Fix: Inserting or persisting an entity graph now stores the correct ID when a related entity's `@Id` is itself a

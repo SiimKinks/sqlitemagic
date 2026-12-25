@@ -167,10 +167,11 @@ fun <M> SelectQuery<SelectedRow, RowSelection<SelectedRow, SelectedRow>>.mapTo(
   transform: (SelectedRow) -> M
 ) = SelectQuery(
   node.withSelection(
-    node.selection.mapped { values, layout ->
+    node.selection.mapped { values, layout, reads ->
       LiveRowsReader(
         values = values,
         layout = layout,
+        reads = reads,
         mapper = transform
       )
     }
@@ -201,10 +202,7 @@ fun <M> SelectQuery<SelectedRow, RowSelection<SelectedRow, SelectedRow>>.mapTo(
 fun <R, T, M> SelectQuery<T, RowSelection<R, T>>.mapTo(table: Table<M>) = SelectQuery(
   node.withSelection(
     PartialEntitySelection(
-      outputs = requireNotNull(node.selection.expressions) {
-        "mapTo(${table.referenceName}) reads plain fields, but selected value " +
-            "${node.selection.values.indexOfFirst { it.entity != null } + 1} is an entity"
-      },
+      outputs = node.selection.requirePlainValues("mapTo(${table.referenceName}) reads plain fields"),
       table = table
     )
   )

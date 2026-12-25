@@ -87,7 +87,8 @@ internal class TestDatabase(
   vararg schema: String,
   adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
   triggers: List<TriggerDefinition> = emptyList(),
-  cascadeTables: Map<String, Array<String>> = emptyMap()
+  cascadeTables: Map<String, Array<String>> = emptyMap(),
+  driver: SQLiteDriver = BundledSQLiteDriver()
 ) : AutoCloseable {
   val connection = testDbConnection(
     database = TestGeneratedDatabase(
@@ -95,6 +96,7 @@ internal class TestDatabase(
       schema = schema.asList(),
       cascadeTables = cascadeTables
     ),
+    driver = driver,
     adapterSettings = adapterSettings,
     triggers = RegisteredTriggers(triggers)
   )

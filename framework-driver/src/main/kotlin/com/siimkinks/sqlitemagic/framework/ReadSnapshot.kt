@@ -8,6 +8,8 @@ internal class ReadSnapshot(
   private val transaction: TransactionState
 ) {
   private var holders = 0
+  private var beginProgram: FrameworkProgram? = null
+  private var endProgram: FrameworkProgram? = null
 
   fun join() = when {
     holders > 0 -> {
@@ -20,26 +22,45 @@ internal class ReadSnapshot(
   fun begin() = when {
     transaction.isOpen || !queryOnly() -> false
     else -> {
-      execute(BEGIN_SNAPSHOT)
-      holders = 1
+      open()
       true
+    }
+  }
+
+  fun hold() {
+    if (!join()) {
+      open()
     }
   }
 
   fun end() {
     holders--
     if (holders == 0) {
-      execute(END_SNAPSHOT)
+      (endProgram ?: db
+        .compileStatement(END_SNAPSHOT)
+        .also { endProgram = it })
+        .execute()
     }
+  }
+
+  fun close() {
+    beginProgram?.close()
+    beginProgram = null
+    endProgram?.close()
+    endProgram = null
+  }
+
+  private fun open() {
+    (beginProgram ?: db
+      .compileStatement(BEGIN_SNAPSHOT)
+      .also { beginProgram = it })
+      .execute()
+    holders = 1
   }
 
   private fun queryOnly() = db
     .compileStatement(QUERY_ONLY)
     .use(FrameworkProgram::simpleQueryForLong) == 1L
-
-  private fun execute(sql: String) = db
-    .compileStatement(sql)
-    .use(FrameworkProgram::execute)
 }
 
 private const val QUERY_ONLY = "PRAGMA query_only"

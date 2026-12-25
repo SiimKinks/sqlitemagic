@@ -1,11 +1,14 @@
 package com.siimkinks.sqlitemagic
 
+import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.RelatedEntities
 import com.siimkinks.sqlitemagic.internal.ValueRead
 import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
+import com.siimkinks.sqlitemagic.internal.sql.ListedRow
 import com.siimkinks.sqlitemagic.internal.sql.RelationshipPlanner
 import com.siimkinks.sqlitemagic.internal.sql.SqlRenderingContext
 import com.siimkinks.sqlitemagic.internal.sql.derivedOutputName
+import com.siimkinks.sqlitemagic.internal.sql.renderLists
 import kotlin.LazyThreadSafetyMode.PUBLICATION
 
 /**
@@ -33,7 +36,8 @@ class RowSelection<R, T> internal constructor(
       layout = ValueLayout(
         starts = IntArray(values.size) { it },
         width = values.size
-      )
+      ),
+      reads = Array(values.size) { values[it].read(related = null) }
     )
   }
 
@@ -46,8 +50,16 @@ class RowSelection<R, T> internal constructor(
 
   override fun render(context: SqlRenderingContext) {
     val layout = context.valueLayout
-    context.renderList(count = values.size) { slot ->
-      when (val value = values[slot]) {
+    var separated = false
+    values.forEachIndexed { slot, value ->
+      if (value is ListValue<*>) {
+        return@forEachIndexed
+      }
+      if (separated) {
+        context.sql.append(", ")
+      }
+      separated = true
+      when (value) {
         is SqlExpression<*, *, *> -> context.renderOutput(value)
         is EntityValue<*> -> {
           context.requireEntityValueNotNullExtended(value)
@@ -60,7 +72,16 @@ class RowSelection<R, T> internal constructor(
           entity = value.entity,
           related = layout?.related(slot)
         )
+        is ListValue<*> -> Unit
       }
+    }
+    when {
+      hasLists && context.root -> context.renderLists(
+        values = values,
+        layout = checkNotNull(layout),
+        separated = separated
+      )
+      !separated -> context.sql.append("NULL")
     }
   }
 
@@ -76,7 +97,7 @@ class RowSelection<R, T> internal constructor(
     }
   }
 
-  override fun planValues(planner: RelationshipPlanner): ValueLayout? {
+  override fun planValues(planner: RelationshipPlanner?): ValueLayout? {
     if (expressions != null) {
       return null
     }
@@ -86,13 +107,22 @@ class RowSelection<R, T> internal constructor(
     values.forEachIndexed { slot, value ->
       starts[slot] = next
       next += when (val entity = value.entity) {
-        null -> 1
+        null -> when (value) {
+          is ListValue<*> -> 0
+          else -> 1
+        }
         is Table<*> -> {
-          val read = planner.entityValueRead(
-            table = entity,
-            startIndex = next,
-            deep = deep
-          )
+          val read = when (planner) {
+            null -> entity.entityValueTree(
+              startIndex = next,
+              deep = deep
+            )
+            else -> planner.entityValueRead(
+              table = entity,
+              startIndex = next,
+              deep = deep
+            )
+          }
           related[slot] = read
           read.totalWidth
         }
@@ -109,10 +139,30 @@ class RowSelection<R, T> internal constructor(
     )
   }
 
-  override fun createExecutionReader(context: SqlRenderingContext) = scalarReader ?: reader.create(
-    values = values,
-    layout = checkNotNull(context.valueLayout)
-  )
+  override fun createExecutionReader(context: SqlRenderingContext): ExecutionReader<T> {
+    if (scalarReader != null) {
+      return scalarReader
+    }
+    val layout = checkNotNull(context.valueLayout)
+    val reads = Array(values.size) { values[it].read(layout.related(it)) }
+    return when {
+      hasLists -> ListRowsReader(
+        rows = reader.create(
+          values = values,
+          layout = layout,
+          reads = Array(values.size, ::listedValueRead)
+        ),
+        reads = reads,
+        layout = layout,
+        selected = checkNotNull(context.selectedLists)
+      )
+      else -> reader.create(
+        values = values,
+        layout = layout,
+        reads = reads
+      )
+    }
+  }
 
   override val exportedValues get() = expressions ?: exports.columns
 
@@ -122,10 +172,21 @@ class RowSelection<R, T> internal constructor(
 
   override val selectedValues get() = values
 
+  override val hasLists = expressions == null && values.any { it is ListValue<*> }
+
   override fun exportOwner(column: Int): String {
     val slot = exports.slotOf(column)
     val value = values[slot]
     return "selected value ${slot + 1} (${value.entity?.let { "the ${it.label}" } ?: value})"
+  }
+
+  internal fun requirePlainValues(requirement: String) = requireNotNull(expressions) {
+    val slot = values.indexOfFirst { it !is SqlExpression<*, *, *> }
+    val kind = when (values[slot]) {
+      is ListValue<*> -> "a list"
+      else -> "an entity"
+    }
+    "$requirement, but selected value ${slot + 1} is $kind"
   }
 
   internal val deepensEntities get() = values.any { it.entity is Table<*> }
@@ -172,6 +233,7 @@ private class RowExports(values: List<SelectValue<*, *>>, private val deep: Bool
           value = value,
           entity = value.entity
         )
+        is ListValue<*> -> Unit
       }
     }
   }
@@ -198,8 +260,14 @@ private class RowExports(values: List<SelectValue<*, *>>, private val deep: Bool
 }
 
 internal fun interface RowReader<out T> {
-  fun create(values: List<SelectValue<*, *>>, layout: ValueLayout): ExecutionReader<T>
+  fun create(
+    values: List<SelectValue<*, *>>,
+    layout: ValueLayout,
+    reads: Array<ValueRead<Any?>>
+  ): ExecutionReader<T>
 }
+
+private fun listedValueRead(slot: Int) = ValueRead { statement, _ -> (statement as ListedRow).slots[slot] }
 
 internal class ValueLayout(
   val starts: IntArray,
@@ -211,10 +279,10 @@ internal class ValueLayout(
   fun span(slot: Int) = starts[slot]..<starts.getOrElse(slot + 1) { width }
 }
 
-internal fun <T> typedRowReader(assemble: (SlotReads) -> ValueRead<T>) = RowReader { values, layout ->
+internal fun <T> typedRowReader(assemble: (SlotReads) -> ValueRead<T>) = RowReader { _, layout, reads ->
   val read = assemble(
     SlotReads(
-      reads = List(values.size) { slot -> values[slot].read(layout.related(slot)) },
+      reads = reads.asList(),
       starts = layout.starts
     )
   )
@@ -227,7 +295,7 @@ internal fun List<SqlExpression<*, *, *>>.forEachField(action: (ExpressionNode.F
 
 internal val SelectValue<*, *>.entity
   get() = when (this) {
-    is SqlExpression<*, *, *> -> null
+    is SqlExpression<*, *, *>, is ListValue<*> -> null
     is EntityValue<*> -> this
     is NullableEntity<*> -> entity
   }
@@ -253,6 +321,7 @@ internal fun SelectValue<*, *>.read(related: RelatedEntities?): ValueRead<Any?> 
       )
     }
   }
+  is ListValue<*> -> ValueRead { _, _ -> null }
 }
 
 internal class SlotReads(

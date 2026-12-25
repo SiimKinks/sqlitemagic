@@ -139,6 +139,7 @@ private fun List<SqlExpression<*, *, *>?>.indexOfExport(selected: SqlExpression<
   indexOfFirst { it === selected }
 
 internal fun Selection<*>.requireUniqueExportedNames(source: String) {
+  require(!hasLists) { "$source cannot select a list; select the list in the outermost query" }
   val names = exportedNames
   val columns = MutableObjectIntMap<String>(initialCapacity = names.size)
   names.forEachIndexed { column, name ->

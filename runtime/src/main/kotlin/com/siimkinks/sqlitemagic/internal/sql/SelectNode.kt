@@ -56,6 +56,9 @@ internal data class SelectNode<out T, out S : Selection<T>>(
       context = context
     )
     context.sql.append("SELECT ")
+    if (context.root) {
+      context.distinct = distinct
+    }
     if (distinct) {
       context.sql.append("DISTINCT ")
     }

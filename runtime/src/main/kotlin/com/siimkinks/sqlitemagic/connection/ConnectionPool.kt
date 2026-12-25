@@ -789,7 +789,10 @@ internal class ConnectionPool(
       connection.closeQuietly(failure)
       throw failure
     }
-    return PooledConnection(connection)
+    return PooledConnection(
+      connection = connection,
+      reader = true
+    )
   }
 
   private fun configure(connection: SQLiteConnection, writer: Boolean) {

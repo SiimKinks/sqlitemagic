@@ -9,7 +9,7 @@ import com.siimkinks.sqlitemagic.internal.sql.ExpressionNode
  *
  * The result is NULL when the query returns no rows. When it returns several rows then the first one is used.
  * Values are read as the selected column, regardless of `mapTo` or `readAs` of this query. Columns of tables that
- * this query does not select from refer to the enclosing query.
+ * this query does not select from refer to the enclosing query. Use [asList] to read all rows.
  *
  * Example:
  * ```

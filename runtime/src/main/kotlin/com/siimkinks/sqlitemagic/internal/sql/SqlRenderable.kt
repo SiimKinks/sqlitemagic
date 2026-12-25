@@ -30,13 +30,17 @@ internal interface SqlRenderable {
  */
 internal class SqlRenderingContext(
   val definition: DefinitionFacts? = null,
-  private val describing: Boolean = false
+  private val describing: Boolean = false,
+  private val outer: OuterRow? = null
 ) {
   val sql = StringBuilder(256)
   val bindings = mutableListOf<QueryBinding>()
+  var listBindings: MutableList<QueryBinding>? = null
+    private set
   var parameters: MutableScatterSet<ParameterIdentity<*>>? = null
     private set
-  val dependencies = QueryDependencies.Builder(collectDirectSources = definition is ViewFacts)
+  val dependencies: QueryDependencies.Builder = outer?.context?.dependencies
+    ?: QueryDependencies.Builder(collectDirectSources = definition is ViewFacts)
   private var scope = SourceScope(
     enclosing = (definition as? TriggerFacts)?.let(::rowScope),
     kind = ROOT,
@@ -46,6 +50,16 @@ internal class SqlRenderingContext(
   private var ctes: MutableScatterMap<CteDeclaration, CteBody>? = null
   private var reservedCteNames: MutableScatterSet<String>? = null
   private var lastCteNumber = 0
+  private var ownCtes = emptyList<CteDeclaration>()
+  private var visibleRow = outer
+
+  val visibleCtes: List<CteDeclaration>
+    get() = when (val inherited = outer?.context?.visibleCtes) {
+      null -> ownCtes
+      else -> inherited + ownCtes.filterNot(inherited::contains)
+    }
+
+  fun readsUndeclared(declaration: CteDeclaration) = ctes?.get(declaration)?.declared == false
 
   var insertingValues = false
 
@@ -79,6 +93,10 @@ internal class SqlRenderingContext(
     set(value) {
       scope.valueLayout = value
     }
+
+  var selectedLists: SelectedLists? = null
+
+  var distinct = false
 
   fun renderNested(render: () -> Unit) = inScope(
     next = SourceScope(
@@ -133,7 +151,13 @@ internal class SqlRenderingContext(
         reserved.add(name.lowercase())
       }
     }
+    val row = visibleRow
+    if (root) {
+      ownCtes = declarations
+      renameShadowedCtes(declarations)
+    }
     val bodies = declarations.map(::cteBody)
+    bodies.forEach { it.declared = true }
     sql.append("WITH ")
     declarations.forEachIndexed { index, declaration ->
       if (index != 0) {
@@ -143,13 +167,42 @@ internal class SqlRenderingContext(
       sql
         .append(body.quotedName)
         .append(" AS (")
+      if (root) {
+        visibleRow = declaringRow(declaration)
+      }
       body.reader = renderBody(
         body = declaration.node,
         read = true
       )
       sql.append(')')
     }
+    visibleRow = row
     sql.append(' ')
+  }
+
+  private fun renameShadowedCtes(declarations: List<CteDeclaration>) {
+    val inherited = outer?.context?.visibleCtes ?: return
+    declarations.forEachIndexed { index, declaration ->
+      val shadowed = declaration in inherited && declarations
+        .subList(index + 1, declarations.size)
+        .any {
+          it.name.equals(
+            other = declaration.name,
+            ignoreCase = true
+          )
+        }
+      if (shadowed) {
+        cteBody(
+          declaration = declaration,
+          name = null
+        )
+      }
+    }
+  }
+
+  private fun declaringRow(declaration: CteDeclaration): OuterRow? = when {
+    outer != null && declaration in outer.context.visibleCtes -> outer.context.declaringRow(declaration)
+    else -> outer
   }
 
   fun cteName(declaration: CteDeclaration) = cteBody(declaration).quotedName
@@ -169,9 +222,9 @@ internal class SqlRenderingContext(
   fun cteReader(declaration: CteDeclaration) = cteBody(declaration).reader
     ?: ExecutionReader<Nothing> { error("A CTE was read without a WITH declaring it") }
 
-  private fun cteBody(declaration: CteDeclaration): CteBody {
+  private fun cteBody(declaration: CteDeclaration, name: String? = declaration.name): CteBody {
     val bodies = ctes ?: MutableScatterMap<CteDeclaration, CteBody>(initialCapacity = 2).also { ctes = it }
-    return bodies[declaration] ?: CteBody(quoteSqlIdentifier(declaration.name ?: nextCteName()))
+    return bodies[declaration] ?: CteBody(quoteSqlIdentifier(name ?: nextCteName()))
       .also { bodies[declaration] = it }
   }
 
@@ -257,15 +310,33 @@ internal class SqlRenderingContext(
     }
   }
 
-  fun hasEnclosingSource(table: Table<*>): Boolean {
-    var enclosing = scope.enclosing
-    while (enclosing != null) {
-      if (enclosing.positions.containsKey(table)) {
-        return true
-      }
-      enclosing = enclosing.enclosing
+  fun hasEnclosingSource(table: Table<*>) =
+    scope.enclosing?.hasSource(table) == true || describing || seesInOuterRow(table)
+
+  fun hasSource(table: Table<*>) = scope.hasSource(table)
+
+  fun seesSource(table: Table<*>): Boolean = visibleQualifier(table) != null || seesInOuterRow(table)
+
+  private fun seesInOuterRow(table: Table<*>) = visibleRow?.sees(table) == true
+
+  fun bindOuterColumn(field: ExpressionNode.Field): Boolean {
+    val row = visibleRow
+    if (row == null || hasSource(field.table) || !row.sees(field.table)) {
+      return false
     }
-    return describing
+    bindOuterColumn(
+      field = field,
+      row = row
+    )
+    return true
+  }
+
+  fun bindOuterColumn(field: ExpressionNode.Field, row: OuterRow) {
+    sql.append('?')
+    bindings += checkNotNull(outer).column(
+      field = field,
+      row = row
+    )
   }
 
   fun hasEnclosingSource(predicate: (Table<*>) -> Boolean): Boolean {
@@ -308,12 +379,12 @@ internal class SqlRenderingContext(
     scope.nullExtendedPrefix = scope.qualifiers.size
   }
 
-  fun isNullExtended(table: Table<*>) = scope.let { scope ->
+  fun isNullExtended(table: Table<*>): Boolean = scope.let { scope ->
     scope.positions.getOrDefault(
       key = table,
       defaultValue = scope.nullExtendedPrefix
     ) < scope.nullExtendedPrefix || scope.nullExtendedSources?.contains(table) == true
-  }
+  } || visibleRow?.context?.isNullExtended(table) == true && !hasSource(table)
 
   inline fun <T> renderList(items: List<T>, render: (T) -> Unit) = renderList(count = items.size) { render(items[it]) }
 
@@ -362,6 +433,9 @@ internal class SqlRenderingContext(
   private fun missingOccurrenceQualifier(table: Table<*>) = when {
     describing -> table.sqlQualifier
     insertingValues && root -> throw IllegalArgumentException(INSERT_VALUES_FIELD)
+    seesInOuterRow(table) -> throw IllegalArgumentException(
+      "A list reads only the columns of its enclosing query; it cannot search or compute with ${table.referenceName}"
+    )
     else -> throw IllegalArgumentException(MISSING_OCCURRENCE)
   }
 
@@ -406,8 +480,25 @@ internal class SqlRenderingContext(
     }
     sql.append('?')
     bindings += parameter
+    register(parameter)
+  }
+
+  private fun register(parameter: ParameterIdentity<*>) {
+    if (outer != null) {
+      outer.context.register(parameter)
+      return
+    }
     val identities = parameters ?: MutableScatterSet<ParameterIdentity<*>>().also { parameters = it }
     identities.add(parameter)
+  }
+
+  fun addListBinding(binding: QueryBinding): Int {
+    if (outer != null) {
+      return outer.context.addListBinding(binding)
+    }
+    val bindings = listBindings ?: ArrayList<QueryBinding>().also { listBindings = it }
+    bindings += binding
+    return bindings.lastIndex
   }
 
   fun appendLiteral(argument: NativeValue) = appendNativeLiteral(
@@ -418,6 +509,7 @@ internal class SqlRenderingContext(
 
 private class CteBody(val quotedName: String) {
   var reader: ExecutionReader<*>? = null
+  var declared = false
 }
 
 internal sealed class DefinitionFacts(val description: String)
@@ -494,4 +586,6 @@ private class SourceScope(
   private var nextExport = 0
 
   fun nextExportedName() = exportedNames[nextExport++]
+
+  fun hasSource(table: Table<*>): Boolean = positions.containsKey(table) || enclosing?.hasSource(table) == true
 }

@@ -3,7 +3,9 @@
 package com.siimkinks.sqlitemagic
 
 import android.database.SQLException
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.siimkinks.sqlitemagic.SqlType.LONG
 import com.siimkinks.sqlitemagic.SqlType.STRING
 import com.siimkinks.sqlitemagic.internal.AdapterSettingKey
@@ -358,8 +360,12 @@ internal fun books(shallow: Boolean) = listOf(adaAuthor, graceAuthor, linusAutho
 }
 
 internal fun libraryDatabase(
-  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0)
-) = personDatabase(adapterSettings).apply {
+  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
+  driver: SQLiteDriver = BundledSQLiteDriver()
+) = personDatabase(
+  adapterSettings = adapterSettings,
+  driver = driver
+).apply {
   execSQL("CREATE TABLE publisher (id INTEGER PRIMARY KEY, name TEXT)")
   execSQL("INSERT INTO publisher VALUES (1, 'Tor'), (2, NULL)")
   execSQL("CREATE TABLE author (id INTEGER PRIMARY KEY, name TEXT NOT NULL, publisher INTEGER)")
@@ -372,6 +378,8 @@ internal fun libraryDatabase(
   execSQL("INSERT INTO series VALUES (1, 'Classics', 1, 2), (2, 'Solo', 3, NULL)")
 }
 
-internal fun libraryDatabaseWithNotes() = libraryDatabase().apply {
+internal fun libraryDatabaseWithNotes(
+  driver: SQLiteDriver = BundledSQLiteDriver()
+) = libraryDatabase(driver = driver).apply {
   execSQL("INSERT INTO book VALUES (4, 'Notes', 1)")
 }

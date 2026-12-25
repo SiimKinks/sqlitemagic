@@ -158,7 +158,12 @@ internal class SelectSources(
 }
 
 internal fun prepareSources(node: SelectNode<*, *>, context: SqlRenderingContext): SelectSources? {
-  val root = node.source ?: return null
+  val root = node.source ?: run {
+    if (node.selection.hasLists) {
+      context.valueLayout = node.selection.planValues(planner = null)
+    }
+    return null
+  }
   val planner = RelationshipPlanner(
     root = root,
     joins = node.joins,
@@ -447,7 +452,7 @@ internal class RelationshipPlanner(
     val target = relationship.target()
     val pathName = parent.pathName?.let { "${it}_${relationship.columnName}" }
       ?: relationship.columnName
-    val firstOccurrence = !isOccurrenceTable(target)
+    val firstOccurrence = !isOccurrenceTable(target) && !context.hasEnclosingSource(target)
     val usedNames = usedNames ?: MutableScatterSet<String>(initialCapacity = users.size + 1).also { names ->
       users.forEach { names += it.table.referenceName.lowercase() }
       usedNames = names

@@ -186,7 +186,7 @@ must join the path it means; [queries.md](references/queries.md#joins-and-aliase
 
 Everything a user writes comes from `com.siimkinks.sqlitemagic`: statement starters (`SELECT`, `INSERT`, `UPDATE`,
 `DELETE`, `WITH`), top-level functions and operators (`AND`, `OR`, `COUNT`, `IFNULL`, `CASE`, `EXISTS`, …), extensions
-(`queryDeep`, `mapTo`, `readAs`, `asScalar`, `asValue`, `asLiteral`, `expr`), the generated entity operations
+(`queryDeep`, `mapTo`, `readAs`, `asScalar`, `asList`, `asValue`, `asLiteral`, `expr`), the generated entity operations
 (`com.siimkinks.sqlitemagic.insert`, `…persist`) and the generated table objects (`…AuthorTable.Companion.AUTHOR`).
 Methods of a query, field or expression (`WHERE`, `ORDER_BY`, `IS`, `ASC()`, `nullable()`) are members and need no
 import, except the arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the `SET` that assigns a numeric expression

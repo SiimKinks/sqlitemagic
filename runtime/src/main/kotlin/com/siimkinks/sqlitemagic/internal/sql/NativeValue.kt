@@ -51,8 +51,12 @@ internal fun numericValue(value: Number) = when (value) {
   else -> nativeValue(value)
 }
 
-internal fun bindNativeValues(statement: SQLiteStatement, values: List<NativeValue>) {
-  for (index in values.indices) {
+internal fun bindNativeValues(
+  statement: SQLiteStatement,
+  values: List<NativeValue>,
+  count: Int = values.size
+) {
+  for (index in 0..<count) {
     bindNativeValue(
       statement = statement,
       index = index + 1,

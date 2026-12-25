@@ -4,10 +4,13 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.MutationResults
+import com.siimkinks.sqlitemagic.internal.SnapshotReads
 import android.database.sqlite.SQLiteStatement as FrameworkProgram
 
-internal class FrameworkSQLiteConnection(private val db: SQLiteDatabase) : SQLiteConnection, MutationResults {
-  private val idleWindow = IdleCursorWindow()
+internal class FrameworkSQLiteConnection(
+  private val db: SQLiteDatabase
+) : SQLiteConnection, MutationResults, SnapshotReads {
+  private val idleWindows = IdleCursorWindows()
   private val transaction = TransactionState(db)
   private val readSnapshot = ReadSnapshot(
     db = db,
@@ -19,15 +22,20 @@ internal class FrameworkSQLiteConnection(private val db: SQLiteDatabase) : SQLit
   override fun prepare(sql: String): SQLiteStatement = FrameworkSQLiteStatement(
     db = db,
     sql = sql,
-    idleWindow = idleWindow,
+    idleWindows = idleWindows,
     readSnapshot = readSnapshot,
     transaction = transaction
   )
 
   override fun inTransaction() = transaction.isOpen
 
+  override fun beginSnapshot() = readSnapshot.hold()
+
+  override fun endSnapshot() = readSnapshot.end()
+
   override fun close() {
-    idleWindow.close()
+    idleWindows.close()
+    readSnapshot.close()
     changes?.close()
     changes = null
     totalChanges?.close()
