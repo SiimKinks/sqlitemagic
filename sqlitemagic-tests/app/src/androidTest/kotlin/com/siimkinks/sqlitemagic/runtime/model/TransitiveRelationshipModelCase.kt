@@ -7,11 +7,14 @@ data class TransitiveRelationshipTableRows(
   val rows: List<*>
 )
 
-interface TransitiveRelationshipModelCase<T> :
-  RelationshipQueryModelCase<T>,
-  RecursiveTriggerModelCase<T>,
-  RecursiveBulkPersistModelCase<T> {
-  fun transitiveRelatedTableRows(value: T): List<TransitiveRelationshipTableRows>
+interface TransitiveRelationshipModelCase<T> : RelationshipQueryModelCase<T>,
+    RecursiveTriggerModelCase<T>,
+    RecursiveBulkPersistModelCase<T> {
+  fun transitiveRelatedTableRows(
+    value: T
+  ): List<TransitiveRelationshipTableRows>
 
-  fun withMissingRelationshipIdentity(value: T): T
+  fun withMissingRelationshipIdentity(
+    value: T
+  ): T
 }

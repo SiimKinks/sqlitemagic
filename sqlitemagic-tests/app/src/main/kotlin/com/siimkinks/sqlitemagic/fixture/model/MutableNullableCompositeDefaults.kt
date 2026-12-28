@@ -42,6 +42,7 @@ class MutableNullableCompositeDefaults {
 
   @Embedded
   var details: MutableNullableDetails? = MutableNullableDetails()
+
   var owner: MutableNullableOwner? = MutableNullableOwner()
 
   override fun equals(other: Any?) = when {

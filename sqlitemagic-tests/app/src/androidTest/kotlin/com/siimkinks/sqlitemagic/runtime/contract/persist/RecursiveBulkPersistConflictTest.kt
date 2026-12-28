@@ -34,35 +34,34 @@ internal class RecursiveBulkPersistConflictTest(
 
   @Test
   fun executeWithParentConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackWholeBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = PARENT,
-      terminal = EXECUTE
-    )
+      assertDefaultConflict(
+        modelCase = modelCase,
+        conflict = PARENT,
+        terminal = EXECUTE
+      )
 
   @Test
   fun observeWithParentConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackWholeBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = PARENT,
-      terminal = OBSERVE
-    )
+      assertDefaultConflict(
+        modelCase = modelCase,
+        conflict = PARENT,
+        terminal = OBSERVE
+      )
 
   @Test
   fun executeWithChildConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackWholeBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = CHILD,
-      terminal = EXECUTE
-    )
+      assertDefaultConflict(
+        modelCase = modelCase,
+        conflict = CHILD,
+        terminal = EXECUTE
+      )
 
   @Test
-  fun observeWithChildConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackWholeBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = CHILD,
-      terminal = OBSERVE
-    )
+  fun observeWithChildConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackWholeBatch() = assertDefaultConflict(
+    modelCase = modelCase,
+    conflict = CHILD,
+    terminal = OBSERVE
+  )
 
   @Test
   fun executeWithParentConflictAndConflictIgnoreReturnsTrueAndCommitsGraphsAroundConflict() = assertConflictIgnore(
@@ -125,15 +124,16 @@ internal class RecursiveBulkPersistConflictTest(
         bulkPersist(
           modelCase = modelCase,
           values = values
-        ).execute()
+        )
+        .execute()
       }
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values
       )
-        .observe()
-        .test()
-        .assertFailure(Throwable::isConstraintFailure)
+      .observe()
+      .test()
+      .assertFailure(Throwable::isConstraintFailure)
     }
     assertSnapshot(
       modelCase = modelCase,
@@ -166,16 +166,18 @@ internal class RecursiveBulkPersistConflictTest(
           modelCase = modelCase,
           values = values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isTrue()
+        )
+        .execute()
+      )
+      .isTrue()
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     val expectedParents = listOf(seed, firstFresh, secondFresh)
     assertSnapshot(
@@ -212,16 +214,18 @@ internal class RecursiveBulkPersistConflictTest(
           modelCase = modelCase,
           values = values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isFalse()
+        )
+        .execute()
+      )
+      .isFalse()
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     assertSnapshot(
       modelCase = modelCase,
@@ -240,7 +244,8 @@ internal class RecursiveBulkPersistConflictTest(
 
   private fun <T> RecursivePersistConflictModelCase<T>.seedStoredValue(): T {
     seed()
-    return captureRows(table = table).single()
+    return captureRows(table = table)
+      .single()
   }
 
   private fun <T> assertSnapshot(

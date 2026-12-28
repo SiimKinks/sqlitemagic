@@ -36,7 +36,8 @@ internal class RightFullJoinRuntimeTest {
         id = "s2",
         value = "c"
       )
-    ).forEach {
+    )
+    .forEach {
       it.insert()
         .execute()
     }
@@ -48,11 +49,17 @@ internal class RightFullJoinRuntimeTest {
       .ON(matching)
       .ORDER_BY(STRING_ID_ENTITY.ID.ASC())
     val full = SELECT
-      .COLUMNS(SIMPLE_MUTABLE_ENTITY.VALUE, STRING_ID_ENTITY.VALUE.nullable())
+      .COLUMNS(
+        SIMPLE_MUTABLE_ENTITY.VALUE,
+        STRING_ID_ENTITY.VALUE.nullable()
+      )
       .FROM(SIMPLE_MUTABLE_ENTITY)
       .FULL_JOIN(STRING_ID_ENTITY)
       .ON(matching)
-      .ORDER_BY(SIMPLE_MUTABLE_ENTITY.VALUE.ASC(), STRING_ID_ENTITY.VALUE.ASC())
+      .ORDER_BY(
+        SIMPLE_MUTABLE_ENTITY.VALUE.ASC(),
+        STRING_ID_ENTITY.VALUE.ASC()
+      )
     val version = sqliteVersion()
 
     when {
@@ -60,12 +67,8 @@ internal class RightFullJoinRuntimeTest {
         version = version,
         minor = 39
       ) -> {
-        assertThat(right.execute()).isEqualTo(
-          listOf(
-            Row2("b", "b"),
-            Row2(null, "c")
-          )
-        )
+        assertThat(right.execute())
+          .isEqualTo(listOf(Row2("b", "b"), Row2(null, "c")))
         assertThat(full.execute()).isEqualTo(
           listOf(
             Row2(null, "c"),
@@ -75,7 +78,9 @@ internal class RightFullJoinRuntimeTest {
         )
       }
       else -> listOf(right, full).forEach { query ->
-        assertSqliteRejects(containing = "RIGHT and FULL OUTER JOINs are not currently supported") { query.execute() }
+        assertSqliteRejects(containing = "RIGHT and FULL OUTER JOINs are not currently supported") {
+          query.execute()
+        }
       }
     }
   }

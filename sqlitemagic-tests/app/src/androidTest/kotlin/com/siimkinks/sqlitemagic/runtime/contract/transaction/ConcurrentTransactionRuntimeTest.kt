@@ -71,7 +71,10 @@ internal class ConcurrentTransactionRuntimeTest {
           concurrentThread.set(Thread.currentThread())
           insert(value = "concurrent")
         }
-        while (!concurrent.isDone && concurrentThread.get()?.state !in BLOCKED_STATES) {
+        while (
+          !concurrent.isDone &&
+          concurrentThread.get()?.state !in BLOCKED_STATES
+        ) {
           Thread.yield()
         }
         insert(value = "second in transaction")
@@ -86,14 +89,27 @@ internal class ConcurrentTransactionRuntimeTest {
       .get(10, SECONDS)
 
     assertThat(
-      SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+      SELECT
+        .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
         .FROM(SIMPLE_MUTABLE_ENTITY)
         .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
         .execute()
-    ).isEqualTo(listOf("before transaction", "first in transaction", "second in transaction", "concurrent"))
+    )
+    .isEqualTo(
+      listOf(
+        "before transaction",
+        "first in transaction",
+        "second in transaction",
+        "concurrent"
+      )
+    )
   }
 
-  private fun insert(value: String) = insert(entity = SimpleMutableEntity(value = value))
+  private fun insert(value: String) = insert(
+    entity = SimpleMutableEntity(
+      value = value
+    )
+  )
 
   private fun insert(entity: SimpleMutableEntity) = entity.also {
     insertedResult(
@@ -104,7 +120,8 @@ internal class ConcurrentTransactionRuntimeTest {
     )
   }
 
-  private fun readEntities() = SELECT.FROM(SIMPLE_MUTABLE_ENTITY)
+  private fun readEntities() = SELECT
+    .FROM(SIMPLE_MUTABLE_ENTITY)
     .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
     .execute()
 }

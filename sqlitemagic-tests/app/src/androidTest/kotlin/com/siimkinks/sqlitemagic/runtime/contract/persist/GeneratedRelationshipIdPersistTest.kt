@@ -42,8 +42,7 @@ internal class GeneratedRelationshipIdPersistTest {
       PersistCase(
         label = "persist",
         persist = { book ->
-          book
-            .persist()
+          book.persist()
             .execute()
         },
         expectedResult = Updated
@@ -51,8 +50,7 @@ internal class GeneratedRelationshipIdPersistTest {
       PersistCase(
         label = "null-omitting persist",
         persist = { book ->
-          book
-            .persist()
+          book.persist()
             .ignoreNullValues()
             .execute()
         },
@@ -67,7 +65,8 @@ internal class GeneratedRelationshipIdPersistTest {
         },
         expectedResult = true
       )
-    ).forEach { case ->
+    )
+    .forEach { case ->
       val bookId = insertedRowId(
         result = ReaderRelationshipBook(
           id = 0L,
@@ -76,8 +75,8 @@ internal class GeneratedRelationshipIdPersistTest {
             name = "Ada"
           )
         )
-          .insert()
-          .execute(),
+        .insert()
+        .execute(),
         modelName = "ReaderRelationshipBook"
       )
 
@@ -127,12 +126,21 @@ internal class GeneratedRelationshipIdPersistTest {
           .insert(listOf(owner))
           .execute()
       }
-    ).forEach { (label, save) ->
+    )
+    .forEach { (label, save) ->
       save(
         GeneratedRelationshipIdOwner(
           ownerId = label,
-          relationshipId = GeneratedRelationshipId(id = GeneratedLeafId(value = 0L)),
-          withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(id = GeneratedLeafId(value = 0L))
+          relationshipId = GeneratedRelationshipId(
+            id = GeneratedLeafId(
+              value = 0L
+            )
+          ),
+          withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(
+            id = GeneratedLeafId(
+              value = 0L
+            )
+          )
         )
       )
 
@@ -152,14 +160,15 @@ internal class GeneratedRelationshipIdPersistTest {
 
   @Test
   fun persistingReplacesARelationshipIdWhoseTargetNoLongerExists() {
-    listOf(
-      "persist" to false,
-      "null-omitting persist" to true
-    ).forEach { (label, ignoreNullValues) ->
+    listOf("persist" to false, "null-omitting persist" to true).forEach { (label, ignoreNullValues) ->
       val missingId = insertedRowId(
-        result = GeneratedRelationshipId(id = GeneratedLeafId(value = 0L))
-          .insert()
-          .execute(),
+        result = GeneratedRelationshipId(
+          id = GeneratedLeafId(
+            value = 0L
+          )
+        )
+        .insert()
+        .execute(),
         modelName = "GeneratedRelationshipId"
       )
       val remainingId = insertedRowId(
@@ -174,13 +183,23 @@ internal class GeneratedRelationshipIdPersistTest {
 
       val persist = GeneratedRelationshipIdOwner(
         ownerId = label,
-        relationshipId = GeneratedRelationshipId(id = GeneratedLeafId(value = missingId)),
-        withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(id = GeneratedLeafId(value = remainingId))
-      ).persist()
+        relationshipId = GeneratedRelationshipId(
+          id = GeneratedLeafId(
+            value = missingId
+          )
+        ),
+        withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(
+          id = GeneratedLeafId(
+            value = remainingId
+          )
+        )
+      )
+      .persist()
       when {
         ignoreNullValues -> persist.ignoreNullValues()
         else -> persist
-      }.execute()
+      }
+      .execute()
 
       val missingTargets = queryRows(
         sql = "SELECT relationship_id FROM generated_relationship_id_owner " +
@@ -194,10 +213,7 @@ internal class GeneratedRelationshipIdPersistTest {
 
   @Test
   fun persistingStoresTheGeneratedIdWhenTheRelationshipRowAlreadyExists() {
-    listOf(
-      "persist" to false,
-      "null-omitting persist" to true
-    ).forEach { (label, ignoreNullValues) ->
+    listOf("persist" to false, "null-omitting persist" to true).forEach { (label, ignoreNullValues) ->
       val leafId = insertedRowId(
         result = GeneratedLeafId(value = 0L)
           .insert()
@@ -211,13 +227,23 @@ internal class GeneratedRelationshipIdPersistTest {
 
       val persist = GeneratedRelationshipIdOwner(
         ownerId = label,
-        relationshipId = GeneratedRelationshipId(id = GeneratedLeafId(value = 0L)),
-        withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(id = GeneratedLeafId(value = 0L))
-      ).persist()
+        relationshipId = GeneratedRelationshipId(
+          id = GeneratedLeafId(
+            value = 0L
+          )
+        ),
+        withoutRowIdRelationshipId = GeneratedWithoutRowIdRelationshipId(
+          id = GeneratedLeafId(
+            value = 0L
+          )
+        )
+      )
+      .persist()
       when {
         ignoreNullValues -> persist.ignoreNullValues()
         else -> persist
-      }.execute()
+      }
+      .execute()
 
       val storedIds = queryRows(
         sql = "SELECT relationship_id, without_row_id_relationship_id FROM generated_relationship_id_owner " +
@@ -232,26 +258,36 @@ internal class GeneratedRelationshipIdPersistTest {
   @Test
   fun persistingUpdatesTheExistingRowOfAGeneratedNullableRelationshipId() {
     listOf<Triple<String, String, () -> Any>>(
-      Triple("relationship", "SELECT max(id) FROM generated_nullable_relationship_id") {
+      Triple(
+        "relationship",
+        "SELECT max(id) FROM generated_nullable_relationship_id"
+      ) {
         GeneratedNullableRelationshipId(id = GeneratedNullableLeafId())
           .persist()
           .execute()
       },
-      Triple("null-omitting relationship", "SELECT max(id) FROM generated_nullable_relationship_id") {
+      Triple(
+        "null-omitting relationship",
+        "SELECT max(id) FROM generated_nullable_relationship_id"
+      ) {
         GeneratedNullableRelationshipId(id = GeneratedNullableLeafId())
           .persist()
           .ignoreNullValues()
           .execute()
       },
-      Triple("owner", "SELECT relationship_id FROM generated_nullable_relationship_id_owner") {
+      Triple(
+        "owner",
+        "SELECT relationship_id FROM generated_nullable_relationship_id_owner"
+      ) {
         GeneratedNullableRelationshipIdOwner(
           ownerId = "owner",
           relationshipId = GeneratedNullableRelationshipId(id = GeneratedNullableLeafId())
         )
-          .persist()
-          .execute()
+        .persist()
+        .execute()
       }
-    ).forEach { (label, storedIdSql, persist) ->
+    )
+    .forEach { (label, storedIdSql, persist) ->
       val existingId = insertedRowId(
         result = GeneratedNullableLeafId()
           .insert()

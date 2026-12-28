@@ -27,7 +27,9 @@ internal class MultiTableQueryObservationTest(
   @Test
   fun disposalStopsRefresh() = assertDisposalStopsRefresh(queryCase)
 
-  private fun <T> assertEachDependencyRefreshes(queryCase: QueryObservationCase<T>) {
+  private fun <T> assertEachDependencyRefreshes(
+    queryCase: QueryObservationCase<T>
+  ) {
     val scenario = queryCase.newScenario()
     val observer = adapter
       .runQuery(scenario.query())
@@ -51,7 +53,9 @@ internal class MultiTableQueryObservationTest(
     }
   }
 
-  private fun <T> assertDisposalStopsRefresh(queryCase: QueryObservationCase<T>) {
+  private fun <T> assertDisposalStopsRefresh(
+    queryCase: QueryObservationCase<T>
+  ) {
     val scenario = queryCase.newScenario()
     val observer = adapter
       .runQuery(scenario.query())

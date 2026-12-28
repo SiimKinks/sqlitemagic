@@ -22,12 +22,17 @@ internal class PoolingDriverConnectionPoolTest {
     val fileName = freshDatabasePath(name)
     val helper = FrameworkSQLiteOpenHelperFactory().create(
       Configuration
-        .builder(InstrumentationRegistry.getInstrumentation().targetContext)
+        .builder(
+          InstrumentationRegistry
+            .getInstrumentation()
+            .targetContext
+        )
         .name(name)
         .callback(
           object : Callback(AccountSchema.version) {
-            override fun onCreate(db: SupportSQLiteDatabase) =
-              db.execSQL("CREATE TABLE tag(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+            override fun onCreate(
+              db: SupportSQLiteDatabase
+            ) = db.execSQL("CREATE TABLE tag(id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
 
             override fun onUpgrade(
               db: SupportSQLiteDatabase,
@@ -45,7 +50,8 @@ internal class PoolingDriverConnectionPoolTest {
       fileName = fileName,
       options = ConnectionOptions(),
       schema = AccountSchema
-    ).use { pool ->
+    )
+    .use { pool ->
       pool.write { pooled ->
         listOf(
           pooled.withStatement(
@@ -57,7 +63,8 @@ internal class PoolingDriverConnectionPoolTest {
             block = pooled.mutations::executeInsert
           ),
           pooled.withStatement("UPDATE tag SET name = name || '!'") { statement ->
-            pooled.mutations
+            pooled
+              .mutations
               .executeUpdateDelete(statement)
               .toLong()
           }

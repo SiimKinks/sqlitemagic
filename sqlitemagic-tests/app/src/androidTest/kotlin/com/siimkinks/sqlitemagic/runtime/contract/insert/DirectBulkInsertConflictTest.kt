@@ -116,7 +116,8 @@ internal class DirectBulkInsertConflictTest(
           .bulkInsert(values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isTrue()
+      )
+      .isTrue()
       OBSERVE -> modelCase
         .bulkInsert(values)
         .conflictAlgorithm(CONFLICT_IGNORE)
@@ -156,7 +157,8 @@ internal class DirectBulkInsertConflictTest(
           .bulkInsert(values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> modelCase
         .bulkInsert(values)
         .conflictAlgorithm(CONFLICT_IGNORE)
@@ -175,13 +177,12 @@ internal class DirectBulkInsertConflictTest(
     expected: List<T>
   ) {
     val actual = captureRows(table = modelCase.table)
-    assertThat(actual)
-      .containsExactlyElementsIn(
-        modelCase.expectedAfterBulkInsert(
-          values = expected,
-          actual = actual
-        )
+    assertThat(actual).containsExactlyElementsIn(
+      modelCase.expectedAfterBulkInsert(
+        values = expected,
+        actual = actual
       )
+    )
   }
 
   companion object {

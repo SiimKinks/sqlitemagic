@@ -7,11 +7,14 @@ import com.siimkinks.sqlitemagic.runsOnBundledSqlite
 import org.junit.Assert.assertThrows
 
 internal fun Throwable.isConstraintFailure() = when {
-  runsOnBundledSqlite -> this is SQLException && bundledPrimaryResultCode() == SQLITE_CONSTRAINT
+  runsOnBundledSqlite -> this is SQLException &&
+      bundledPrimaryResultCode() == SQLITE_CONSTRAINT
   else -> this is SQLiteConstraintException
 }
 
-internal fun assertConstraintFailure(operation: () -> Any?): SQLException {
+internal fun assertConstraintFailure(
+  operation: () -> Any?
+): SQLException {
   val failure = assertThrows(SQLException::class.java, operation::invoke)
   assertWithMessage("constraint failure: $failure")
     .that(failure.isConstraintFailure())

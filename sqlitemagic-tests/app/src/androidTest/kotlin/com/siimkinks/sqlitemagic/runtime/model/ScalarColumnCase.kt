@@ -13,7 +13,9 @@ class ScalarColumnCase<T>(
 ) {
   fun comparableValue(value: T?) = value?.let(normalize)
 
-  fun comparableValues(values: Iterable<T>) = values.map(::comparableValue)
+  fun comparableValues(
+    values: Iterable<T>
+  ) = values.map(::comparableValue)
 
   override fun toString() = name
 }

@@ -26,14 +26,10 @@ internal class TransactionTriggerInvalidationTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun committedTransactionWithTwoGeneratedInsertsInvalidatesOnce() = assertCommittedTransaction(
-    modelCase = modelCase
-  )
+  fun committedTransactionWithTwoGeneratedInsertsInvalidatesOnce() = assertCommittedTransaction(modelCase = modelCase)
 
   @Test
-  fun rolledBackTransactionWithGeneratedInsertsDoesNotInvalidate() = assertRolledBackTransaction(
-    modelCase = modelCase
-  )
+  fun rolledBackTransactionWithGeneratedInsertsDoesNotInvalidate() = assertRolledBackTransaction(modelCase = modelCase)
 
   private fun <T> assertCommittedTransaction(
     modelCase: TriggerModelCase<T>
@@ -50,11 +46,13 @@ internal class TransactionTriggerInvalidationTest(
       operation = {
         buildList {
           inTransaction {
-            addAll(values.map {
-              modelCase
-                .insert(value = it)
-                .execute()
-            })
+            addAll(
+              values.map {
+                modelCase
+                  .insert(value = it)
+                  .execute()
+              }
+            )
           }
         }
       },
@@ -87,10 +85,18 @@ internal class TransactionTriggerInvalidationTest(
         val transaction = SqliteMagic.newTransaction()
         try {
           modelCase
-            .insert(value = modelCase.newValue(sequence = 1))
+            .insert(
+              value = modelCase.newValue(
+                sequence = 1
+              )
+            )
             .execute()
           modelCase
-            .insert(value = modelCase.newValue(sequence = 2))
+            .insert(
+              value = modelCase.newValue(
+                sequence = 2
+              )
+            )
             .execute()
         } finally {
           transaction.end()

@@ -92,13 +92,16 @@ internal class NullableDecoderRuntimeTest {
   }
 
   private fun readRows(terminal: ReadTerminal) = when (terminal) {
-    ReadTerminal.EXECUTE -> SELECT.FROM(TRANSFORMER_RUNTIME_ENTITY)
+    ReadTerminal.EXECUTE -> SELECT
+      .FROM(TRANSFORMER_RUNTIME_ENTITY)
       .execute()
-    ReadTerminal.OBSERVE -> SELECT.FROM(TRANSFORMER_RUNTIME_ENTITY)
+    ReadTerminal.OBSERVE -> SELECT
+      .FROM(TRANSFORMER_RUNTIME_ENTITY)
       .observe()
       .runQueryOnce()
       .blockingGet()
-    ReadTerminal.USE_ROWS -> SELECT.FROM(TRANSFORMER_RUNTIME_ENTITY)
+    ReadTerminal.USE_ROWS -> SELECT
+      .FROM(TRANSFORMER_RUNTIME_ENTITY)
       .useRows(Sequence<TransformerRuntimeEntity>::toList)
   }
 

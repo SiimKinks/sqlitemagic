@@ -9,17 +9,27 @@ enum class InsertRowIdExpectation {
   ABSENT;
 
   fun assertRowId(rowId: Long?) = when (this) {
-    PRESENT -> assertThat(rowId).isNotNull()
-    ABSENT -> assertThat(rowId).isNull()
+    PRESENT -> assertThat(rowId)
+      .isNotNull()
+    ABSENT -> assertThat(rowId)
+      .isNull()
   }
 }
 
 interface InsertModelCase<T> : RuntimeModelCase<T> {
   val rowIdExpectation: InsertRowIdExpectation
 
-  fun insert(value: T): EntityInsertBuilder
+  fun insert(
+    value: T
+  ): EntityInsertBuilder
 
-  fun expectedAfterInsert(value: T, result: EntityInsertResult.Inserted): T
+  fun expectedAfterInsert(
+    value: T,
+    result: EntityInsertResult.Inserted
+  ): T
 
-  fun verifyAfterInsert(value: T, result: EntityInsertResult.Inserted) = Unit
+  fun verifyAfterInsert(
+    value: T,
+    result: EntityInsertResult.Inserted
+  ) = Unit
 }

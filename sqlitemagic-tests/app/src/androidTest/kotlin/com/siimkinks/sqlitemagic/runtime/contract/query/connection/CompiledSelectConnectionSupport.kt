@@ -17,7 +17,8 @@ internal fun insertCompiledSelectEntity(
   value = value,
   boxedBoolean = true,
   primitiveBoolean = false
-).let { entity ->
+)
+.let { entity ->
   entity.copy(
     id = insertedRowId(
       result = entity

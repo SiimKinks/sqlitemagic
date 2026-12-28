@@ -47,15 +47,13 @@ internal class EmptyBulkInsertTest(
       modelCase
         .bulkInsert(values = listOf(seed))
         .execute()
-    ).isTrue()
+    )
+    .isTrue()
 
     val snapshotBefore = captureDatabaseSnapshot(modelCase = modelCase)
 
-    assertThat(
-      operation(
-        modelCase.bulkInsert(values = emptyList())
-      )
-    ).isFalse()
+    assertThat(operation(modelCase.bulkInsert(values = emptyList())))
+      .isFalse()
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = snapshotBefore
@@ -65,8 +63,6 @@ internal class EmptyBulkInsertTest(
   companion object {
     @JvmStatic
     @Parameters(name = "{0}")
-    fun modelCases() =
-      ModelCatalog.uniqueInsertCases +
-          ModelCatalog.recursiveInsertConflictCases
+    fun modelCases() = ModelCatalog.uniqueInsertCases + ModelCatalog.recursiveInsertConflictCases
   }
 }

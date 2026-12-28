@@ -35,7 +35,8 @@ internal class PartialRelatedSelectionQueryTest {
         .execute(),
       modelName = "EntityWithRelationship"
     )
-    expected.relatedEntity = checkNotNull(expected.relatedEntity).copy(boxedBoolean = null)
+    expected.relatedEntity = checkNotNull(expected.relatedEntity)
+      .copy(boxedBoolean = null)
 
     assertThat(
       SELECT
@@ -48,6 +49,7 @@ internal class PartialRelatedSelectionQueryTest {
         .FROM(ENTITY_WITH_RELATIONSHIP)
         .mapTo(ENTITY_WITH_RELATIONSHIP)
         .execute()
-    ).containsExactly(expected)
+    )
+    .containsExactly(expected)
   }
 }

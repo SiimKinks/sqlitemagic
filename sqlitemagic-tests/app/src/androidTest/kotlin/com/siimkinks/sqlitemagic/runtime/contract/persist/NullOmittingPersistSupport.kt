@@ -13,7 +13,9 @@ internal fun <T> executeSinglePersist(
   value: T,
   terminal: OperationTerminal
 ) = terminal.select(
-  execute = { modelCase.executePersistIgnoringNullValues(value = value) },
+  execute = {
+    modelCase.executePersistIgnoringNullValues(value = value)
+  },
   observe = {
     modelCase.observePersistIgnoringNullValues(
       adapter = RxJava2Adapter,
@@ -27,9 +29,8 @@ internal fun <T> executeBulkPersist(
   values: List<T>,
   terminal: OperationTerminal
 ) = when (terminal) {
-  EXECUTE -> assertThat(
-    modelCase.executeBulkPersistIgnoringNullValues(values = values)
-  ).isTrue()
+  EXECUTE -> assertThat(modelCase.executeBulkPersistIgnoringNullValues(values = values))
+    .isTrue()
   OBSERVE -> modelCase
     .observeBulkPersistIgnoringNullValues(
       adapter = RxJava2Adapter,

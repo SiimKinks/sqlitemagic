@@ -33,7 +33,10 @@ data class PersistentEmbeddedReadbackView(
   companion object {
     @ViewQuery
     val query = SELECT
-      .COLUMNS(QUERY_COMPOSITION_AUTHOR.NAME AS "contact_city", QUERY_COMPOSITION_AUTHOR.ID AS "contact_zip")
+      .COLUMNS(
+        QUERY_COMPOSITION_AUTHOR.NAME AS "contact_city",
+        QUERY_COMPOSITION_AUTHOR.ID AS "contact_zip"
+      )
       .FROM(QUERY_COMPOSITION_AUTHOR)
   }
 }
@@ -73,7 +76,10 @@ data class PersistentSubmoduleReadbackView(
   companion object {
     @ViewQuery
     val query = SELECT
-      .COLUMNS(SUBMODULE_PERSISTENT_VALUE.ID, SUBMODULE_PERSISTENT_VALUE.VALUE)
+      .COLUMNS(
+        SUBMODULE_PERSISTENT_VALUE.ID,
+        SUBMODULE_PERSISTENT_VALUE.VALUE
+      )
       .FROM(SUBMODULE_PERSISTENT_VALUE)
   }
 }

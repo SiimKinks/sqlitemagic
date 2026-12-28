@@ -28,44 +28,55 @@ internal class FullModelListQueryTest(
   @Test
   fun executeReturnsEmptyModelListForEmptyTable() {
     assertThat(
-      SELECT.FROM(modelCase.table)
+      SELECT
+        .FROM(modelCase.table)
         .execute()
-    ).isEmpty()
+    )
+    .isEmpty()
   }
 
   @Test
   fun observeRunQueryOnceReturnsEmptyModelListForEmptyTable() {
-    SELECT.FROM(modelCase.table)
+    SELECT
+      .FROM(modelCase.table)
       .observe()
       .runQueryOnce()
       .test()
       .assertResult(emptyList())
   }
 
-  private fun <T> assertExecutedModels(modelCase: InsertModelCase<T>) {
+  private fun <T> assertExecutedModels(
+    modelCase: InsertModelCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 3
     )
 
     assertThat(
-      SELECT.FROM(modelCase.table)
+      SELECT
+        .FROM(modelCase.table)
         .execute()
-    ).containsExactlyElementsIn(expected)
+    )
+    .containsExactlyElementsIn(expected)
   }
 
-  private fun <T> assertObservedModels(modelCase: InsertModelCase<T>) {
+  private fun <T> assertObservedModels(
+    modelCase: InsertModelCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 3
     )
 
     assertThat(
-      SELECT.FROM(modelCase.table)
+      SELECT
+        .FROM(modelCase.table)
         .observe()
         .runQueryOnce()
         .blockingGet()
-    ).containsExactlyElementsIn(expected)
+    )
+    .containsExactlyElementsIn(expected)
   }
 
   companion object {

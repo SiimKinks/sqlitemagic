@@ -18,7 +18,10 @@ data class LetterAuthor(
 )
 
 @Table
-@FullTextIndex(version = FTS4, tokenize = "porter")
+@FullTextIndex(
+  version = FTS4,
+  tokenize = "porter"
+)
 data class Letter(
   @Id(autoIncrement = false) val id: Long,
   @FullText val subject: String,

@@ -95,15 +95,25 @@ internal class RequiredReadRuntimeTest {
     )
 
     for ((label, type, value, expected) in cases) {
-      val reads = listOf(value, "NULL").map { read(value = it, type = type) }
+      val reads = listOf(value, "NULL").map {
+        read(
+          value = it,
+          type = type
+        )
+      }
 
       assertWithMessage(label)
         .that(reads)
-        .isEqualTo(listOf(expected, "Required SQL result returned SQL NULL"))
+        .isEqualTo(
+          listOf(expected, "Required SQL result returned SQL NULL")
+        )
     }
   }
 
-  private fun read(value: String, type: ReadContract<*, *, *>) = try {
+  private fun read(
+    value: String,
+    type: ReadContract<*, *, *>
+  ) = try {
     val read = SELECT
       .RAW("SELECT $value")
       .useRows { rows ->

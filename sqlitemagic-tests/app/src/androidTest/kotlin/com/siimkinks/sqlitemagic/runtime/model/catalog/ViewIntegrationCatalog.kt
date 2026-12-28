@@ -51,21 +51,26 @@ internal object ViewIntegrationCatalog {
 }
 
 internal object QueryCompositionAuthorViewCase : ViewReadCase<QueryCompositionAuthorView>,
-  ViewObservationCase<QueryCompositionAuthorView> {
+    ViewObservationCase<QueryCompositionAuthorView> {
   override val name = "QueryCompositionAuthorView"
+
   override fun toString() = name
+
   override val sourceModelName = "QueryCompositionAuthor"
   override val table = QUERY_COMPOSITION_AUTHOR_VIEW
+
   override val expected = QueryCompositionAuthorView(
     name = "Ada",
     id = 7L
   )
+
   override val insertedExpected = listOf(
     QueryCompositionAuthorView(
       name = "Ada",
       id = 1L
     )
   )
+
   override val updatedExpected = listOf(
     QueryCompositionAuthorView(
       name = "Grace",
@@ -77,94 +82,108 @@ internal object QueryCompositionAuthorViewCase : ViewReadCase<QueryCompositionAu
     id = 1L,
     name = "Ada"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
   override fun updateSource() = QueryCompositionAuthor(
     id = 1L,
     name = "Grace"
   )
-    .update()
-    .execute()
+  .update()
+  .execute()
 
   override fun insertAfterDisposal() = QueryCompositionAuthor(
     id = 2L,
     name = "Lin"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = QueryCompositionAuthor(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = QueryCompositionAuthor(
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object DependencyOuterViewCase : ViewObservationCase<DependencyOuterView> {
   override val name = "DependencyOuterView"
+
   override fun toString() = name
+
   override val table = DEPENDENCY_OUTER_VIEW
-  override val insertedExpected = listOf(
-    DependencyOuterView(name = "Ada")
-  )
-  override val updatedExpected = listOf(
-    DependencyOuterView(name = "Grace")
-  )
+  override val insertedExpected = listOf(DependencyOuterView(name = "Ada"))
+  override val updatedExpected = listOf(DependencyOuterView(name = "Grace"))
 
   override fun insertSource() = QueryCompositionAuthor(
     id = 91L,
     name = "Ada"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
   override fun updateSource() = QueryCompositionAuthor(
     id = 91L,
     name = "Grace"
   )
-    .update()
-    .execute()
+  .update()
+  .execute()
 
   override fun insertAfterDisposal() = QueryCompositionAuthor(
     id = 92L,
     name = "Lin"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 }
 
 internal object PersistentEmailReadbackViewCase : ViewReadCase<PersistentEmailReadbackView> {
   override val name = "PersistentEmailReadbackView"
+
   override fun toString() = name
+
   override val sourceModelName = "QueryCompositionAuthor"
   override val table = PERSISTENT_EMAIL_READBACK_VIEW
-  override val expected = PersistentEmailReadbackView(email = ReaderEmail(value = "Ada"))
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = QueryCompositionAuthor(
+  override val expected = PersistentEmailReadbackView(
+    email = ReaderEmail(
+      value = "Ada"
+    )
+  )
+
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = QueryCompositionAuthor(
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object PersistentEmbeddedReadbackViewCase : ViewReadCase<PersistentEmbeddedReadbackView>,
-  ViewObservationCase<PersistentEmbeddedReadbackView> {
+    ViewObservationCase<PersistentEmbeddedReadbackView> {
   override val name = "PersistentEmbeddedReadbackView"
+
   override fun toString() = name
+
   override val sourceModelName = "QueryCompositionAuthor"
   override val table = PERSISTENT_EMBEDDED_READBACK_VIEW
+
   override val expected = PersistentEmbeddedReadbackView(
     contact = PersistentContact(
       city = "Ada",
       zip = 7
     )
   )
+
   override val insertedExpected = listOf(expected)
+
   override val updatedExpected = listOf(
     PersistentEmbeddedReadbackView(
       contact = PersistentContact(
@@ -178,43 +197,50 @@ internal object PersistentEmbeddedReadbackViewCase : ViewReadCase<PersistentEmbe
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
   override fun updateSource() = QueryCompositionAuthor(
     id = 7L,
     name = "Grace"
   )
-    .update()
-    .execute()
+  .update()
+  .execute()
 
   override fun insertAfterDisposal() = QueryCompositionAuthor(
     id = 8L,
     name = "Lin"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = QueryCompositionAuthor(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = QueryCompositionAuthor(
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object PersistentNestedReadbackViewCase : ViewReadCase<PersistentNestedReadbackView>,
-  ViewObservationCase<PersistentNestedReadbackView> {
+    ViewObservationCase<PersistentNestedReadbackView> {
   override val name = "PersistentNestedReadbackView"
+
   override fun toString() = name
+
   override val sourceModelName = "QueryCompositionAuthor"
   override val table = PERSISTENT_NESTED_READBACK_VIEW
+
   override val expected = PersistentNestedReadbackView(
     inner = PersistentInnerReadbackView(name = "Ada"),
     tail = "Ada"
   )
+
   override val insertedExpected = listOf(expected)
+
   override val updatedExpected = listOf(
     PersistentNestedReadbackView(
       inner = PersistentInnerReadbackView(name = "Grace"),
@@ -226,104 +252,126 @@ internal object PersistentNestedReadbackViewCase : ViewReadCase<PersistentNested
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
   override fun updateSource() = QueryCompositionAuthor(
     id = 7L,
     name = "Grace"
   )
-    .update()
-    .execute()
+  .update()
+  .execute()
 
   override fun insertAfterDisposal() = QueryCompositionAuthor(
     id = 9L,
     name = "Lin"
   )
-    .insert()
-    .execute()
+  .insert()
+  .execute()
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = QueryCompositionAuthor(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = QueryCompositionAuthor(
     id = 7L,
     name = "Ada"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object PersistentSubmoduleReadbackViewCase : ViewReadCase<PersistentSubmoduleReadbackView> {
   override val name = "PersistentSubmoduleReadbackView"
+
   override fun toString() = name
+
   override val sourceModelName = "SubmodulePersistentValue"
   override val table = PERSISTENT_SUBMODULE_READBACK_VIEW
+
   override val expected = PersistentSubmoduleReadbackView(
     id = "submodule-id",
     value = "submodule-value"
   )
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = SubmodulePersistentValue(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = SubmodulePersistentValue(
     id = "submodule-id",
     value = "submodule-value"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object MainSessionViewCase : ViewReadCase<MainSessionView> {
   override val name = "MainSessionView"
+
   override fun toString() = name
+
   override val sourceModelName = "MainSessionValue"
   override val table = MAIN_SESSION_VIEW
+
   override val expected = MainSessionView(
     id = "main",
     value = "main value"
   )
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = MainSessionValue(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = MainSessionValue(
     id = "main",
     value = "main value"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object SubmoduleSessionViewCase : ViewReadCase<SubmoduleSessionView> {
   override val name = "SubmoduleSessionView"
+
   override fun toString() = name
+
   override val sourceModelName = "SubmoduleSessionValue"
   override val table = SUBMODULE_SESSION_VIEW
+
   override val expected = SubmoduleSessionView(
     id = "submodule",
     value = "submodule value"
   )
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = SubmoduleSessionValue(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = SubmoduleSessionValue(
     id = "submodule",
     value = "submodule value"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }
 
 internal object PersistentSourceSessionViewCase : ViewReadCase<PersistentSourceSessionView> {
   override val name = "PersistentSourceSessionView"
+
   override fun toString() = name
+
   override val sourceModelName = "QueryCompositionAuthor"
   override val table = PERSISTENT_SOURCE_SESSION_VIEW
+
   override val expected = PersistentSourceSessionView(
     id = 41L,
     name = "persistent value"
   )
 
-  override fun insertSource(connection: DbConnection): EntityInsertResult = QueryCompositionAuthor(
+  override fun insertSource(
+    connection: DbConnection
+  ): EntityInsertResult = QueryCompositionAuthor(
     id = 41L,
     name = "persistent value"
   )
-    .insert()
-    .usingConnection(connection)
-    .execute()
+  .insert()
+  .usingConnection(connection)
+  .execute()
 }

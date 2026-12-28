@@ -45,9 +45,11 @@ internal class GeneratedIdCallbackFailureRuntimeTest(
     try {
       val failure = assertThrows(IllegalStateException::class.java) {
         when (operation) {
-          CallbackOperation.INSERT -> entity.insert()
+          CallbackOperation.INSERT -> entity
+            .insert()
             .execute()
-          CallbackOperation.PERSIST -> entity.persist()
+          CallbackOperation.PERSIST -> entity
+            .persist()
             .execute()
         }
       }
@@ -57,7 +59,9 @@ internal class GeneratedIdCallbackFailureRuntimeTest(
       assertThat(entity.id)
         .isNull()
       if (transaction != null) observer.assertValueCount(1)
-      if (transactionMode == MutationTransactionMode.COMMIT) transaction?.markSuccessful()
+      if (transactionMode == MutationTransactionMode.COMMIT) {
+        transaction?.markSuccessful()
+      }
     } finally {
       transaction?.end()
     }
@@ -72,13 +76,17 @@ internal class GeneratedIdCallbackFailureRuntimeTest(
           val rows = query.execute()
           assertThat(rows)
             .hasSize(1)
-          val rowId = rows.single().id
+          val rowId = rows
+            .single()
+            .id
           assertThat(rowId)
             .isNotNull()
-          val expected = listOf(GeneratedIdCallbackEntity().apply {
-            id = rowId
-            value = "inserted"
-          })
+          val expected = listOf(
+            GeneratedIdCallbackEntity().apply {
+              id = rowId
+              value = "inserted"
+            }
+          )
           assertThat(rows)
             .isEqualTo(expected)
           observer.assertValuesOnly(emptyList(), expected)
@@ -100,7 +108,9 @@ internal class GeneratedIdCallbackFailureRuntimeTest(
     @JvmStatic
     @Parameters(name = "{0} transaction={1}")
     fun cases() = CallbackOperation.entries.flatMap { operation ->
-      MutationTransactionMode.entries.map { arrayOf(operation, it) }
+      MutationTransactionMode.entries.map {
+        arrayOf(operation, it)
+      }
     }
   }
 }

@@ -25,6 +25,7 @@ import org.junit.runners.Parameterized.Parameters
 private const val SESSION_ID = "session-id"
 private const val NAME = "Ada"
 private const val AUTHOR_ID = 7L
+
 private val SESSION_VALUE = MainSessionValue(
   id = SESSION_ID,
   value = NAME
@@ -50,12 +51,13 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         id = AUTHOR_ID,
         name = NAME
       )
-        .insert()
-        .execute(),
+      .insert()
+      .execute(),
       modelName = "QueryCompositionAuthor"
     )
 
-    assertThat(case.read()).isEqualTo(case.expected)
+    assertThat(case.read())
+      .isEqualTo(case.expected)
   }
 
   class TemporaryReadCase(
@@ -74,7 +76,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "typed temporary table",
         expected = listOf(SESSION_VALUE),
         read = {
-          SELECT.FROM(MAIN_SESSION_VALUE)
+          SELECT
+            .FROM(MAIN_SESSION_VALUE)
             .execute()
         }
       ),
@@ -82,7 +85,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "first of temporary table",
         expected = SESSION_VALUE,
         read = {
-          SELECT.FROM(MAIN_SESSION_VALUE)
+          SELECT
+            .FROM(MAIN_SESSION_VALUE)
             .takeFirst()
             .execute()
         }
@@ -91,7 +95,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "count of temporary table",
         expected = 1L,
         read = {
-          SELECT.FROM(MAIN_SESSION_VALUE)
+          SELECT
+            .FROM(MAIN_SESSION_VALUE)
             .count()
             .execute()
         }
@@ -100,7 +105,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "temporary table column",
         expected = listOf(NAME),
         read = {
-          SELECT.COLUMN(MAIN_SESSION_VALUE.VALUE)
+          SELECT
+            .COLUMN(MAIN_SESSION_VALUE.VALUE)
             .FROM(MAIN_SESSION_VALUE)
             .execute()
         }
@@ -114,7 +120,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
           )
         ),
         read = {
-          SELECT.FROM(MAIN_SESSION_VIEW)
+          SELECT
+            .FROM(MAIN_SESSION_VIEW)
             .execute()
         }
       ),
@@ -127,7 +134,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
           )
         ),
         read = {
-          SELECT.FROM(PERSISTENT_SOURCE_SESSION_VIEW)
+          SELECT
+            .FROM(PERSISTENT_SOURCE_SESSION_VIEW)
             .execute()
         }
       ),
@@ -135,7 +143,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "persistent table joined with a temporary table",
         expected = listOf(AUTHOR_ID),
         read = {
-          SELECT.COLUMN(QUERY_COMPOSITION_AUTHOR.ID)
+          SELECT
+            .COLUMN(QUERY_COMPOSITION_AUTHOR.ID)
             .FROM(QUERY_COMPOSITION_AUTHOR)
             .INNER_JOIN(MAIN_SESSION_VALUE)
             .ON(MAIN_SESSION_VALUE.VALUE IS QUERY_COMPOSITION_AUTHOR.NAME)
@@ -146,7 +155,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "temporary table in a subquery",
         expected = listOf(AUTHOR_ID),
         read = {
-          SELECT.COLUMN(QUERY_COMPOSITION_AUTHOR.ID)
+          SELECT
+            .COLUMN(QUERY_COMPOSITION_AUTHOR.ID)
             .FROM(QUERY_COMPOSITION_AUTHOR)
             .WHERE(EXISTS(SELECT FROM MAIN_SESSION_VALUE))
             .execute()
@@ -177,7 +187,8 @@ internal class TemporaryObjectReadRoutingRuntimeTest(
         label = "observed temporary table",
         expected = listOf(SESSION_VALUE),
         read = {
-          SELECT.FROM(MAIN_SESSION_VALUE)
+          SELECT
+            .FROM(MAIN_SESSION_VALUE)
             .observe()
             .runQueryOnce()
             .blockingGet()

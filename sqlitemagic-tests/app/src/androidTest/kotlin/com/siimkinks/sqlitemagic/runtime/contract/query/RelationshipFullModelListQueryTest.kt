@@ -86,7 +86,8 @@ internal class RelationshipFullModelListQueryTest(
       SELECT
         .FROM(modelCase.table)
         .execute()
-    ).isEmpty()
+    )
+    .isEmpty()
   }
 
   @Test
@@ -106,7 +107,8 @@ internal class RelationshipFullModelListQueryTest(
         .FROM(modelCase.table)
         .queryDeep()
         .execute()
-    ).isEmpty()
+    )
+    .isEmpty()
   }
 
   @Test
@@ -131,7 +133,8 @@ internal class RelationshipFullModelListQueryTest(
       )
     )
 
-    assertThat(read(modelCase.table)).containsExactlyElementsIn(expected)
+    assertThat(read(modelCase.table))
+      .containsExactlyElementsIn(expected)
   }
 
   companion object {

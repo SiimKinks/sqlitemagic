@@ -34,8 +34,11 @@ internal class WindowFilterRuntimeTest {
     val windowed = SELECT
       .COLUMNS(
         table.INTEGER,
-        ROW_NUMBER() OVER PARTITION_BY(table.A_BOOLEAN).ORDER_BY(table.INTEGER.ASC()),
-        SUM(table.INTEGER) OVER ORDER_BY(table.INTEGER.ASC()).ROWS_BETWEEN(1.PRECEDING).AND(CURRENT_ROW)
+        ROW_NUMBER() OVER PARTITION_BY(table.A_BOOLEAN)
+          .ORDER_BY(table.INTEGER.ASC()),
+        SUM(table.INTEGER) OVER ORDER_BY(table.INTEGER.ASC())
+          .ROWS_BETWEEN(1.PRECEDING)
+          .AND(CURRENT_ROW)
       )
       .FROM(table)
       .ORDER_BY(table.INTEGER.ASC())
@@ -55,14 +58,19 @@ internal class WindowFilterRuntimeTest {
           Row3(303, 2L, 505L)
         )
       )
-      else -> assertSqliteRejects(containing = "syntax error") { windowed.execute() }
+      else -> assertSqliteRejects(containing = "syntax error") {
+        windowed.execute()
+      }
     }
     when {
       supportsSqlite(
         version = version,
         minor = 30
-      ) -> assertThat(filtered.execute()).isEqualTo(listOf(2L))
-      else -> assertSqliteRejects(containing = "syntax error") { filtered.execute() }
+      ) -> assertThat(filtered.execute())
+        .isEqualTo(listOf(2L))
+      else -> assertSqliteRejects(containing = "syntax error") {
+        filtered.execute()
+      }
     }
   }
 }

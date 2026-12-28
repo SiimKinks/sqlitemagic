@@ -71,9 +71,8 @@ internal class SuccessfulBulkPersistTest(
     val values = updatedValues + insertedValue
 
     when (terminal) {
-      EXECUTE -> assertThat(
-        modelCase.executeBulkPersist(values = values)
-      ).isTrue()
+      EXECUTE -> assertThat(modelCase.executeBulkPersist(values = values))
+        .isTrue()
       OBSERVE -> modelCase
         .observeBulkPersist(
           adapter = RxJava2Adapter,
@@ -113,9 +112,8 @@ internal class SuccessfulBulkPersistTest(
     val values = updatedValues + insertedValue
 
     when (terminal) {
-      EXECUTE -> assertThat(
-        modelCase.executeBulkPersist(values = values)
-      ).isTrue()
+      EXECUTE -> assertThat(modelCase.executeBulkPersist(values = values))
+        .isTrue()
       OBSERVE -> modelCase
         .observeBulkPersist(
           adapter = RxJava2Adapter,

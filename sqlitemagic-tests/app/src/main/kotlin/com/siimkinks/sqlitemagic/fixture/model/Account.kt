@@ -17,4 +17,6 @@ data class AccountId(val value: String)
 fun accountIdToString(value: AccountId): String = value.value
 
 @DbValueToObject
-fun stringToAccountId(value: String): AccountId = AccountId(value)
+fun stringToAccountId(
+  value: String
+): AccountId = AccountId(value)

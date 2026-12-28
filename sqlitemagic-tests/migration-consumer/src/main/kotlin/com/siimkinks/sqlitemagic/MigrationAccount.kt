@@ -10,8 +10,6 @@ import com.siimkinks.sqlitemagic.annotation.Unique
   options = [WITHOUT_ROWID]
 )
 data class MigrationAccount(
-  @Id(autoIncrement = false)
-  val id: String,
-  @Unique
-  val label: String
+  @Id(autoIncrement = false) val id: String,
+  @Unique val label: String
 )

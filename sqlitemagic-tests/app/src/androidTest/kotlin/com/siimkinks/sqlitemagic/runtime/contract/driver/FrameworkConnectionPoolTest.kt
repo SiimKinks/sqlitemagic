@@ -30,7 +30,9 @@ internal class FrameworkConnectionPoolTest {
       frameworkPool().use { pool ->
         val holding = CountDownLatch(pool.maxReaders)
         val release = CountDownLatch(1)
-        val readerModes = List(pool.maxReaders) { mutableListOf<String>() }
+        val readerModes = List(pool.maxReaders) {
+          mutableListOf<String>()
+        }
         val readers = readerModes.map { modes ->
           thread {
             pool.read(requiresWriter = false) { pooled ->
@@ -47,7 +49,8 @@ internal class FrameworkConnectionPoolTest {
       }
     }
 
-    assertThat(journalModes.flatten()).containsExactlyElementsIn(List(10) { "wal" })
+    assertThat(journalModes.flatten())
+      .containsExactlyElementsIn(List(10) { "wal" })
   }
 
   @Test
@@ -75,18 +78,24 @@ internal class FrameworkConnectionPoolTest {
         pool.beginTransaction()
         pool.write { it.connection.execSQL("UPDATE account SET balance = 0") }
         val otherThread = workers
-          .submit<Long> { pool.balance() }
+          .submit<Long> {
+            pool.balance()
+          }
           .get(5, SECONDS)
         val transactionThread = pool.balance()
         pool.setTransactionSuccessful()
         pool.endTransaction()
         val afterCommit = workers
-          .submit<Long> { pool.balance() }
+          .submit<Long> {
+            pool.balance()
+          }
           .get(5, SECONDS)
 
-        assertThat(listOf(otherThread, transactionThread, afterCommit))
-          .containsExactly(100L, 0L, 0L)
-          .inOrder()
+        assertThat(
+          listOf(otherThread, transactionThread, afterCommit)
+        )
+        .containsExactly(100L, 0L, 0L)
+        .inOrder()
       }
     } finally {
       workers.shutdownNow()
@@ -134,7 +143,9 @@ internal class FrameworkConnectionPoolTest {
   @Test
   fun temporaryTablesAreReadThroughTheWriter() {
     frameworkPool().use { pool ->
-      pool.write { it.connection.execSQL("CREATE TEMP TABLE scratch AS SELECT 1 AS x") }
+      pool.write {
+        it.connection.execSQL("CREATE TEMP TABLE scratch AS SELECT 1 AS x")
+      }
       pool.balance()
 
       val throughWriter = pool.read(requiresWriter = true) { it.connection.long("SELECT count(*) FROM scratch") }
@@ -142,7 +153,8 @@ internal class FrameworkConnectionPoolTest {
         pool.read(requiresWriter = false) { it.connection.long("SELECT count(*) FROM scratch") }
       }
 
-      assertThat(throughWriter).isEqualTo(1L)
+      assertThat(throughWriter)
+        .isEqualTo(1L)
       assertThat(throughReader.exceptionOrNull())
         .hasMessageThat()
         .contains("no such table: scratch")
@@ -166,7 +178,8 @@ internal class FrameworkConnectionPoolTest {
         }
       }
 
-      assertThat(native to rowId).isEqualTo(true to 2L)
+      assertThat(native to rowId)
+        .isEqualTo(true to 2L)
       assertThat(failure)
         .hasMessageThat()
         .contains("UNIQUE constraint failed: account.id")
@@ -185,7 +198,9 @@ internal class FrameworkConnectionPoolTest {
       pool.write { it.connection.execSQL("UPDATE account SET balance = 0") }
       pool.write { it.connection.execSQL("INSERT INTO entry VALUES (99)") }
       pool.setTransactionSuccessful()
-      val failure = assertThrows(SQLiteConstraintException::class.java) { pool.endTransaction() }
+      val failure = assertThrows(SQLiteConstraintException::class.java) {
+        pool.endTransaction()
+      }
       pool.write { it.connection.execSQL("UPDATE account SET balance = 5") }
       pool.beginTransaction()
       pool.endTransaction()
@@ -206,7 +221,9 @@ internal class FrameworkConnectionPoolTest {
       pool.beginTransaction()
       pool.write { it.connection.execSQL("UPDATE account SET balance = 0") }
       val failure = assertThrows(SQLiteConstraintException::class.java) {
-        pool.write { it.connection.execSQL("INSERT OR ROLLBACK INTO account(id, balance) VALUES (1, 0)") }
+        pool.write {
+          it.connection.execSQL("INSERT OR ROLLBACK INTO account(id, balance) VALUES (1, 0)")
+        }
       }
       val writeAfterRollback = assertThrows(IllegalStateException::class.java) {
         pool.write { it.connection.execSQL("UPDATE account SET balance = 5") }
@@ -224,11 +241,14 @@ internal class FrameworkConnectionPoolTest {
       assertThat(listOf(committed, pool.inTransaction))
         .containsExactly(false, false)
         .inOrder()
-      assertThat(pool.balance()).isEqualTo(100L)
+      assertThat(pool.balance())
+        .isEqualTo(100L)
     }
   }
 
-  private fun frameworkPool(configureConnection: ((SQLiteConnection) -> Unit)? = null) = ConnectionPool(
+  private fun frameworkPool(
+    configureConnection: ((SQLiteConnection) -> Unit)? = null
+  ) = ConnectionPool(
     driver = FrameworkSQLiteDriver(),
     fileName = path,
     options = ConnectionOptions(configureConnection = configureConnection),

@@ -15,9 +15,13 @@ internal object TransactionObservationCatalog {
 
   fun matchingValues() = matchingQuery().execute()
 
-  fun observeMatchingQueries(adapter: ReactiveAdapter) = adapter.observe(matchingQuery())
+  fun observeMatchingQueries(
+    adapter: ReactiveAdapter
+  ) = adapter.observe(matchingQuery())
 
-  fun observeMatchingValues(adapter: ReactiveAdapter) = adapter.runQuery(matchingQuery())
+  fun observeMatchingValues(
+    adapter: ReactiveAdapter
+  ) = adapter.runQuery(matchingQuery())
 
   object SimpleRole {
     val table = SIMPLE_MUTABLE_ENTITY
@@ -61,11 +65,19 @@ internal object TransactionObservationCatalog {
     }
   }
 
-  private fun valueFor(sequence: Int) = "transaction-value-$sequence"
+  private fun valueFor(
+    sequence: Int
+  ) = "transaction-value-$sequence"
 
-  private fun matchingQuery() = SELECT.COLUMN(simple.table.VALUE)
+  private fun matchingQuery() = SELECT
+    .COLUMN(simple.table.VALUE)
     .FROM(simple.table)
     .INNER_JOIN(string.table)
     .ON(simple.table.VALUE IS string.table.VALUE)
-    .ORDER_BY(simple.table.ID.ASC())
+    .ORDER_BY(
+      simple
+        .table
+        .ID
+        .ASC()
+    )
 }

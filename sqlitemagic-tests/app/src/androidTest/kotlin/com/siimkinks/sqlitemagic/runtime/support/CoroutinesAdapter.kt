@@ -63,17 +63,35 @@ internal object CoroutinesAdapter : ReactiveAdapter {
 
   override fun <T> runQueryOnce(query: CompiledSelect<T>) = query
     .observe()
-    .let { queries -> flow { emit(queries.runQueryOnce()) } }
+    .let { queries ->
+      flow {
+        emit(queries.runQueryOnce())
+      }
+    }
     .stream()
 
-  override fun <T : Any> runQueryOnce(query: CompiledFirst<T>) = query
+  override fun <T : Any> runQueryOnce(
+    query: CompiledFirst<T>
+  ) = query
     .observe()
-    .let { queries -> flow { queries.runQueryOnce()?.let { emit(it) } } }
+    .let { queries ->
+      flow {
+        queries
+          .runQueryOnce()
+          ?.let {
+            emit(it)
+          }
+      }
+    }
     .stream()
 
   override fun runQueryOnce(query: CompiledCount) = query
     .observe()
-    .let { queries -> flow { emit(queries.runQueryOnce()) } }
+    .let { queries ->
+      flow {
+        emit(queries.runQueryOnce())
+      }
+    }
     .stream()
 
   override fun <T : Any> runQueryOnceOrDefault(
@@ -81,7 +99,11 @@ internal object CoroutinesAdapter : ReactiveAdapter {
     defaultValue: T
   ) = query
     .observe()
-    .let { queries -> flow { emit(queries.runQueryOnceOrDefault(defaultValue)) } }
+    .let { queries ->
+      flow {
+        emit(queries.runQueryOnceOrDefault(defaultValue))
+      }
+    }
     .stream()
 
   override fun isZero(query: CompiledCount) = query
@@ -98,64 +120,112 @@ internal object CoroutinesAdapter : ReactiveAdapter {
     .observe()
     .stream()
 
-  override fun observe(builder: EntityInsertBuilder) = operation { builder.await() }
+  override fun observe(builder: EntityInsertBuilder) = operation {
+    builder.await()
+  }
 
-  override fun observe(builder: EntityBulkInsertBuilder) = completion { builder.await() }
+  override fun observe(
+    builder: EntityBulkInsertBuilder
+  ) = completion {
+    builder.await()
+  }
 
-  override fun observe(builder: EntityUpdateBuilder) = completion { builder.await() }
+  override fun observe(builder: EntityUpdateBuilder) = completion {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityUpdateByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = completion { builder.await(byColumn) }
+  ) = completion {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityBulkUpdateBuilder) = completion { builder.await() }
+  override fun observe(
+    builder: EntityBulkUpdateBuilder
+  ) = completion {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityBulkUpdateByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = completion { builder.await(byColumn) }
+  ) = completion {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityPersistBuilder) = operation { builder.await() }
+  override fun observe(builder: EntityPersistBuilder) = operation {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityPersistByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = operation { builder.await(byColumn) }
+  ) = operation {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityBulkPersistBuilder) = completion { builder.await() }
+  override fun observe(
+    builder: EntityBulkPersistBuilder
+  ) = completion {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityBulkPersistByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = completion { builder.await(byColumn) }
+  ) = completion {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityDeleteBuilder) = operation { builder.await() }
+  override fun observe(builder: EntityDeleteBuilder) = operation {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityDeleteByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = operation { builder.await(byColumn) }
+  ) = operation {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityBulkDeleteBuilder) = operation { builder.await() }
+  override fun observe(
+    builder: EntityBulkDeleteBuilder
+  ) = operation {
+    builder.await()
+  }
 
   override fun <P> observe(
     builder: EntityBulkDeleteByColumnBuilder<P>,
     byColumn: Unique<P>
-  ) = operation { builder.await(byColumn) }
+  ) = operation {
+    builder.await(byColumn)
+  }
 
-  override fun observe(builder: EntityDeleteTableBuilder) = operation { builder.await() }
+  override fun observe(
+    builder: EntityDeleteTableBuilder
+  ) = operation {
+    builder.await()
+  }
 
   override fun toString() = "coroutines"
 }
 
 private fun <T : Any> Flow<T>.stream(): ReactiveStream<T> = CoroutinesStream(this)
 
-private fun <R> operation(call: suspend () -> R): ReactiveOperation<R> = CoroutinesOperation(call)
+private fun <R> operation(
+  call: suspend () -> R
+): ReactiveOperation<R> = CoroutinesOperation(call)
 
-private fun completion(call: suspend () -> Boolean): ReactiveCompletion = CoroutinesCompletion { call() }
+private fun completion(
+  call: suspend () -> Boolean
+): ReactiveCompletion = CoroutinesCompletion {
+  call()
+}
 
-private class CoroutinesStream<T : Any>(private val source: Flow<T>) : ReactiveStream<T> {
+private class CoroutinesStream<T : Any>(
+  private val source: Flow<T>
+) : ReactiveStream<T> {
   override fun <R : Any> map(transform: (T) -> R) = source
     .map(transform)
     .stream()
@@ -178,7 +248,8 @@ private class CoroutinesStream<T : Any>(private val source: Flow<T>) : ReactiveS
   ) {
     val demand = when (initialDemand) {
       UNBOUNDED -> null
-      else -> Channel<Unit>(UNLIMITED).also { permits -> permits.grant(initialDemand) }
+      else -> Channel<Unit>(UNLIMITED)
+        .also { permits -> permits.grant(initialDemand) }
     }
     record(
       recording = recording,
@@ -192,27 +263,45 @@ private class CoroutinesStream<T : Any>(private val source: Flow<T>) : ReactiveS
   }
 }
 
-private class CoroutinesOperation<R>(private val call: suspend () -> R) : ReactiveOperation<R> {
-  override fun subscribe(recording: Recording<R>) = record(recording) { recording.onNext(call()) }
+private class CoroutinesOperation<R>(
+  private val call: suspend () -> R
+) : ReactiveOperation<R> {
+  override fun subscribe(
+    recording: Recording<R>
+  ) = record(recording) {
+    recording.onNext(call())
+  }
 
-  override fun await() = runBlocking { call() }
+  override fun await() = runBlocking {
+    call()
+  }
 }
 
-private class CoroutinesCompletion(private val call: suspend () -> Unit) : ReactiveCompletion {
+private class CoroutinesCompletion(
+  private val call: suspend () -> Unit
+) : ReactiveCompletion {
   override fun subscribe(recording: Recording<Unit>) = record(
     recording = recording,
     block = call
   )
 
-  override fun await() = runBlocking { call() }
+  override fun await() = runBlocking {
+    call()
+  }
 
-  override fun andThen(next: ReactiveCompletion) = CoroutinesCompletion {
+  override fun andThen(
+    next: ReactiveCompletion
+  ) = CoroutinesCompletion {
     call()
     (next as CoroutinesCompletion).call()
   }
 }
 
-private fun Channel<Unit>.grant(count: Long) = repeat(count.toInt()) { trySend(Unit) }
+private fun Channel<Unit>.grant(
+  count: Long
+) = repeat(count.toInt()) {
+  trySend(Unit)
+}
 
 private fun <T> record(
   recording: Recording<T>,

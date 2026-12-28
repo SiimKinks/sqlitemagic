@@ -59,7 +59,8 @@ internal class NativeGeneratedEntityMutationFailureRuntimeTest(
       .FROM(QUERY_COMPOSITION_AUTHOR)
       .ORDER_BY(QUERY_COMPOSITION_AUTHOR.ID.ASC())
       .compile()
-    val observer = query.observe()
+    val observer = query
+      .observe()
       .runQuery()
       .test()
     val transaction = when (transactionMode) {
@@ -109,11 +110,12 @@ internal class NativeGeneratedEntityMutationFailureRuntimeTest(
         transactionMode == ROLLBACK -> original
         operation == DELETE_TABLE -> original.drop(1)
         else -> listOf(
-          QueryCompositionAuthor(
-            id = 1L,
-            name = "retained"
-          )
-        ) + original.drop(1)
+              QueryCompositionAuthor(
+                id = 1L,
+                name = "retained"
+              )
+            ) +
+            original.drop(1)
       }
       assertThat(query.execute())
         .isEqualTo(expected)
@@ -130,7 +132,9 @@ internal class NativeGeneratedEntityMutationFailureRuntimeTest(
     @JvmStatic
     @Parameters(name = "{0} transaction={1}")
     fun cases() = FailingMutation.entries.flatMap { operation ->
-      MutationTransactionMode.entries.map { arrayOf(operation, it) }
+      MutationTransactionMode.entries.map {
+        arrayOf(operation, it)
+      }
     }
   }
 }
@@ -143,7 +147,9 @@ internal enum class FailingMutation(private val label: String) {
   override fun toString() = label
 }
 
-internal enum class MutationTransactionMode(private val label: String) {
+internal enum class MutationTransactionMode(
+  private val label: String
+) {
   NONE("none"),
   COMMIT("commit"),
   ROLLBACK("rollback");

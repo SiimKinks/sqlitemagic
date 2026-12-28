@@ -49,9 +49,8 @@ internal class EmptyBulkUpdateTest(
     )
     val snapshotBefore = captureDatabaseSnapshot(modelCase = modelCase)
     when (terminal) {
-      EXECUTE -> assertThat(
-        modelCase.executeBulkUpdate(values = emptyList())
-      ).isFalse()
+      EXECUTE -> assertThat(modelCase.executeBulkUpdate(values = emptyList()))
+        .isFalse()
       OBSERVE -> modelCase
         .observeBulkUpdate(
           adapter = RxJava2Adapter,

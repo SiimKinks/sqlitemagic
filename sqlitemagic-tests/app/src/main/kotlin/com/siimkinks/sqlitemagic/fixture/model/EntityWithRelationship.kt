@@ -8,9 +8,12 @@ import com.siimkinks.sqlitemagic.annotation.Table
 class EntityWithRelationship {
   @Id
   var id: Long? = null
+
   var value: String? = null
+
   @Column(onDeleteCascade = true)
   var relatedEntity: SimpleMutableEntity? = null
+
   var count: Int? = null
 
   override fun equals(other: Any?) = when {

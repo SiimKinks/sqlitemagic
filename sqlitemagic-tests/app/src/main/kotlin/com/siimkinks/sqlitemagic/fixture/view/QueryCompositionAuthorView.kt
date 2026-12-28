@@ -22,7 +22,10 @@ data class QueryCompositionAuthorView(
   companion object {
     @ViewQuery
     val query = SELECT
-      .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
+      .COLUMNS(
+        QUERY_COMPOSITION_AUTHOR.ID,
+        QUERY_COMPOSITION_AUTHOR.NAME
+      )
       .FROM(QUERY_COMPOSITION_AUTHOR)
   }
 }

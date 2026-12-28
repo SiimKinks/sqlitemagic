@@ -50,15 +50,25 @@ internal class ListValueQueryTest {
         modelName = "EntityWithRelationship"
       )
     }
-    val owners = (SELECT FROM ENTITY_WITH_RELATIONSHIP
-        WHERE (ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY IS SIMPLE_MUTABLE_ENTITY.ID))
-      .queryDeep()
-      .asList()
-    val query = SELECT.COLUMNS(SIMPLE_MUTABLE_ENTITY, owners) FROM SIMPLE_MUTABLE_ENTITY ORDER_BY
-        SIMPLE_MUTABLE_ENTITY.ID.ASC()
+    val owners = (
+      SELECT
+          FROM ENTITY_WITH_RELATIONSHIP
+          WHERE (ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY IS SIMPLE_MUTABLE_ENTITY.ID)
+    )
+    .queryDeep()
+    .asList()
+    val query = (
+      SELECT
+          .COLUMNS(SIMPLE_MUTABLE_ENTITY, owners)
+          FROM SIMPLE_MUTABLE_ENTITY
+          ORDER_BY SIMPLE_MUTABLE_ENTITY.ID.ASC()
+    )
 
-    assertThat(query.execute())
-      .isEqualTo(parents.map { Row2(checkNotNull(it.relatedEntity), listOf(it)) })
+    assertThat(query.execute()).isEqualTo(
+      parents.map {
+        Row2(checkNotNull(it.relatedEntity), listOf(it))
+      }
+    )
   }
 
   @Test
@@ -87,73 +97,108 @@ internal class ListValueQueryTest {
       )
     }
     val same = SCALAR_STORAGE_ENTITY AS "same"
-    val matches = (SELECT FROM same WHERE (
-        (same.LONG_VALUE IS SCALAR_STORAGE_ENTITY.LONG_VALUE) AND
-            (same.FLOAT_VALUE IS SCALAR_STORAGE_ENTITY.FLOAT_VALUE) AND
-            (same.BYTE_ARRAY IS SCALAR_STORAGE_ENTITY.BYTE_ARRAY) AND
-            (same.NULLABLE_LONG IS_NOT_DISTINCT_FROM SCALAR_STORAGE_ENTITY.NULLABLE_LONG)
-        ))
-      .asList()
-    val query = SELECT.COLUMNS(SCALAR_STORAGE_ENTITY.ID, matches) FROM SCALAR_STORAGE_ENTITY ORDER_BY
-        SCALAR_STORAGE_ENTITY.ID.ASC()
+    val matches = (
+      SELECT
+          FROM same
+          WHERE (
+            (same.LONG_VALUE IS SCALAR_STORAGE_ENTITY.LONG_VALUE)
+                AND (same.FLOAT_VALUE IS SCALAR_STORAGE_ENTITY.FLOAT_VALUE)
+                AND (same.BYTE_ARRAY IS SCALAR_STORAGE_ENTITY.BYTE_ARRAY)
+                AND (same.NULLABLE_LONG IS_NOT_DISTINCT_FROM SCALAR_STORAGE_ENTITY.NULLABLE_LONG)
+          )
+    )
+    .asList()
+    val query = (
+      SELECT
+          .COLUMNS(SCALAR_STORAGE_ENTITY.ID, matches)
+          FROM SCALAR_STORAGE_ENTITY
+          ORDER_BY SCALAR_STORAGE_ENTITY.ID.ASC()
+    )
 
-    assertThat(query.execute())
-      .isEqualTo(entities.map { Row2(checkNotNull(it.id), listOf(it)) })
+    assertThat(query.execute()).isEqualTo(
+      entities.map {
+        Row2(checkNotNull(it.id), listOf(it))
+      }
+    )
   }
 
   @Test
-  fun listsLargerThanACursorWindowReadOneSnapshotWhileAWriteCommits() =
-    withNamedDatabase(databaseName = LIST_DATABASE_NAME) { application ->
-      openNamedConnection(
-        application = application,
-        databaseName = LIST_DATABASE_NAME
-      ).use { connection ->
-        val rows = connection.insertRows()
-        val previous = SIMPLE_MUTABLE_ENTITY AS "previous"
-        val latest = (SELECT FROM previous WHERE (
-            (previous.ID GREATER_THAN (SIMPLE_MUTABLE_ENTITY.ID - 3L)) AND
-                (previous.ID LESS_OR_EQUAL SIMPLE_MUTABLE_ENTITY.ID)
-            ) ORDER_BY previous.ID.DESC())
-          .asList()
-        val small = (SELECT.COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, latest) FROM SIMPLE_MUTABLE_ENTITY
-            ORDER_BY SIMPLE_MUTABLE_ENTITY.ID.ASC())
-          .usingConnection(connection)
-        val large = (SELECT.COLUMNS(SIMPLE_MUTABLE_ENTITY, latest) FROM SIMPLE_MUTABLE_ENTITY
-            ORDER_BY SIMPLE_MUTABLE_ENTITY.ID.ASC())
-          .usingConnection(connection)
-        val lists = rows.indices.map { index ->
-          rows
-            .subList(maxOf(0, index - 2), index + 1)
-            .reversed()
-        }
-
-        val largeRows = large.execute()
-        val nested = large.useRows { outer ->
-          outer
-            .take(1)
-            .map { small.execute() }
-            .single()
-        }
-        val duringWrite = small.useRows { read ->
-          read
-            .onEachIndexed { index, _ ->
-              if (index == 0) {
-                (DELETE FROM SIMPLE_MUTABLE_ENTITY)
-                  .usingConnection(connection)
-                  .execute()
-              }
-            }
-            .toList()
-        }
-
-        val smallRows = rows.zip(lists) { row, list -> Row2(checkNotNull(row.id), list) }
-        assertThat(largeRows)
-          .isEqualTo(rows.zip(lists) { row, list -> Row2(row, list) })
-        assertThat(nested).isEqualTo(smallRows)
-        assertThat(duringWrite).isEqualTo(smallRows)
-        assertThat(small.execute()).isEmpty()
+  fun listsLargerThanACursorWindowReadOneSnapshotWhileAWriteCommits() = withNamedDatabase(
+    databaseName = LIST_DATABASE_NAME
+  ) { application ->
+    openNamedConnection(
+      application = application,
+      databaseName = LIST_DATABASE_NAME
+    )
+    .use { connection ->
+      val rows = connection.insertRows()
+      val previous = SIMPLE_MUTABLE_ENTITY AS "previous"
+      val latest = (
+        SELECT
+            FROM previous
+            WHERE (
+              (previous.ID GREATER_THAN (SIMPLE_MUTABLE_ENTITY.ID - 3L)) AND
+                  (previous.ID LESS_OR_EQUAL SIMPLE_MUTABLE_ENTITY.ID)
+            )
+            ORDER_BY previous.ID.DESC()
+      )
+      .asList()
+      val small = (
+        SELECT
+            .COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, latest)
+            FROM SIMPLE_MUTABLE_ENTITY
+            ORDER_BY SIMPLE_MUTABLE_ENTITY.ID.ASC()
+      )
+      .usingConnection(connection)
+      val large = (
+        SELECT
+            .COLUMNS(SIMPLE_MUTABLE_ENTITY, latest)
+            FROM SIMPLE_MUTABLE_ENTITY
+            ORDER_BY SIMPLE_MUTABLE_ENTITY.ID.ASC()
+      )
+      .usingConnection(connection)
+      val lists = rows.indices.map { index ->
+        rows.subList(maxOf(0, index - 2), index + 1)
+          .reversed()
       }
+
+      val largeRows = large.execute()
+      val nested = large.useRows { outer ->
+        outer
+          .take(1)
+          .map {
+            small.execute()
+          }
+          .single()
+      }
+      val duringWrite = small.useRows { read ->
+        read
+          .onEachIndexed { index, _ ->
+            if (index == 0) {
+              (DELETE FROM SIMPLE_MUTABLE_ENTITY)
+                .usingConnection(connection)
+                .execute()
+            }
+          }
+          .toList()
+      }
+
+      val smallRows = rows.zip(lists) { row, list ->
+        Row2(checkNotNull(row.id), list)
+      }
+      assertThat(largeRows).isEqualTo(
+        rows.zip(lists) { row, list ->
+          Row2(row, list)
+        }
+      )
+      assertThat(nested)
+        .isEqualTo(smallRows)
+      assertThat(duringWrite)
+        .isEqualTo(smallRows)
+      assertThat(small.execute())
+        .isEmpty()
     }
+  }
 
   private fun DbConnection.insertRows(): List<SimpleMutableEntity> {
     val payload = "x".repeat(PAYLOAD_SIZE)

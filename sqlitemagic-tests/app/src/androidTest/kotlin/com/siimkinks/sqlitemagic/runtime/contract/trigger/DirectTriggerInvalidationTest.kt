@@ -179,7 +179,8 @@ internal class DirectTriggerInvalidationTest(
         }
       },
       expected = { result ->
-        assertThat(result).isTrue()
+        assertThat(result)
+          .isTrue()
         DatabaseSnapshot(parents = listOf(expectedValue))
       }
     )
@@ -197,7 +198,9 @@ internal class DirectTriggerInvalidationTest(
       before = before,
       operation = {
         terminal.select(
-          execute = { modelCase.executePersist(value = value) },
+          execute = {
+            modelCase.executePersist(value = value)
+          },
           observe = {
             modelCase.observePersist(
               adapter = adapter,
@@ -248,7 +251,9 @@ internal class DirectTriggerInvalidationTest(
       before = before,
       operation = {
         terminal.select(
-          execute = { modelCase.executePersist(value = updatedValue) },
+          execute = {
+            modelCase.executePersist(value = updatedValue)
+          },
           observe = {
             modelCase.observePersist(
               adapter = adapter,
@@ -258,7 +263,8 @@ internal class DirectTriggerInvalidationTest(
         )
       },
       expected = { result ->
-        assertThat(result).isEqualTo(EntityPersistResult.Updated)
+        assertThat(result)
+          .isEqualTo(EntityPersistResult.Updated)
         DatabaseSnapshot(parents = listOf(expectedValue))
       }
     )
@@ -273,16 +279,16 @@ internal class DirectTriggerInvalidationTest(
       count = 2
     )
     val before = captureDatabaseSnapshot(modelCase = modelCase)
-    val expected = DatabaseSnapshot(
-      parents = before.parents.drop(1)
-    )
+    val expected = DatabaseSnapshot(parents = before.parents.drop(1))
     assertOneQueryInvalidation(
       adapter = adapter,
       modelCase = modelCase,
       before = before,
       operation = {
         terminal.select(
-          execute = { modelCase.executeDelete(value = before.parents.first()) },
+          execute = {
+            modelCase.executeDelete(value = before.parents.first())
+          },
           observe = {
             modelCase.observeDelete(
               adapter = adapter,
@@ -292,7 +298,8 @@ internal class DirectTriggerInvalidationTest(
         )
       },
       expected = { result ->
-        assertThat(result).isEqualTo(1)
+        assertThat(result)
+          .isEqualTo(1)
         expected
       }
     )
@@ -319,7 +326,8 @@ internal class DirectTriggerInvalidationTest(
         )
       },
       expected = { result ->
-        assertThat(result).isEqualTo(3)
+        assertThat(result)
+          .isEqualTo(3)
         expected
       }
     )

@@ -18,7 +18,10 @@ data class SubmoduleSessionView(
   companion object {
     @ViewQuery
     val query = SELECT
-      .COLUMNS(SUBMODULE_SESSION_VALUE.ID, SUBMODULE_SESSION_VALUE.VALUE)
+      .COLUMNS(
+        SUBMODULE_SESSION_VALUE.ID,
+        SUBMODULE_SESSION_VALUE.VALUE
+      )
       .FROM(SUBMODULE_SESSION_VALUE)
   }
 }

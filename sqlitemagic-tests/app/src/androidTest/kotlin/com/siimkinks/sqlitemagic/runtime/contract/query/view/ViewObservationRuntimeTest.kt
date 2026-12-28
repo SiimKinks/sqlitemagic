@@ -85,14 +85,21 @@ internal class ViewObservationRuntimeTest(
         changedAuthor
           .update()
           .execute()
-      ).isTrue()
-      val refreshed = ReviewRelationshipBookView(book = insertedBook.copy(author = changedAuthor))
+      )
+      .isTrue()
+      val refreshed = ReviewRelationshipBookView(
+        book = insertedBook.copy(
+          author = changedAuthor
+        )
+      )
       observer.assertValuesOnly(listOf(initial), listOf(refreshed))
 
       assertThat(
-        insertedBook.delete()
+        insertedBook
+          .delete()
           .execute()
-      ).isEqualTo(1)
+      )
+      .isEqualTo(1)
       observer.assertValuesOnly(listOf(initial), listOf(refreshed), emptyList())
 
       observer.dispose()
@@ -101,8 +108,8 @@ internal class ViewObservationRuntimeTest(
           id = 24L,
           author = changedAuthor
         )
-          .insert()
-          .execute(),
+        .insert()
+        .execute(),
         modelName = "ReaderRelationshipBook"
       )
       observer.assertValueCount(3)
@@ -148,10 +155,12 @@ internal class ViewObservationRuntimeTest(
       observer.assertValuesOnly(listOf(row), listOf(row, row))
 
       assertThat(
-        filter.copy(name = "Grace")
+        filter
+          .copy(name = "Grace")
           .update()
           .execute()
-      ).isTrue()
+      )
+      .isTrue()
       observer.assertValuesOnly(listOf(row), listOf(row, row), emptyList())
 
       assertThat(
@@ -159,14 +168,20 @@ internal class ViewObservationRuntimeTest(
           id = 1L,
           name = "Grace"
         )
-          .update()
-          .execute()
-      ).isTrue()
+        .update()
+        .execute()
+      )
+      .isTrue()
       val changed = ViewObservationDependencies(
         id = 1L,
         name = "Grace"
       )
-      observer.assertValuesOnly(listOf(row), listOf(row, row), emptyList(), listOf(changed, changed))
+      observer.assertValuesOnly(
+        listOf(row),
+        listOf(row, row),
+        emptyList(),
+        listOf(changed, changed)
+      )
 
       observer.dispose()
       insert(
@@ -210,10 +225,12 @@ internal class ViewObservationRuntimeTest(
       .assertValuesOnly(listOf(initial))
     try {
       assertThat(
-        deepest.copy(name = "Grace")
+        deepest
+          .copy(name = "Grace")
           .update()
           .execute()
-      ).isTrue()
+      )
+      .isTrue()
       observer.assertValuesOnly(listOf(initial), emptyList())
     } finally {
       observer.dispose()
@@ -228,7 +245,11 @@ internal class ViewObservationRuntimeTest(
         name = "Ada"
       )
     )
-    val initial = ViewObservationOuter(inner = ViewObservationInner(name = "Ada"))
+    val initial = ViewObservationOuter(
+      inner = ViewObservationInner(
+        name = "Ada"
+      )
+    )
     val observer = adapter
       .runQuery(SELECT.FROM(VIEW_OBSERVATION_OUTER))
       .record()
@@ -247,12 +268,19 @@ internal class ViewObservationRuntimeTest(
           id = 1L,
           name = "Grace"
         )
-          .update()
-          .execute()
-      ).isTrue()
+        .update()
+        .execute()
+      )
+      .isTrue()
       observer.assertValuesOnly(
         listOf(initial),
-        listOf(ViewObservationOuter(inner = ViewObservationInner(name = "Grace")))
+        listOf(
+          ViewObservationOuter(
+            inner = ViewObservationInner(
+              name = "Grace"
+            )
+          )
+        )
       )
     } finally {
       observer.dispose()
@@ -260,91 +288,95 @@ internal class ViewObservationRuntimeTest(
   }
 
   @Test
-  fun viewReadsAndObservesTheOuterOperationsConnection() =
-    withNamedDatabase(databaseName = NAMED_DATABASE) { application ->
-      openNamedConnection(
-        application = application,
-        databaseName = NAMED_DATABASE,
-        database = SqliteMagicDatabase()
-      ).use { named ->
-        insert(
+  fun viewReadsAndObservesTheOuterOperationsConnection() = withNamedDatabase(
+    databaseName = NAMED_DATABASE
+  ) { application ->
+    openNamedConnection(
+      application = application,
+      databaseName = NAMED_DATABASE,
+      database = SqliteMagicDatabase()
+    )
+    .use { named ->
+      insert(
+        QueryCompositionAuthor(
+          id = 1L,
+          name = "default"
+        )
+      )
+      insert(
+        value = QueryCompositionAuthor(
+          id = 1L,
+          name = "named"
+        ),
+        connection = named
+      )
+      val defaultQuery = SELECT
+        .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
+        .compile()
+      val namedQuery = SELECT
+        .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
+        .usingConnection(named)
+        .compile()
+      val defaultInitial = QueryCompositionAuthorView(
+        name = "default",
+        id = 1L
+      )
+      val namedInitial = QueryCompositionAuthorView(
+        name = "named",
+        id = 1L
+      )
+      assertThat(defaultQuery.execute())
+        .containsExactly(defaultInitial)
+      assertThat(namedQuery.execute())
+        .containsExactly(namedInitial)
+
+      val defaultObserver = adapter
+        .runQuery(defaultQuery)
+        .record()
+        .assertValuesOnly(listOf(defaultInitial))
+      val namedObserver = adapter
+        .runQuery(namedQuery)
+        .record()
+        .assertValuesOnly(listOf(namedInitial))
+      try {
+        assertThat(
           QueryCompositionAuthor(
             id = 1L,
-            name = "default"
+            name = "named changed"
           )
-        )
-        insert(
-          value = QueryCompositionAuthor(
-            id = 1L,
-            name = "named"
-          ),
-          connection = named
-        )
-        val defaultQuery = SELECT
-          .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
-          .compile()
-        val namedQuery = SELECT
-          .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
+          .update()
           .usingConnection(named)
-          .compile()
-        val defaultInitial = QueryCompositionAuthorView(
-          name = "default",
+          .execute()
+        )
+        .isTrue()
+        val namedChanged = QueryCompositionAuthorView(
+          name = "named changed",
           id = 1L
         )
-        val namedInitial = QueryCompositionAuthorView(
-          name = "named",
+        namedObserver.assertValuesOnly(listOf(namedInitial), listOf(namedChanged))
+        defaultObserver.assertValuesOnly(listOf(defaultInitial))
+
+        assertThat(
+          QueryCompositionAuthor(
+            id = 1L,
+            name = "default changed"
+          )
+          .update()
+          .execute()
+        )
+        .isTrue()
+        val defaultChanged = QueryCompositionAuthorView(
+          name = "default changed",
           id = 1L
         )
-        assertThat(defaultQuery.execute())
-          .containsExactly(defaultInitial)
-        assertThat(namedQuery.execute())
-          .containsExactly(namedInitial)
-
-        val defaultObserver = adapter
-          .runQuery(defaultQuery)
-          .record()
-          .assertValuesOnly(listOf(defaultInitial))
-        val namedObserver = adapter
-          .runQuery(namedQuery)
-          .record()
-          .assertValuesOnly(listOf(namedInitial))
-        try {
-          assertThat(
-            QueryCompositionAuthor(
-              id = 1L,
-              name = "named changed"
-            )
-              .update()
-              .usingConnection(named)
-              .execute()
-          ).isTrue()
-          val namedChanged = QueryCompositionAuthorView(
-            name = "named changed",
-            id = 1L
-          )
-          namedObserver.assertValuesOnly(listOf(namedInitial), listOf(namedChanged))
-          defaultObserver.assertValuesOnly(listOf(defaultInitial))
-
-          assertThat(
-            QueryCompositionAuthor(
-              id = 1L,
-              name = "default changed"
-            )
-              .update()
-              .execute()
-          ).isTrue()
-          val defaultChanged = QueryCompositionAuthorView(
-            name = "default changed",
-            id = 1L
-          )
-          defaultObserver.assertValuesOnly(listOf(defaultInitial), listOf(defaultChanged))
-          namedObserver.assertValuesOnly(listOf(namedInitial), listOf(namedChanged))
-        } finally {
-          defaultObserver.dispose()
-          namedObserver.dispose()
-        }
+        defaultObserver.assertValuesOnly(listOf(defaultInitial), listOf(defaultChanged))
+        namedObserver.assertValuesOnly(listOf(namedInitial), listOf(namedChanged))
+      } finally {
+        defaultObserver.dispose()
+        namedObserver.dispose()
       }
     }
+  }
 
   private fun insert(
     value: QueryCompositionAuthor,
@@ -364,14 +396,18 @@ internal class ViewObservationRuntimeTest(
     modelName = "ViewObservationJoin"
   )
 
-  private fun insert(value: ViewObservationFilter) = insertedResult(
+  private fun insert(
+    value: ViewObservationFilter
+  ) = insertedResult(
     result = value
       .insert()
       .execute(),
     modelName = "ViewObservationFilter"
   )
 
-  private fun insert(value: ViewObservationDeepest) = insertedResult(
+  private fun insert(
+    value: ViewObservationDeepest
+  ) = insertedResult(
     result = value
       .insert()
       .execute(),

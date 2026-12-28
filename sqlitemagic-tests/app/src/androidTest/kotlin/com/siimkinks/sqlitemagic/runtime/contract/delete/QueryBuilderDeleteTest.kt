@@ -33,11 +33,14 @@ internal class QueryBuilderDeleteTest {
 
     val affectedRows = DELETE
       .FROM(SIMPLE_MUTABLE_ENTITY)
-      .WHERE("simple_mutable_entity.value = ?".expr(BOOLEAN, "second"))
+      .WHERE(
+        "simple_mutable_entity.value = ?".expr(BOOLEAN, "second")
+      )
       .compile()
       .execute()
 
-    assertThat(affectedRows).isEqualTo(1)
+    assertThat(affectedRows)
+      .isEqualTo(1)
     assertSimpleRows(first)
   }
 
@@ -62,22 +65,20 @@ internal class QueryBuilderDeleteTest {
       .assertValuesOnly(listOf(first, second))
     val deleteSecond = (DELETE FROM SIMPLE_MUTABLE_ENTITY) WHERE (SIMPLE_MUTABLE_ENTITY.ID IS checkNotNull(second.id))
     try {
-      val affectedRows = deleteSecond.compile()
+      val affectedRows = deleteSecond
+        .compile()
         .execute()
 
-      assertThat(affectedRows).isEqualTo(1)
-      observer.assertValuesOnly(
-        listOf(first, second),
-        listOf(first)
-      )
+      assertThat(affectedRows)
+        .isEqualTo(1)
+      observer.assertValuesOnly(listOf(first, second), listOf(first))
       assertThat(
-        deleteSecond.compile()
+        deleteSecond
+          .compile()
           .execute()
-      ).isEqualTo(0)
-      observer.assertValuesOnly(
-        listOf(first, second),
-        listOf(first)
       )
+      .isEqualTo(0)
+      observer.assertValuesOnly(listOf(first, second), listOf(first))
       assertSimpleRows(first)
     } finally {
       observer.dispose()
@@ -99,10 +100,12 @@ internal class QueryBuilderDeleteTest {
       )
     )
 
-    val affectedRows = (DELETE FROM SIMPLE_MUTABLE_ENTITY).compile()
+    val affectedRows = (DELETE FROM SIMPLE_MUTABLE_ENTITY)
+      .compile()
       .execute()
 
-    assertThat(affectedRows).isEqualTo(2)
+    assertThat(affectedRows)
+      .isEqualTo(2)
     assertSimpleRows()
   }
 }

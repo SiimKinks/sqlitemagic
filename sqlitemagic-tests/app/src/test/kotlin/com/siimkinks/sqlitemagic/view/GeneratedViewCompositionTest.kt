@@ -29,11 +29,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 internal class GeneratedViewCompositionTest {
-  private fun <T> SelectQuery<T, *>.readRow(vararg values: Any?) = takeFirst()
-    .mapRows(
-      statement = statementOf(*values),
-      isDisposed = { false }
-    )
+  private fun <T> SelectQuery<T, *>.readRow(
+    vararg values: Any?
+  ) = takeFirst().mapRows(
+    statement = statementOf(*values),
+    isDisposed = { false }
+  )
 
   @Test
   fun `nullable field lists fill nullable blocks of an outer join definition`() {
@@ -49,7 +50,8 @@ internal class GeneratedViewCompositionTest {
         flat.readRow(7L, "Ada", null, null),
         flat.readRow(7L, "Ada", "Ada", 3L)
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderOuterJoinedBlockView(
           author = ada,
@@ -69,7 +71,8 @@ internal class GeneratedViewCompositionTest {
         related.readRow(7L, "Ada", null, null, null, null),
         related.readRow(7L, "Ada", 1L, 7L, 7L, "Ada")
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderOuterJoinedRelationshipBlockView(
           owner = ada,
@@ -84,11 +87,12 @@ internal class GeneratedViewCompositionTest {
         )
       )
     )
-    assertThat(READER_OUTER_JOINED_BLOCK_VIEW.viewDefinition?.sql).isEqualTo(
-      """SELECT "author"."id" AS "author.id", "author"."name" AS "author.name", "row"."code" AS "row.code", """ +
-          """"row"."count" AS "row.count" FROM "main"."reader_relationship_author" AS "author" """ +
-          """LEFT JOIN "main"."reader_no_id_projection" AS "row" ON "author"."name" = "row"."code""""
-    )
+    assertThat(READER_OUTER_JOINED_BLOCK_VIEW.viewDefinition?.sql)
+      .isEqualTo(
+        """SELECT "author"."id" AS "author.id", "author"."name" AS "author.name", "row"."code" AS "row.code", """ +
+            """"row"."count" AS "row.count" FROM "main"."reader_relationship_author" AS "author" """ +
+            """LEFT JOIN "main"."reader_no_id_projection" AS "row" ON "author"."name" = "row"."code""""
+      )
   }
 
   @Test
@@ -126,7 +130,8 @@ internal class GeneratedViewCompositionTest {
         prefixed.readRow("Ada", 7L, "Ada"),
         rootSecond.readRow(9L, "Grace", 7L, "Ada")
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       List(size = 3) {
         ReviewStarAuthorView(
           id = 7L,
@@ -157,7 +162,10 @@ internal class GeneratedViewCompositionTest {
       .FROM(view)
       .mapTo(view)
 
-    assertThat((SELECT FROM view).readRow("tail", 1L, 2L, 2L, "Ada")).isEqualTo(expected)
+    assertThat(
+      (SELECT FROM view).readRow("tail", 1L, 2L, 2L, "Ada")
+    )
+    .isEqualTo(expected)
     assertThat(assertThrows<IllegalArgumentException>(partial::compile))
       .hasMessageThat()
       .isEqualTo(
@@ -168,7 +176,16 @@ internal class GeneratedViewCompositionTest {
   @Test
   fun `nested view blocks read the same model through the view and an alias`() {
     val view = READER_NESTED_SPANS_VIEW
-    val values = arrayOf<Any?>("inner-tail", 1L, 2L, 2L, "Ada", "repeat-tail", "Left", "Right")
+    val values = arrayOf<Any?>(
+      "inner-tail",
+      1L,
+      2L,
+      2L,
+      "Ada",
+      "repeat-tail",
+      "Left",
+      "Right"
+    )
     val expected = ReaderNestedSpansView(
       relationship = ReaderRelationshipTrailingScalarView(
         book = ReaderRelationshipBook(
@@ -192,7 +209,8 @@ internal class GeneratedViewCompositionTest {
         (SELECT FROM view).readRow(*values),
         (SELECT FROM (view AS "nested_spans")).readRow(*values)
       )
-    ).isEqualTo(listOf(expected, expected))
+    )
+    .isEqualTo(listOf(expected, expected))
   }
 
   @Test
@@ -204,7 +222,12 @@ internal class GeneratedViewCompositionTest {
       .INNER_JOIN(joinedView)
       .ON(root.VALUE IS joinedView.QUERY_COMPOSITION_AUTHOR_NAME)
 
-    assertThat(query.compile().sql).isEqualTo(
+    assertThat(
+      query
+        .compile()
+        .sql
+    )
+    .isEqualTo(
       """SELECT "entity_with_relationship"."id", "entity_with_relationship"."value", """ +
           """"entity_with_relationship"."related_entity", "entity_with_relationship"."count" """ +
           """FROM "main"."entity_with_relationship" """ +

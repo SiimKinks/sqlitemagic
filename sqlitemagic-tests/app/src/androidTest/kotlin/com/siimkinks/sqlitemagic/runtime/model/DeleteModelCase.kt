@@ -13,7 +13,9 @@ data class StandardDeleteBuilders<T>(
 )
 
 interface DeleteModelCase<T> : InsertModelCase<T> {
-  fun executeDelete(value: T): Int
+  fun executeDelete(
+    value: T
+  ): Int
 
   fun observeDelete(
     adapter: ReactiveAdapter,
@@ -22,7 +24,9 @@ interface DeleteModelCase<T> : InsertModelCase<T> {
 }
 
 interface BulkDeleteModelCase<T> : DeleteModelCase<T> {
-  fun executeBulkDelete(values: Collection<T>): Int
+  fun executeBulkDelete(
+    values: Collection<T>
+  ): Int
 
   fun observeBulkDelete(
     adapter: ReactiveAdapter,
@@ -33,20 +37,28 @@ interface BulkDeleteModelCase<T> : DeleteModelCase<T> {
 interface TableDeleteModelCase<T> : InsertModelCase<T> {
   fun executeTableDelete(): Int
 
-  fun observeTableDelete(adapter: ReactiveAdapter): ReactiveOperation<Int>
+  fun observeTableDelete(
+    adapter: ReactiveAdapter
+  ): ReactiveOperation<Int>
 }
 
 interface ReferencedDeleteModelCase<T, R> : InsertModelCase<T>, RecursiveModelCase<T> {
-  fun relatedDeleteValues(value: T): List<R>
+  fun relatedDeleteValues(
+    value: T
+  ): List<R>
 
-  fun executeRelatedDelete(value: R): Int
+  fun executeRelatedDelete(
+    value: R
+  ): Int
 
   fun observeRelatedDelete(
     adapter: ReactiveAdapter,
     value: R
   ): ReactiveOperation<Int>
 
-  fun executeRelatedBulkDelete(values: Collection<R>): Int
+  fun executeRelatedBulkDelete(
+    values: Collection<R>
+  ): Int
 
   fun observeRelatedBulkDelete(
     adapter: ReactiveAdapter,
@@ -55,16 +67,23 @@ interface ReferencedDeleteModelCase<T, R> : InsertModelCase<T>, RecursiveModelCa
 
   fun executeRelatedTableDelete(): Int
 
-  fun observeRelatedTableDelete(adapter: ReactiveAdapter): ReactiveOperation<Int>
+  fun observeRelatedTableDelete(
+    adapter: ReactiveAdapter
+  ): ReactiveOperation<Int>
 
-  override fun relatedValues(value: T): List<*> = relatedDeleteValues(value)
+  override fun relatedValues(
+    value: T
+  ): List<*> = relatedDeleteValues(value)
 }
 
 interface StandardDeleteModelCase<T> : DeleteModelCase<T> {
-  fun delete(value: T): EntityDeleteBuilder
+  fun delete(
+    value: T
+  ): EntityDeleteBuilder
 
-  override fun executeDelete(value: T) = delete(value)
-    .execute()
+  override fun executeDelete(
+    value: T
+  ) = delete(value).execute()
 
   override fun observeDelete(
     adapter: ReactiveAdapter,
@@ -75,21 +94,25 @@ interface StandardDeleteModelCase<T> : DeleteModelCase<T> {
 interface StandardTableDeleteModelCase<T> : TableDeleteModelCase<T> {
   fun deleteTable(): EntityDeleteTableBuilder
 
-  override fun executeTableDelete() = deleteTable()
-    .execute()
+  override fun executeTableDelete() = deleteTable().execute()
 
-  override fun observeTableDelete(adapter: ReactiveAdapter) = adapter.observe(deleteTable())
+  override fun observeTableDelete(
+    adapter: ReactiveAdapter
+  ) = adapter.observe(deleteTable())
 }
 
-interface StandardBulkDeleteModelCase<T> :
-  BulkDeleteModelCase<T>,
-  StandardDeleteModelCase<T>,
-  StandardTableDeleteModelCase<T> {
+interface StandardBulkDeleteModelCase<T> : BulkDeleteModelCase<T>,
+    StandardDeleteModelCase<T>,
+    StandardTableDeleteModelCase<T> {
   val deleteBuilders: StandardDeleteBuilders<T>
 
-  override fun delete(value: T) = deleteBuilders.delete(value)
+  override fun delete(
+    value: T
+  ) = deleteBuilders.delete(value)
 
-  override fun executeBulkDelete(values: Collection<T>) = deleteBuilders
+  override fun executeBulkDelete(
+    values: Collection<T>
+  ) = deleteBuilders
     .bulkDelete(values)
     .execute()
 
@@ -98,6 +121,5 @@ interface StandardBulkDeleteModelCase<T> :
     values: Collection<T>
   ) = adapter.observe(deleteBuilders.bulkDelete(values))
 
-  override fun deleteTable() = deleteBuilders
-    .deleteTable()
+  override fun deleteTable() = deleteBuilders.deleteTable()
 }

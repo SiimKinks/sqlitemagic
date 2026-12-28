@@ -125,21 +125,24 @@ internal class AlternateConnectionManagerIntegrationTest {
         table = SIMPLE_MUTABLE_ENTITY,
         connection = connection
       )
-    ).containsExactly(inserted)
+    )
+    .containsExactly(inserted)
     assertThat(
       SELECT
         .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
         .FROM(SIMPLE_MUTABLE_ENTITY)
         .usingConnection(connection)
         .execute()
-    ).containsExactly("query-inserted")
+    )
+    .containsExactly("query-inserted")
     assertThat(
       SELECT
         .RAW("SELECT value FROM simple_mutable_entity ORDER BY id")
         .readAs(STRING)
         .usingConnection(connection)
         .execute()
-    ).containsExactly("query-inserted")
+    )
+    .containsExactly("query-inserted")
 
     assertThat(
       UPDATE
@@ -148,14 +151,16 @@ internal class AlternateConnectionManagerIntegrationTest {
         .WHERE(SIMPLE_MUTABLE_ENTITY.ID IS insertedId)
         .usingConnection(connection)
         .execute()
-    ).isEqualTo(1)
+    )
+    .isEqualTo(1)
     assertThat(
       SELECT
         .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
         .FROM(SIMPLE_MUTABLE_ENTITY)
         .usingConnection(connection)
         .execute()
-    ).containsExactly("builder-updated")
+    )
+    .containsExactly("builder-updated")
 
     assertThat(
       DELETE
@@ -163,7 +168,8 @@ internal class AlternateConnectionManagerIntegrationTest {
         .WHERE(SIMPLE_MUTABLE_ENTITY.ID IS insertedId)
         .usingConnection(connection)
         .execute()
-    ).isEqualTo(1)
+    )
+    .isEqualTo(1)
     assertRowsIgnoringOrder(
       table = SIMPLE_MUTABLE_ENTITY,
       connection = connection,
@@ -298,13 +304,16 @@ internal class AlternateConnectionManagerIntegrationTest {
     }
   }
 
-  private fun withAlternateConnection(test: (DbConnection) -> Unit) =
-    withNamedDatabase(databaseName = ALTERNATE_DATABASE_NAME) {
-      openAlternateConnection(application = it)
-        .use(test)
-    }
+  private fun withAlternateConnection(
+    test: (DbConnection) -> Unit
+  ) = withNamedDatabase(databaseName = ALTERNATE_DATABASE_NAME) {
+    openAlternateConnection(application = it)
+      .use(test)
+  }
 
-  private fun openAlternateConnection(application: Application) = openNamedConnection(
+  private fun openAlternateConnection(
+    application: Application
+  ) = openNamedConnection(
     application = application,
     databaseName = ALTERNATE_DATABASE_NAME
   )
@@ -316,14 +325,16 @@ internal class AlternateConnectionManagerIntegrationTest {
     .observe()
     .runQuery()
 
-  private fun temporaryTableNames(connection: DbConnection) = setOf("main_session_value", "submodule_session_value")
-    .intersect(
-      schemaObjectNames(
-        master = SQLITE_TEMP_MASTER,
-        type = "table",
-        connection = connection
-      ).toSet()
+  private fun temporaryTableNames(
+    connection: DbConnection
+  ) = setOf("main_session_value", "submodule_session_value").intersect(
+    schemaObjectNames(
+      master = SQLITE_TEMP_MASTER,
+      type = "table",
+      connection = connection
     )
+    .toSet()
+  )
 
   private fun assertDefaultPersistentTablesEmpty() {
     assertRowsIgnoringOrder(

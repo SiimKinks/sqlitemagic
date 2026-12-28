@@ -52,7 +52,8 @@ internal class DatabaseMigrationTest {
         second = "Mary Jane",
         third = "MARY JANE"
       )
-    ).forEach { (label, original, uppercase) ->
+    )
+    .forEach { (label, original, uppercase) ->
       migrationHelper().use { helper ->
         helper
           .createDatabase(
@@ -113,7 +114,8 @@ internal class DatabaseMigrationTest {
         second = "MARY JANE",
         third = "mary jane"
       )
-    ).forEach { (label, original, slug) ->
+    )
+    .forEach { (label, original, slug) ->
       migrationHelper().use { helper ->
         helper
           .createDatabase(
@@ -171,7 +173,8 @@ internal class DatabaseMigrationTest {
           listOf(
             listOf("alpha", "invoice", 7L, 12L, "obsolete personal memo"),
             listOf("bravo", "invoice", 7L, 25L, null)
-          ).forEach { values ->
+          )
+          .forEach { values ->
             database.execute(
               sql = "INSERT INTO migration_entry(account,reference,person,amount,memo) VALUES (?,?,?,?,?)",
               bindArgs = values
@@ -186,7 +189,14 @@ internal class DatabaseMigrationTest {
         )
         .use { database ->
           val expectedEntries = MigrationTestResult(
-            columns = listOf("id", "account", "reference", "person", "amount", "status"),
+            columns = listOf(
+              "id",
+              "account",
+              "reference",
+              "person",
+              "amount",
+              "status"
+            ),
             rows = listOf(
               listOf(1L, "alpha", "invoice", 7L, 12.0, "posted"),
               listOf(2L, "bravo", "invoice", 7L, 25.0, "posted")
@@ -195,7 +205,7 @@ internal class DatabaseMigrationTest {
           assertThat(
             database.query("SELECT id,account,reference,person,amount,status FROM migration_entry ORDER BY id")
           )
-            .isEqualTo(expectedEntries)
+          .isEqualTo(expectedEntries)
           assertThat(database.query("SELECT id,name,name_length,slug FROM migration_person_summary ORDER BY id"))
             .isEqualTo(
               MigrationTestResult(
@@ -203,9 +213,7 @@ internal class DatabaseMigrationTest {
                 rows = listOf(listOf(7L, "O'BRIEN", 7L, "o'brien"))
               )
             )
-          assertThat(
-            database.query("SELECT id,amount,label,status,reference FROM migration_entry_summary ORDER BY id")
-          )
+          assertThat(database.query("SELECT id,amount,label,status,reference FROM migration_entry_summary ORDER BY id"))
             .isEqualTo(
               MigrationTestResult(
                 columns = listOf("id", "amount", "label", "status", "reference"),
@@ -226,22 +234,21 @@ internal class DatabaseMigrationTest {
           assertThat(
             database.query("SELECT id,account,reference,person,amount,status FROM migration_entry ORDER BY id")
           )
-            .isEqualTo(
-              MigrationTestResult(
-                columns = expectedEntries.columns,
-                rows = listOf(
-                  listOf(2L, "bravo", "invoice", 7L, 25.0, "posted"),
-                  listOf(3L, "bravo", "new", null, 0.0, "posted")
-                )
+          .isEqualTo(
+            MigrationTestResult(
+              columns = expectedEntries.columns,
+              rows = listOf(
+                listOf(2L, "bravo", "invoice", 7L, 25.0, "posted"),
+                listOf(3L, "bravo", "new", null, 0.0, "posted")
               )
             )
-          assertThat(database.query("SELECT id,label FROM migration_account ORDER BY id"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "label"),
-                rows = listOf(listOf("bravo", "Business"))
-              )
+          )
+          assertThat(database.query("SELECT id,label FROM migration_account ORDER BY id")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "label"),
+              rows = listOf(listOf("bravo", "Business"))
             )
+          )
         }
     }
   }
@@ -284,7 +291,8 @@ internal class DatabaseMigrationTest {
           listOf(
             listOf(12L, "alpha", "invoice", 99.0),
             listOf(13L, "bravo", "invoice", 20.0)
-          ).forEach { values ->
+          )
+          .forEach { values ->
             database.execute(
               sql = "INSERT OR IGNORE INTO migration_entry(id,account,reference,amount) VALUES (?,?,?,?)",
               bindArgs = values
@@ -294,19 +302,22 @@ internal class DatabaseMigrationTest {
             listOf(8L, "DUPLICATE", "alice"),
             listOf(9L, "DRAFT ONE", null),
             listOf(10L, "DRAFT TWO", null)
-          ).forEach { values ->
+          )
+          .forEach { values ->
             database.execute(
               sql = "INSERT OR IGNORE INTO migration_person(id,name,slug) VALUES (?,?,?)",
               bindArgs = values
             )
           }
-          assertThat(database.query("SELECT id,label FROM migration_account ORDER BY id"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "label"),
-                rows = listOf(listOf("alpha", "Personal"), listOf("bravo", "Business"))
+          assertThat(database.query("SELECT id,label FROM migration_account ORDER BY id")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "label"),
+              rows = listOf(
+                listOf("alpha", "Personal"),
+                listOf("bravo", "Business")
               )
             )
+          )
           assertThat(database.query("SELECT id,account,reference,amount,status FROM migration_entry ORDER BY id"))
             .isEqualTo(
               MigrationTestResult(
@@ -317,17 +328,16 @@ internal class DatabaseMigrationTest {
                 )
               )
             )
-          assertThat(database.query("SELECT id,name,name_length,slug FROM migration_person ORDER BY id"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "name", "name_length", "slug"),
-                rows = listOf(
-                  listOf(7L, "ALICE", 5L, "alice"),
-                  listOf(9L, "DRAFT ONE", null, null),
-                  listOf(10L, "DRAFT TWO", null, null)
-                )
+          assertThat(database.query("SELECT id,name,name_length,slug FROM migration_person ORDER BY id")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "name", "name_length", "slug"),
+              rows = listOf(
+                listOf(7L, "ALICE", 5L, "alice"),
+                listOf(9L, "DRAFT ONE", null, null),
+                listOf(10L, "DRAFT TWO", null, null)
               )
             )
+          )
         }
     }
   }
@@ -345,7 +355,8 @@ internal class DatabaseMigrationTest {
         second = null,
         third = null
       )
-    ).forEach { (label, city, phone) ->
+    )
+    .forEach { (label, city, phone) ->
       migrationHelper().use { helper ->
         val avatar = byteArrayOf(0, 1, 127, -1)
         helper
@@ -369,9 +380,17 @@ internal class DatabaseMigrationTest {
           .use { database ->
             val expected = MigrationTestResult(
               columns = listOf(
-                "id", "contact_city", "contact_phone", "contact_postal_code", "email", "rating", "avatar"
+                "id",
+                "contact_city",
+                "contact_phone",
+                "contact_postal_code",
+                "email",
+                "rating",
+                "avatar"
               ),
-              rows = listOf(listOf(7L, city, phone, null, "o'brien@example.com", 2.5, avatar))
+              rows = listOf(
+                listOf(7L, city, phone, null, "o'brien@example.com", 2.5, avatar)
+              )
             )
             assertWithMessage(label)
               .that(
@@ -411,20 +430,18 @@ internal class DatabaseMigrationTest {
           toVersion = 6
         )
         .use { database ->
-          assertThat(database.query("SELECT key,value FROM migration_setting ORDER BY key"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("key", "value"),
-                rows = listOf(listOf("theme", "dark"))
-              )
+          assertThat(database.query("SELECT key,value FROM migration_setting ORDER BY key")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("key", "value"),
+              rows = listOf(listOf("theme", "dark"))
             )
-          assertThat(database.query("SELECT id,label,country FROM migration_region ORDER BY id"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "label", "country"),
-                rows = listOf(listOf("eu", "Europe", "global"))
-              )
+          )
+          assertThat(database.query("SELECT id,label,country FROM migration_region ORDER BY id")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "label", "country"),
+              rows = listOf(listOf("eu", "Europe", "global"))
             )
+          )
         }
     }
   }
@@ -442,10 +459,7 @@ internal class DatabaseMigrationTest {
             sql = "INSERT INTO migration_person(id,name,name_length,slug) VALUES (?,?,?,?)",
             bindArgs = listOf(1L, null, null, null)
           )
-          listOf(
-            listOf("alpha", "Personal"),
-            listOf("beta", null)
-          ).forEach { account ->
+          listOf(listOf("alpha", "Personal"), listOf("beta", null)).forEach { account ->
             database.execute(
               sql = "INSERT INTO migration_account(id,label) VALUES (?,?)",
               bindArgs = account
@@ -456,16 +470,14 @@ internal class DatabaseMigrationTest {
             listOf(2L, "alpha", null, null, 1.5, "posted"),
             listOf(3L, "alpha", null, null, 2.5, "posted"),
             listOf(4L, "beta", "other", null, 3.5, "posted")
-          ).forEach { entry ->
+          )
+          .forEach { entry ->
             database.execute(
               sql = "INSERT INTO migration_entry(id,account,reference,person,amount,status) VALUES (?,?,?,?,?,?)",
               bindArgs = entry
             )
           }
-          listOf(
-            listOf("theme", null),
-            listOf(null, "orphan")
-          ).forEach { setting ->
+          listOf(listOf("theme", null), listOf(null, "orphan")).forEach { setting ->
             database.execute(
               sql = "INSERT INTO migration_setting(key,value) VALUES (?,?)",
               bindArgs = setting
@@ -479,34 +491,37 @@ internal class DatabaseMigrationTest {
           toVersion = 7
         )
         .use { database ->
-          assertThat(database.query("SELECT id,name,name_length,slug FROM migration_person"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "name", "name_length", "slug"),
-                rows = listOf(listOf(1L, "", null, null))
-              )
+          assertThat(database.query("SELECT id,name,name_length,slug FROM migration_person")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "name", "name_length", "slug"),
+              rows = listOf(listOf(1L, "", null, null))
             )
-          assertThat(database.query("SELECT id,label FROM migration_account"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "label"),
-                rows = listOf(listOf("alpha", "Personal"))
-              )
+          )
+          assertThat(database.query("SELECT id,label FROM migration_account")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "label"),
+              rows = listOf(listOf("alpha", "Personal"))
             )
-          assertThat(database.query("SELECT id,account,reference,person,amount,status FROM migration_entry"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "account", "reference", "person", "amount", "status"),
-                rows = listOf(listOf(1L, "alpha", "first", null, 0.0, "posted"))
-              )
+          )
+          assertThat(database.query("SELECT id,account,reference,person,amount,status FROM migration_entry")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf(
+                "id",
+                "account",
+                "reference",
+                "person",
+                "amount",
+                "status"
+              ),
+              rows = listOf(listOf(1L, "alpha", "first", null, 0.0, "posted"))
             )
-          assertThat(database.query("SELECT key,value FROM migration_setting"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("key", "value"),
-                rows = listOf(listOf("theme", ""))
-              )
+          )
+          assertThat(database.query("SELECT key,value FROM migration_setting")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("key", "value"),
+              rows = listOf(listOf("theme", ""))
             )
+          )
         }
     }
   }
@@ -536,20 +551,18 @@ internal class DatabaseMigrationTest {
           toVersion = 8
         )
         .use { database ->
-          assertThat(database.query("SELECT id,handle FROM migration_profile"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "handle"),
-                rows = emptyList()
-              )
+          assertThat(database.query("SELECT id,handle FROM migration_profile")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "handle"),
+              rows = emptyList()
             )
-          assertThat(database.query("SELECT id,name FROM migration_person"))
-            .isEqualTo(
-              MigrationTestResult(
-                columns = listOf("id", "name"),
-                rows = listOf(listOf(1L, "ADA"))
-              )
+          )
+          assertThat(database.query("SELECT id,name FROM migration_person")).isEqualTo(
+            MigrationTestResult(
+              columns = listOf("id", "name"),
+              rows = listOf(listOf(1L, "ADA"))
             )
+          )
         }
     }
   }

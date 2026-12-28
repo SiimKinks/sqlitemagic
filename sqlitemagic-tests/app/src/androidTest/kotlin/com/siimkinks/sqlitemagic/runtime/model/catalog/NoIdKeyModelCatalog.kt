@@ -25,13 +25,12 @@ internal object NoIdKeyModelCatalog {
   val cases: List<RuntimeModelCase<*>> = listOf(
     NoIdMultiUniqueEntityBySlug,
     NoIdMultiUniqueEntityByExternalKey,
-    NoIdUniqueAccountByAccount,
+    NoIdUniqueAccountByAccount
   )
 
-  private object NoIdMultiUniqueEntityBySlug :
-    BulkPersistModelCase<NoIdMultiUniqueEntity>,
-    BulkDeleteModelCase<NoIdMultiUniqueEntity>,
-    StandardTableDeleteModelCase<NoIdMultiUniqueEntity> {
+  private object NoIdMultiUniqueEntityBySlug : BulkPersistModelCase<NoIdMultiUniqueEntity>,
+      BulkDeleteModelCase<NoIdMultiUniqueEntity>,
+      StandardTableDeleteModelCase<NoIdMultiUniqueEntity> {
     override val name = "NoIdMultiUniqueEntityBySlug"
     override val table = NO_ID_MULTI_UNIQUE_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -42,19 +41,23 @@ internal object NoIdKeyModelCatalog {
       value = "no-id-multi-unique-value-$sequence"
     )
 
-    override fun insert(value: NoIdMultiUniqueEntity) = value.insert()
+    override fun insert(
+      value: NoIdMultiUniqueEntity
+    ) = value.insert()
 
-    override fun bulkInsert(values: List<NoIdMultiUniqueEntity>) = NoIdMultiUniqueEntitys
-      .insert(o = values)
+    override fun bulkInsert(
+      values: List<NoIdMultiUniqueEntity>
+    ) = NoIdMultiUniqueEntitys.insert(o = values)
 
     override fun expectedAfterInsert(
       value: NoIdMultiUniqueEntity,
       result: EntityInsertResult.Inserted
     ) = value
 
-    override fun updatedValue(value: NoIdMultiUniqueEntity, sequence: Int) = value.copy(
-      value = "no-id-multi-unique-updated-value-$sequence"
-    )
+    override fun updatedValue(
+      value: NoIdMultiUniqueEntity,
+      sequence: Int
+    ) = value.copy(value = "no-id-multi-unique-updated-value-$sequence")
 
     override fun executeUpdate(
       value: NoIdMultiUniqueEntity,
@@ -137,7 +140,9 @@ internal object NoIdKeyModelCatalog {
       byColumn = NO_ID_MULTI_UNIQUE_ENTITY.SLUG
     )
 
-    override fun executeBulkDelete(values: Collection<NoIdMultiUniqueEntity>) = NoIdMultiUniqueEntitys
+    override fun executeBulkDelete(
+      values: Collection<NoIdMultiUniqueEntity>
+    ) = NoIdMultiUniqueEntitys
       .delete(o = values)
       .execute(byColumn = NO_ID_MULTI_UNIQUE_ENTITY.SLUG)
 
@@ -154,10 +159,9 @@ internal object NoIdKeyModelCatalog {
     override fun toString() = name
   }
 
-  private object NoIdMultiUniqueEntityByExternalKey :
-    BulkPersistModelCase<NoIdMultiUniqueEntity>,
-    BulkDeleteModelCase<NoIdMultiUniqueEntity>,
-    StandardTableDeleteModelCase<NoIdMultiUniqueEntity> {
+  private object NoIdMultiUniqueEntityByExternalKey : BulkPersistModelCase<NoIdMultiUniqueEntity>,
+      BulkDeleteModelCase<NoIdMultiUniqueEntity>,
+      StandardTableDeleteModelCase<NoIdMultiUniqueEntity> {
     override val name = "NoIdMultiUniqueEntityByExternalKey"
     override val table = NO_ID_MULTI_UNIQUE_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -168,19 +172,23 @@ internal object NoIdKeyModelCatalog {
       value = "no-id-multi-unique-value-$sequence"
     )
 
-    override fun insert(value: NoIdMultiUniqueEntity) = value.insert()
+    override fun insert(
+      value: NoIdMultiUniqueEntity
+    ) = value.insert()
 
-    override fun bulkInsert(values: List<NoIdMultiUniqueEntity>) = NoIdMultiUniqueEntitys
-      .insert(o = values)
+    override fun bulkInsert(
+      values: List<NoIdMultiUniqueEntity>
+    ) = NoIdMultiUniqueEntitys.insert(o = values)
 
     override fun expectedAfterInsert(
       value: NoIdMultiUniqueEntity,
       result: EntityInsertResult.Inserted
     ) = value
 
-    override fun updatedValue(value: NoIdMultiUniqueEntity, sequence: Int) = value.copy(
-      value = "no-id-multi-unique-updated-value-$sequence"
-    )
+    override fun updatedValue(
+      value: NoIdMultiUniqueEntity,
+      sequence: Int
+    ) = value.copy(value = "no-id-multi-unique-updated-value-$sequence")
 
     override fun executeUpdate(
       value: NoIdMultiUniqueEntity,
@@ -263,7 +271,9 @@ internal object NoIdKeyModelCatalog {
       byColumn = NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY
     )
 
-    override fun executeBulkDelete(values: Collection<NoIdMultiUniqueEntity>) = NoIdMultiUniqueEntitys
+    override fun executeBulkDelete(
+      values: Collection<NoIdMultiUniqueEntity>
+    ) = NoIdMultiUniqueEntitys
       .delete(o = values)
       .execute(byColumn = NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY)
 
@@ -280,10 +290,9 @@ internal object NoIdKeyModelCatalog {
     override fun toString() = name
   }
 
-  private object NoIdUniqueAccountByAccount :
-    BulkPersistModelCase<NoIdUniqueAccount>,
-    BulkDeleteModelCase<NoIdUniqueAccount>,
-    StandardTableDeleteModelCase<NoIdUniqueAccount> {
+  private object NoIdUniqueAccountByAccount : BulkPersistModelCase<NoIdUniqueAccount>,
+      BulkDeleteModelCase<NoIdUniqueAccount>,
+      StandardTableDeleteModelCase<NoIdUniqueAccount> {
     override val name = "NoIdUniqueAccountByAccount"
     override val table = NO_ID_UNIQUE_ACCOUNT
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -295,17 +304,19 @@ internal object NoIdKeyModelCatalog {
 
     override fun insert(value: NoIdUniqueAccount) = value.insert()
 
-    override fun bulkInsert(values: List<NoIdUniqueAccount>) = NoIdUniqueAccounts
-      .insert(o = values)
+    override fun bulkInsert(
+      values: List<NoIdUniqueAccount>
+    ) = NoIdUniqueAccounts.insert(o = values)
 
     override fun expectedAfterInsert(
       value: NoIdUniqueAccount,
       result: EntityInsertResult.Inserted
     ) = value
 
-    override fun updatedValue(value: NoIdUniqueAccount, sequence: Int) = value.copy(
-      value = "no-id-unique-updated-value-$sequence"
-    )
+    override fun updatedValue(
+      value: NoIdUniqueAccount,
+      sequence: Int
+    ) = value.copy(value = "no-id-unique-updated-value-$sequence")
 
     override fun executeUpdate(
       value: NoIdUniqueAccount,
@@ -388,7 +399,9 @@ internal object NoIdKeyModelCatalog {
       byColumn = NO_ID_UNIQUE_ACCOUNT.ACCOUNT
     )
 
-    override fun executeBulkDelete(values: Collection<NoIdUniqueAccount>) = NoIdUniqueAccounts
+    override fun executeBulkDelete(
+      values: Collection<NoIdUniqueAccount>
+    ) = NoIdUniqueAccounts
       .delete(o = values)
       .execute(byColumn = NO_ID_UNIQUE_ACCOUNT.ACCOUNT)
 

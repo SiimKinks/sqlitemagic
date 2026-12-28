@@ -64,7 +64,8 @@ internal class QueryOperatorLifecycleTest(
         expected
           .delete()
           .execute()
-      ).isEqualTo(1)
+      )
+      .isEqualTo(1)
       observer.request(1)
       observer.assertValuesOnly(expected)
 
@@ -156,7 +157,8 @@ internal class QueryOperatorLifecycleTest(
         expected
           .delete()
           .execute()
-      ).isEqualTo(1)
+      )
+      .isEqualTo(1)
       observer.assertValuesOnly(defaultValue, expected)
 
       observer.request(1)

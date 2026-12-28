@@ -16,12 +16,8 @@ import io.reactivex.rxjava3.schedulers.Schedulers as RxJava3Schedulers
 @Database(
   name = DB_NAME,
   version = DB_VERSION,
-  submodules = [
-    SubmoduleDatabaseConfig::class,
-  ],
-  externalTransformers = [
-    ExternalTransformer::class,
-  ]
+  submodules = [SubmoduleDatabaseConfig::class],
+  externalTransformers = [ExternalTransformer::class]
 )
 class TestApp : Application() {
   override fun onCreate() {
@@ -32,7 +28,8 @@ class TestApp : Application() {
 
   fun initDb() {
     SqliteMagic.setLoggingEnabled(true)
-    SqliteMagic.builder(this)
+    SqliteMagic
+      .builder(this)
       .database(SqliteMagicDatabase())
       .driver(testDriver())
       .scheduleRxQueriesOn(Schedulers.trampoline())

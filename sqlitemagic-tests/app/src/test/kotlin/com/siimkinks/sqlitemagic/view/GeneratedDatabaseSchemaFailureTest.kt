@@ -33,7 +33,8 @@ internal class GeneratedDatabaseSchemaFailureTest {
       label = "local index",
       sqlPrefix = """CREATE UNIQUE INDEX IF NOT EXISTS main."no_id_value_unique_index" ON "no_id_entity""""
     )
-  ).map { case ->
+  )
+  .map { case ->
     dynamicTest(case.label) {
       assertSchemaFailure(case)
     }
@@ -44,39 +45,47 @@ internal class GeneratedDatabaseSchemaFailureTest {
     val manager = SqliteMagicDatabase()
     val view = PERSISTENT_EMAIL_READBACK_VIEW
 
-    assertThat(manager.dbName).isEqualTo(BuildConfig.DB_NAME)
-    assertThat(manager.submoduleNames?.toList()).containsExactly("Submodule")
-    assertThat(view.name).isEqualTo("persistent_email_readback")
+    assertThat(manager.dbName)
+      .isEqualTo(BuildConfig.DB_NAME)
+    assertThat(manager.submoduleNames?.toList())
+      .containsExactly("Submodule")
+    assertThat(view.name)
+      .isEqualTo("persistent_email_readback")
   }
 
   private fun assertSchemaFailure(case: FailureCase) {
     val failure = IllegalStateException("Injected ${case.label} schema failure")
     val executed = mutableListOf<String>()
     val connection = mock<SQLiteConnection>()
-    whenever(connection.inTransaction())
-      .thenAnswer { executed.lastOrNull { it in TRANSACTION_SQL } == "BEGIN IMMEDIATE" }
-    whenever(connection.prepare(any()))
-      .thenAnswer { invocation ->
-        val sql = invocation.getArgument<String>(0)
-        mock<SQLiteStatement>().also { statement ->
-          whenever(statement.step())
-            .thenAnswer {
-              executed += sql
-              if (sql.startsWith(case.sqlPrefix)) {
-                throw failure
-              }
-              false
-            }
+    whenever(connection.inTransaction()).thenAnswer {
+      executed.lastOrNull { it in TRANSACTION_SQL } == "BEGIN IMMEDIATE"
+    }
+    whenever(connection.prepare(any())).thenAnswer { invocation ->
+      val sql = invocation.getArgument<String>(0)
+      mock<SQLiteStatement>().also { statement ->
+        whenever(statement.step()).thenAnswer {
+          executed += sql
+          if (sql.startsWith(case.sqlPrefix)) {
+            throw failure
+          }
+          false
         }
       }
+    }
 
     val actualFailure = runCatching {
-      SqliteMagicDatabase().createSchema(connection)
-    }.exceptionOrNull()
+      SqliteMagicDatabase()
+        .createSchema(connection)
+    }
+    .exceptionOrNull()
 
     assertWithMessage(case.label)
       .that(executed.filter { it in TRANSACTION_SQL || it.startsWith(case.sqlPrefix) })
-      .containsExactly("BEGIN IMMEDIATE", executed.single { it.startsWith(case.sqlPrefix) }, "ROLLBACK")
+      .containsExactly(
+        "BEGIN IMMEDIATE",
+        executed.single { it.startsWith(case.sqlPrefix) },
+        "ROLLBACK"
+      )
       .inOrder()
     assertWithMessage(case.label)
       .that(actualFailure)

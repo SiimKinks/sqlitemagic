@@ -56,12 +56,11 @@ internal object ScalarModelCatalog {
     EntityWithIgnoredValueCase,
     BlobEntityCase,
     ScalarStorageEntityCase,
-    LibraryBookCase,
+    LibraryBookCase
   )
 
-  private object SimpleMutableEntityCase :
-    RepresentativeEmptyBulkModelCase<SimpleMutableEntity>,
-    TriggerModelCase<SimpleMutableEntity> {
+  private object SimpleMutableEntityCase : RepresentativeEmptyBulkModelCase<SimpleMutableEntity>,
+      TriggerModelCase<SimpleMutableEntity> {
     override val name = "SimpleMutableEntity"
     override val table = SIMPLE_MUTABLE_ENTITY
     override val rowIdExpectation = PRESENT
@@ -88,20 +87,25 @@ internal object ScalarModelCatalog {
       deleteTable = SimpleMutableEntitys::deleteTable
     )
 
-    override fun updatedValue(value: SimpleMutableEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: SimpleMutableEntity,
+      sequence: Int
+    ) = value.copy(
       value = "simple-mutable-entity-updated-$sequence",
       boxedBoolean = sequence % 2 == 0,
       primitiveBoolean = sequence % 2 != 0
     )
 
-    override fun expectedAfterInsert(value: SimpleMutableEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: SimpleMutableEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }
 
-  private object SimpleMutableEntityWithPresetAutoIdCase :
-    StandardBulkPersistModelCase<SimpleMutableEntity>,
-    StandardBulkDeleteModelCase<SimpleMutableEntity> {
+  private object SimpleMutableEntityWithPresetAutoIdCase : StandardBulkPersistModelCase<SimpleMutableEntity>,
+      StandardBulkDeleteModelCase<SimpleMutableEntity> {
     override val name = "SimpleMutableEntityWithPresetAutoId"
     override val table = SIMPLE_MUTABLE_ENTITY
     override val rowIdExpectation = PRESENT
@@ -128,27 +132,41 @@ internal object ScalarModelCatalog {
       deleteTable = SimpleMutableEntitys::deleteTable
     )
 
-    override fun updatedValue(value: SimpleMutableEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: SimpleMutableEntity,
+      sequence: Int
+    ) = value.copy(
       value = "preset-simple-mutable-entity-updated-$sequence",
       boxedBoolean = sequence % 2 != 0,
       primitiveBoolean = sequence % 2 == 0
     )
 
-    override fun expectedAfterInsert(value: SimpleMutableEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: SimpleMutableEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun verifyAfterInsert(value: SimpleMutableEntity, result: EntityInsertResult.Inserted) {
-      check(value.id != 9001L) { "Preset SimpleMutableEntity ID must be replaced by the generated row ID" }
-      check(value.id == result.rowId) { "Preset SimpleMutableEntity ID must equal the inserted row ID" }
+    override fun verifyAfterInsert(
+      value: SimpleMutableEntity,
+      result: EntityInsertResult.Inserted
+    ) {
+      check(value.id != 9001L) {
+        "Preset SimpleMutableEntity ID must be replaced by the generated row ID"
+      }
+      check(value.id == result.rowId) {
+        "Preset SimpleMutableEntity ID must equal the inserted row ID"
+      }
     }
 
     override fun toString() = name
   }
 
-  private object ImmutableValueWithNullableFieldsCase :
-    StandardNullOmittingPersistModelCase<ImmutableValueWithNullableFields>,
-    StandardBulkDeleteModelCase<ImmutableValueWithNullableFields>,
-    NullOmittingAllNullPersistModelCase<ImmutableValueWithNullableFields>,
-    SuccessfulModelProjectionCase<ImmutableValueWithNullableFields> {
+  private object ImmutableValueWithNullableFieldsCase : StandardNullOmittingPersistModelCase<
+    ImmutableValueWithNullableFields
+  >,
+      StandardBulkDeleteModelCase<ImmutableValueWithNullableFields>,
+      NullOmittingAllNullPersistModelCase<ImmutableValueWithNullableFields>,
+      SuccessfulModelProjectionCase<ImmutableValueWithNullableFields> {
     override val name = "ImmutableValueWithNullableFields"
     override val table = IMMUTABLE_VALUE_WITH_NULLABLE_FIELDS
     override val rowIdExpectation = PRESENT
@@ -158,7 +176,9 @@ internal object ScalarModelCatalog {
       IMMUTABLE_VALUE_WITH_NULLABLE_FIELDS.STRING
     )
 
-    override fun newValue(sequence: Int) = ImmutableValueWithNullableFields(
+    override fun newValue(
+      sequence: Int
+    ) = ImmutableValueWithNullableFields(
       id = null,
       string = "immutable-value-$sequence",
       aBoolean = null,
@@ -180,20 +200,28 @@ internal object ScalarModelCatalog {
       deleteTable = ImmutableValueWithNullableFieldss::deleteTable
     )
 
-    override fun updatedValue(value: ImmutableValueWithNullableFields, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: ImmutableValueWithNullableFields,
+      sequence: Int
+    ) = value.copy(
       string = "immutable-value-updated-$sequence",
       aBoolean = sequence % 2 == 0,
       integer = 100 + sequence
     )
 
-    override fun partialNullValue(sequence: Int) = ImmutableValueWithNullableFields(
+    override fun partialNullValue(
+      sequence: Int
+    ) = ImmutableValueWithNullableFields(
       id = null,
       string = "immutable-value-null-omitting-$sequence",
       aBoolean = null,
       integer = 200 + sequence
     )
 
-    override fun partialNullUpdatedValue(value: ImmutableValueWithNullableFields, sequence: Int) = value.copy(
+    override fun partialNullUpdatedValue(
+      value: ImmutableValueWithNullableFields,
+      sequence: Int
+    ) = value.copy(
       string = null,
       aBoolean = null,
       integer = 300 + sequence
@@ -211,21 +239,26 @@ internal object ScalarModelCatalog {
       integer = null
     )
 
-    override fun allNullValueForExistingRow(value: ImmutableValueWithNullableFields) = value.copy(
+    override fun allNullValueForExistingRow(
+      value: ImmutableValueWithNullableFields
+    ) = value.copy(
       string = null,
       aBoolean = null,
       integer = null
     )
 
-    override fun expectedAfterAllNullBulkInsert(actual: List<ImmutableValueWithNullableFields>) =
-      actual.map(::allNullValueForExistingRow)
+    override fun expectedAfterAllNullBulkInsert(
+      actual: List<ImmutableValueWithNullableFields>
+    ) = actual.map(::allNullValueForExistingRow)
 
     override fun expectedAfterInsert(
       value: ImmutableValueWithNullableFields,
       result: EntityInsertResult.Inserted
     ) = value.copy(id = checkNotNull(result.rowId))
 
-    override fun expectedAfterProjection(value: ImmutableValueWithNullableFields) = value.copy(
+    override fun expectedAfterProjection(
+      value: ImmutableValueWithNullableFields
+    ) = value.copy(
       aBoolean = null,
       integer = null
     )
@@ -235,16 +268,18 @@ internal object ScalarModelCatalog {
       actual: List<ImmutableValueWithNullableFields>
     ) = actual.map { persisted ->
       values
-        .single { value -> value.string == persisted.string && value.integer == persisted.integer }
+        .single { value ->
+          value.string == persisted.string &&
+              value.integer == persisted.integer
+        }
         .copy(id = persisted.id)
     }
 
     override fun toString() = name
   }
 
-  private object ImmutableValueWithFieldsCase :
-    StandardBulkPersistModelCase<ImmutableValueWithFields>,
-    StandardBulkDeleteModelCase<ImmutableValueWithFields> {
+  private object ImmutableValueWithFieldsCase : StandardBulkPersistModelCase<ImmutableValueWithFields>,
+      StandardBulkDeleteModelCase<ImmutableValueWithFields> {
     override val name = "ImmutableValueWithFields"
     override val table = IMMUTABLE_VALUE_WITH_FIELDS
     override val rowIdExpectation = PRESENT
@@ -274,7 +309,10 @@ internal object ScalarModelCatalog {
       deleteTable = ImmutableValueWithFieldss::deleteTable
     )
 
-    override fun updatedValue(value: ImmutableValueWithFields, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: ImmutableValueWithFields,
+      sequence: Int
+    ) = value.copy(
       stringValue = "transformed-updated-$sequence",
       aBoolean = sequence % 2 != 0,
       integer = 100 + sequence,
@@ -300,9 +338,8 @@ internal object ScalarModelCatalog {
     override fun toString() = name
   }
 
-  private object CustomColumnEntityCase :
-    StandardBulkPersistModelCase<CustomColumnEntity>,
-    StandardBulkDeleteModelCase<CustomColumnEntity> {
+  private object CustomColumnEntityCase : StandardBulkPersistModelCase<CustomColumnEntity>,
+      StandardBulkDeleteModelCase<CustomColumnEntity> {
     override val name = "CustomColumnEntity"
     override val table = CUSTOM_COLUMN_ENTITY
     override val rowIdExpectation = PRESENT
@@ -327,23 +364,28 @@ internal object ScalarModelCatalog {
       deleteTable = CustomColumnEntitys::deleteTable
     )
 
-    override fun updatedValue(value: CustomColumnEntity, sequence: Int) = value.copy(
-      value = "custom-column-updated-$sequence"
-    )
+    override fun updatedValue(
+      value: CustomColumnEntity,
+      sequence: Int
+    ) = value.copy(value = "custom-column-updated-$sequence")
 
-    override fun expectedAfterInsert(value: CustomColumnEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: CustomColumnEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }
 
-  private object SelectiveColumnsEntityCase :
-    StandardBulkPersistModelCase<SelectiveColumnsEntity>,
-    StandardBulkDeleteModelCase<SelectiveColumnsEntity> {
+  private object SelectiveColumnsEntityCase : StandardBulkPersistModelCase<SelectiveColumnsEntity>,
+      StandardBulkDeleteModelCase<SelectiveColumnsEntity> {
     override val name = "SelectiveColumnsEntity"
     override val table = SELECTIVE_COLUMNS_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = SelectiveColumnsEntity().apply {
+    override fun newValue(
+      sequence: Int
+    ) = SelectiveColumnsEntity().apply {
       persistedValue = "selective-persisted-$sequence"
       transientValue = "selective-transient-$sequence"
     }
@@ -363,13 +405,18 @@ internal object ScalarModelCatalog {
       deleteTable = SelectiveColumnsEntitys::deleteTable
     )
 
-    override fun updatedValue(value: SelectiveColumnsEntity, sequence: Int) = SelectiveColumnsEntity().apply {
+    override fun updatedValue(
+      value: SelectiveColumnsEntity,
+      sequence: Int
+    ) = SelectiveColumnsEntity().apply {
       id = value.id
       persistedValue = "selective-updated-$sequence"
       transientValue = "selective-transient-updated-$sequence"
     }
 
-    override fun expectedAfterUpdate(value: SelectiveColumnsEntity) = SelectiveColumnsEntity().apply {
+    override fun expectedAfterUpdate(
+      value: SelectiveColumnsEntity
+    ) = SelectiveColumnsEntity().apply {
       id = value.id
       persistedValue = value.persistedValue
     }
@@ -399,14 +446,15 @@ internal object ScalarModelCatalog {
     override fun toString() = name
   }
 
-  private object EntityWithIgnoredValueCase :
-    StandardBulkPersistModelCase<EntityWithIgnoredValue>,
-    StandardBulkDeleteModelCase<EntityWithIgnoredValue> {
+  private object EntityWithIgnoredValueCase : StandardBulkPersistModelCase<EntityWithIgnoredValue>,
+      StandardBulkDeleteModelCase<EntityWithIgnoredValue> {
     override val name = "EntityWithIgnoredValue"
     override val table = ENTITY_WITH_IGNORED_VALUE
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = EntityWithIgnoredValue().apply {
+    override fun newValue(
+      sequence: Int
+    ) = EntityWithIgnoredValue().apply {
       persistedValue = "ignored-persisted-$sequence"
       ignoredValue = "ignored-value-$sequence"
     }
@@ -426,13 +474,18 @@ internal object ScalarModelCatalog {
       deleteTable = EntityWithIgnoredValues::deleteTable
     )
 
-    override fun updatedValue(value: EntityWithIgnoredValue, sequence: Int) = EntityWithIgnoredValue().apply {
+    override fun updatedValue(
+      value: EntityWithIgnoredValue,
+      sequence: Int
+    ) = EntityWithIgnoredValue().apply {
       id = value.id
       persistedValue = "ignored-persisted-updated-$sequence"
       ignoredValue = "ignored-value-updated-$sequence"
     }
 
-    override fun expectedAfterUpdate(value: EntityWithIgnoredValue) = EntityWithIgnoredValue().apply {
+    override fun expectedAfterUpdate(
+      value: EntityWithIgnoredValue
+    ) = EntityWithIgnoredValue().apply {
       id = value.id
       persistedValue = value.persistedValue
     }
@@ -462,9 +515,7 @@ internal object ScalarModelCatalog {
     override fun toString() = name
   }
 
-  private object BlobEntityCase :
-    StandardBulkPersistModelCase<BlobEntity>,
-    StandardBulkDeleteModelCase<BlobEntity> {
+  private object BlobEntityCase : StandardBulkPersistModelCase<BlobEntity>, StandardBulkDeleteModelCase<BlobEntity> {
     override val name = "BlobEntity"
     override val table = BLOB_ENTITY
     override val rowIdExpectation = PRESENT
@@ -493,7 +544,10 @@ internal object ScalarModelCatalog {
       deleteTable = BlobEntitys::deleteTable
     )
 
-    override fun updatedValue(value: BlobEntity, sequence: Int) = BlobEntity(
+    override fun updatedValue(
+      value: BlobEntity,
+      sequence: Int
+    ) = BlobEntity(
       id = value.id,
       payload = byteArrayOf(
         sequence.toByte(),
@@ -543,16 +597,21 @@ internal object ScalarModelCatalog {
         .toByte()
         .takeIf { sequence % 2 != 0 },
       byteArray = byteArrayOf(sequence.toByte(), (sequence + 1).toByte()),
-      nullableByteArray = byteArrayOf((sequence + 2).toByte()).takeIf { sequence % 2 != 0 },
+      nullableByteArray = byteArrayOf((sequence + 2).toByte())
+        .takeIf { sequence % 2 != 0 },
       boxedByteArray = arrayOf(sequence.toByte(), (sequence + 3).toByte()),
-      nullableBoxedByteArray = arrayOf((sequence + 4).toByte()).takeIf { sequence % 2 != 0 }
+      nullableBoxedByteArray = arrayOf((sequence + 4).toByte())
+        .takeIf { sequence % 2 != 0 }
     )
 
     override fun insert(value: ScalarStorageEntity) = value.insert()
 
     override fun update(value: ScalarStorageEntity) = value.update()
 
-    override fun updatedValue(value: ScalarStorageEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: ScalarStorageEntity,
+      sequence: Int
+    ) = value.copy(
       longValue = 3000L + sequence,
       nullableLong = 4000L + sequence,
       floatValue = 3.5f + sequence,
@@ -573,9 +632,7 @@ internal object ScalarModelCatalog {
     override fun toString() = name
   }
 
-  private object LibraryBookCase :
-    StandardBulkPersistModelCase<LibraryBook>,
-    StandardBulkDeleteModelCase<LibraryBook> {
+  private object LibraryBookCase : StandardBulkPersistModelCase<LibraryBook>, StandardBulkDeleteModelCase<LibraryBook> {
     override val name = "LibraryBook"
     override val table = LIBRARY_BOOK
     override val rowIdExpectation = PRESENT
@@ -600,12 +657,18 @@ internal object ScalarModelCatalog {
       deleteTable = LibraryBooks::deleteTable
     )
 
-    override fun updatedValue(value: LibraryBook, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: LibraryBook,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       title = "library-book-updated-title-$sequence"
     )
 
-    override fun expectedAfterInsert(value: LibraryBook, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: LibraryBook,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }

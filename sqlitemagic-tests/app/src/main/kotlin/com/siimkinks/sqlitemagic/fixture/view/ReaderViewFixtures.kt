@@ -239,7 +239,10 @@ data class ReaderNestedSpansView(
 @View
 class ReaderMutableDefaultsView {
   @Embedded(prefix = "contact_")
-  var contact: ReaderEmbeddedContact? = ReaderEmbeddedContact(city = "seed", zip = 1)
+  var contact: ReaderEmbeddedContact? = ReaderEmbeddedContact(
+    city = "seed",
+    zip = 1
+  )
 
   @ViewColumn("note")
   var note: String? = "seed"
@@ -256,7 +259,9 @@ data class ReaderEmail(val value: String)
 fun readerEmailToString(value: ReaderEmail): String = value.value
 
 @DbValueToObject
-fun readerStringToEmail(value: String): ReaderEmail = ReaderEmail(value)
+fun readerStringToEmail(
+  value: String
+): ReaderEmail = ReaderEmail(value)
 
 @View
 data class ReaderTransformedScalarView(

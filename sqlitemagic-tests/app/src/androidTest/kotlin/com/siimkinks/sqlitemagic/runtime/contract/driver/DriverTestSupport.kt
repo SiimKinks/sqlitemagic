@@ -7,7 +7,9 @@ import com.siimkinks.sqlitemagic.connection.SchemaCallback
 internal object AccountSchema : SchemaCallback {
   override val version = 1
 
-  override fun applySchemaPragmas(connection: SQLiteConnection) = Unit
+  override fun applySchemaPragmas(
+    connection: SQLiteConnection
+  ) = Unit
 
   override fun create(connection: SQLiteConnection) {
     connection.execSQL("CREATE TABLE account(id INTEGER PRIMARY KEY, balance INTEGER NOT NULL)")

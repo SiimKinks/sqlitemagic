@@ -8,7 +8,9 @@ import com.siimkinks.sqlitemagic.annotation.Table
 class EntityWithIgnoredValue {
   @Id
   var id: Long? = null
+
   var persistedValue: String = ""
+
   @IgnoreColumn
   var ignoredValue: String = "ignored-default"
 

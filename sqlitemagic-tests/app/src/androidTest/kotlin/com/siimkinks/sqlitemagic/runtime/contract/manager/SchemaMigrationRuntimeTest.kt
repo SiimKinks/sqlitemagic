@@ -67,14 +67,13 @@ private const val MIGRATION_FAILURE_MESSAGE = "intentional migration failure"
 private const val ROLLED_BACK_TABLE = "migration_should_rollback"
 private const val ROLLBACK_LEGACY_VIEW = "migration_rollback_legacy_view"
 private const val ROLLBACK_LEGACY_VIEW_SQL =
-  "CREATE VIEW migration_rollback_legacy_view AS SELECT book_key, title_text FROM library_books"
-private const val OLD_AUTHOR_VIEW_SQL =
-  "CREATE VIEW query_composition_author_view AS " +
-      "SELECT name || '-old' AS name, id FROM query_composition_author"
+    "CREATE VIEW migration_rollback_legacy_view AS SELECT book_key, title_text FROM library_books"
+private const val OLD_AUTHOR_VIEW_SQL = "CREATE VIEW query_composition_author_view AS " +
+    "SELECT name || '-old' AS name, id FROM query_composition_author"
 private const val OLD_DEFINITION_FAILURE_VIEW_SQL =
-  "CREATE VIEW definition_failure_view AS SELECT id AS value FROM definition_failure_row"
+    "CREATE VIEW definition_failure_view AS SELECT id AS value FROM definition_failure_row"
 private const val RETIRED_AUTHOR_TRIGGER_SQL =
-  "CREATE TRIGGER retired_author_view AFTER UPDATE ON library_books BEGIN SELECT NEW.title_text; END"
+    "CREATE TRIGGER retired_author_view AFTER UPDATE ON library_books BEGIN SELECT NEW.title_text; END"
 
 private val VERSION_101_PERSISTENT_TABLES = setOf(
   "nested_model_container_nested_entity",
@@ -83,17 +82,9 @@ private val VERSION_101_PERSISTENT_TABLES = setOf(
 )
 
 private val VERSION_101_PERSISTENT_SCHEMA_FRAGMENTS = mapOf(
-  "nested_model_container_nested_entity" to setOf(
-    "id TEXT PRIMARY KEY",
-    "value TEXT DEFAULT ''"
-  ),
-  "value_class_entity" to setOf(
-    "value TEXT PRIMARY KEY"
-  ),
-  "java_mutable_entity" to setOf(
-    "id TEXT PRIMARY KEY",
-    "value TEXT DEFAULT NULL"
-  )
+  "nested_model_container_nested_entity" to setOf("id TEXT PRIMARY KEY", "value TEXT DEFAULT ''"),
+  "value_class_entity" to setOf("value TEXT PRIMARY KEY"),
+  "java_mutable_entity" to setOf("id TEXT PRIMARY KEY", "value TEXT DEFAULT NULL")
 )
 
 private val GENERATED_TEMPORARY_TABLES = setOf(
@@ -141,9 +132,7 @@ private val REBUILT_OLD_TABLES = setOf(
 
 internal class SchemaMigrationRuntimeTest {
   @Test
-  fun missingMigrationAssetsAreOptional() = withNamedDatabase(
-    databaseName = MIGRATION_DATABASE_NAME
-  ) { application ->
+  fun missingMigrationAssetsAreOptional() = withNamedDatabase(databaseName = MIGRATION_DATABASE_NAME) { application ->
     seedLibraryDatabase(
       application = application,
       version = INVALID_MIGRATION_VERSION
@@ -152,7 +141,8 @@ internal class SchemaMigrationRuntimeTest {
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = MISSING_MIGRATION_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(MISSING_MIGRATION_VERSION)
       assertThat(
@@ -160,7 +150,8 @@ internal class SchemaMigrationRuntimeTest {
           .FROM(LIBRARY_BOOK)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(
+      )
+      .containsExactly(
         LibraryBook(
           id = MIGRATION_BOOK_KEY,
           title = MIGRATION_BOOK_TITLE
@@ -182,7 +173,8 @@ internal class SchemaMigrationRuntimeTest {
       openMigrationConnection(
         application = application,
         database = VersionedMigrationDatabase(dbVersion = INVALID_MIGRATION_VERSION)
-      ).use { it.withWriter(SQLiteConnection::userVersion) }
+      )
+      .use { it.withWriter(SQLiteConnection::userVersion) }
     }
     assertThat(exception.fromVersion)
       .isEqualTo(INVALID_MIGRATION_INITIAL_VERSION)
@@ -216,7 +208,8 @@ internal class SchemaMigrationRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = MIGRATION_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.userVersion())
         .isEqualTo(INVALID_MIGRATION_INITIAL_VERSION)
       assertThat(
@@ -224,10 +217,9 @@ internal class SchemaMigrationRuntimeTest {
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
           ROLLED_BACK_TABLE
         )
-      ).isEmpty()
-      assertThat(
-        connection.readRows("SELECT book_key, title_text FROM library_books")
-      ).containsExactly(
+      )
+      .isEmpty()
+      assertThat(connection.readRows("SELECT book_key, title_text FROM library_books")).containsExactly(
         listOf(MIGRATION_BOOK_KEY, MIGRATION_BOOK_TITLE)
       )
     }
@@ -249,7 +241,8 @@ internal class SchemaMigrationRuntimeTest {
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = LIBRARY_MIGRATION_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(LIBRARY_MIGRATION_VERSION)
       assertThat(
@@ -257,14 +250,16 @@ internal class SchemaMigrationRuntimeTest {
           .FROM(LIBRARY_BOOK)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(expectedBook)
+      )
+      .containsExactly(expectedBook)
       assertThat(
         tableNames(
           connection = connection,
           master = SQLITE_MASTER,
           names = VERSION_101_PERSISTENT_TABLES
         )
-      ).containsExactlyElementsIn(VERSION_101_PERSISTENT_TABLES)
+      )
+      .containsExactlyElementsIn(VERSION_101_PERSISTENT_TABLES)
       assertSchemaFragments(
         connection = connection,
         expectedFragments = VERSION_101_PERSISTENT_SCHEMA_FRAGMENTS
@@ -275,14 +270,16 @@ internal class SchemaMigrationRuntimeTest {
           master = SQLITE_TEMP_MASTER,
           names = GENERATED_TEMPORARY_TABLES
         )
-      ).containsExactlyElementsIn(GENERATED_TEMPORARY_TABLES)
+      )
+      .containsExactlyElementsIn(GENERATED_TEMPORARY_TABLES)
       assertThat(
         tableNames(
           connection = connection,
           master = SQLITE_MASTER,
           names = GENERATED_TEMPORARY_TABLES
         )
-      ).isEmpty()
+      )
+      .isEmpty()
     }
   }
 
@@ -317,7 +314,8 @@ internal class SchemaMigrationRuntimeTest {
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = REBUILD_MIGRATION_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(REBUILD_MIGRATION_VERSION)
       assertThat(
@@ -326,7 +324,8 @@ internal class SchemaMigrationRuntimeTest {
           master = SQLITE_MASTER,
           names = REBUILT_CURRENT_TABLES
         )
-      ).containsExactlyElementsIn(REBUILT_CURRENT_TABLES)
+      )
+      .containsExactlyElementsIn(REBUILT_CURRENT_TABLES)
       assertSchemaFragments(
         connection = connection,
         expectedFragments = REBUILT_CURRENT_SCHEMA_FRAGMENTS
@@ -337,26 +336,25 @@ internal class SchemaMigrationRuntimeTest {
           master = SQLITE_MASTER,
           names = REBUILT_OLD_TABLES
         )
-      ).isEmpty()
+      )
+      .isEmpty()
       assertThat(
         queryRows(
           sql = "SELECT id, value, boxed_boolean, primitive_boolean FROM simple_mutable_entity",
           connection = connection
         )
-      ).containsExactlyElementsIn(
-        listOf(
-          listOf("7", null, "1", "0")
-        )
+      )
+      .containsExactlyElementsIn(
+        listOf(listOf("7", null, "1", "0"))
       )
       assertThat(
         queryRows(
           sql = "SELECT id, value, related_entity, count FROM entity_with_relationship",
           connection = connection
         )
-      ).containsExactlyElementsIn(
-        listOf(
-          listOf("11", null, null, null)
-        )
+      )
+      .containsExactlyElementsIn(
+        listOf(listOf("11", null, null, null))
       )
       assertThat(
         queryRows(
@@ -364,7 +362,8 @@ internal class SchemaMigrationRuntimeTest {
               "FROM complex_object_with_same_leafs",
           connection = connection
         )
-      ).containsExactlyElementsIn(
+      )
+      .containsExactlyElementsIn(
         listOf(
           listOf("13", "legacy-complex-name", "17", null, "19")
         )
@@ -379,26 +378,28 @@ internal class SchemaMigrationRuntimeTest {
     seedDatabase(
       application = application,
       version = VIEW_REBUILD_INITIAL_VERSION,
-      statements = librarySeedStatements() + listOf(
-        "CREATE TABLE query_composition_author (id INTEGER PRIMARY KEY, legacy_name TEXT NOT NULL)",
-        "INSERT INTO query_composition_author (id, legacy_name) VALUES ($VIEW_AUTHOR_ID, '$VIEW_AUTHOR_NAME')",
-        "CREATE TABLE submodule_persistent_value (id TEXT PRIMARY KEY, value TEXT NOT NULL)",
-        "INSERT INTO submodule_persistent_value (id, value) VALUES ('submodule-id', 'submodule-value')",
-        "CREATE VIEW query_composition_author_view AS SELECT legacy_name AS name, id FROM query_composition_author",
-        RETIRED_AUTHOR_TRIGGER_SQL,
-        "CREATE VIEW retired_author_view AS SELECT legacy_name FROM query_composition_author",
-        "CREATE VIEW renamed_author_view AS SELECT legacy_name FROM query_composition_author",
-        "CREATE VIEW removed_module_author_view AS SELECT legacy_name FROM query_composition_author",
-        "CREATE VIEW persistent_submodule_readback AS SELECT id, value FROM submodule_persistent_value",
-        "CREATE VIEW submodule_legacy_view AS SELECT title_text FROM library_books",
-        "CREATE VIEW application_owned_view AS SELECT title_text FROM library_books"
-      )
+      statements = librarySeedStatements() +
+          listOf(
+            "CREATE TABLE query_composition_author (id INTEGER PRIMARY KEY, legacy_name TEXT NOT NULL)",
+            "INSERT INTO query_composition_author (id, legacy_name) VALUES ($VIEW_AUTHOR_ID, '$VIEW_AUTHOR_NAME')",
+            "CREATE TABLE submodule_persistent_value (id TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            "INSERT INTO submodule_persistent_value (id, value) VALUES ('submodule-id', 'submodule-value')",
+            "CREATE VIEW query_composition_author_view AS SELECT legacy_name AS name, id FROM query_composition_author",
+            RETIRED_AUTHOR_TRIGGER_SQL,
+            "CREATE VIEW retired_author_view AS SELECT legacy_name FROM query_composition_author",
+            "CREATE VIEW renamed_author_view AS SELECT legacy_name FROM query_composition_author",
+            "CREATE VIEW removed_module_author_view AS SELECT legacy_name FROM query_composition_author",
+            "CREATE VIEW persistent_submodule_readback AS SELECT id, value FROM submodule_persistent_value",
+            "CREATE VIEW submodule_legacy_view AS SELECT title_text FROM library_books",
+            "CREATE VIEW application_owned_view AS SELECT title_text FROM library_books"
+          )
     )
 
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = VIEW_REBUILD_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(VIEW_REBUILD_VERSION)
       assertThat(
@@ -406,13 +407,20 @@ internal class SchemaMigrationRuntimeTest {
           sql = "SELECT id, name FROM query_composition_author",
           connection = connection
         )
-      ).containsExactly(listOf(VIEW_AUTHOR_ID.toString(), VIEW_AUTHOR_NAME))
+      )
+      .containsExactly(
+        listOf(
+          VIEW_AUTHOR_ID.toString(),
+          VIEW_AUTHOR_NAME
+        )
+      )
       assertThat(
         SELECT
           .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(
+      )
+      .containsExactly(
         QueryCompositionAuthorView(
           name = VIEW_AUTHOR_NAME,
           id = VIEW_AUTHOR_ID
@@ -423,7 +431,8 @@ internal class SchemaMigrationRuntimeTest {
           .FROM(PERSISTENT_SUBMODULE_READBACK_VIEW)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(
+      )
+      .containsExactly(
         PersistentSubmoduleReadbackView(
           id = "submodule-id",
           value = "submodule-value"
@@ -436,13 +445,15 @@ internal class SchemaMigrationRuntimeTest {
           name = "query_composition_author_view",
           connection = connection
         )
-      ).doesNotContain("legacy_name")
+      )
+      .doesNotContain("legacy_name")
       listOf(
         "retired_author_view",
         "renamed_author_view",
         "removed_module_author_view",
         "submodule_legacy_view"
-      ).forEach {
+      )
+      .forEach {
         assertThat(
           schemaObjectSql(
             master = SQLITE_MASTER,
@@ -450,7 +461,8 @@ internal class SchemaMigrationRuntimeTest {
             name = it,
             connection = connection
           )
-        ).isNull()
+        )
+        .isNull()
       }
       assertThat(
         schemaObjectSql(
@@ -459,7 +471,8 @@ internal class SchemaMigrationRuntimeTest {
           name = "application_owned_view",
           connection = connection
         )
-      ).isNull()
+      )
+      .isNull()
       assertThat(
         connection.withWriter {
           it.readStrings(
@@ -467,7 +480,8 @@ internal class SchemaMigrationRuntimeTest {
             "retired_author_view"
           )
         }
-      ).containsExactly(RETIRED_AUTHOR_TRIGGER_SQL)
+      )
+      .containsExactly(RETIRED_AUTHOR_TRIGGER_SQL)
     }
   }
 
@@ -478,51 +492,70 @@ internal class SchemaMigrationRuntimeTest {
     seedDatabase(
       application = application,
       version = VIEW_SKIP_INITIAL_VERSION,
-      statements = librarySeedStatements() + currentAuthorSeedStatements() + listOf(
-        "CREATE VIEW skip_first_view AS SELECT title_text FROM library_books",
-        "CREATE VIEW skip_second_view AS SELECT title_text FROM library_books",
-        "CREATE VIEW skip_submodule_view AS SELECT title_text FROM library_books",
-        "CREATE TABLE skip_name_now_table (value TEXT NOT NULL)",
-        "INSERT INTO skip_name_now_table (value) VALUES ('kept table row')"
-      )
+      statements = librarySeedStatements() +
+          currentAuthorSeedStatements() +
+          listOf(
+            "CREATE VIEW skip_first_view AS SELECT title_text FROM library_books",
+            "CREATE VIEW skip_second_view AS SELECT title_text FROM library_books",
+            "CREATE VIEW skip_submodule_view AS SELECT title_text FROM library_books",
+            "CREATE TABLE skip_name_now_table (value TEXT NOT NULL)",
+            "INSERT INTO skip_name_now_table (value) VALUES ('kept table row')"
+          )
     )
 
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = VIEW_SKIP_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(VIEW_SKIP_VERSION)
       assertThat(
         tableNames(
           connection = connection,
           master = SQLITE_MASTER,
-          names = setOf("skip_first_view", "skip_second_view", "skip_name_now_table")
+          names = setOf(
+            "skip_first_view",
+            "skip_second_view",
+            "skip_name_now_table"
+          )
         )
-      ).containsExactly("skip_first_view", "skip_second_view", "skip_name_now_table")
-      listOf("skip_first_view", "skip_second_view", "skip_submodule_view")
-        .forEach {
-          assertThat(
-            schemaObjectSql(
-              master = SQLITE_MASTER,
-              type = "view",
-              name = it,
-              connection = connection
-            )
-          ).isNull()
-        }
+      )
+      .containsExactly(
+        "skip_first_view",
+        "skip_second_view",
+        "skip_name_now_table"
+      )
+      listOf(
+        "skip_first_view",
+        "skip_second_view",
+        "skip_submodule_view"
+      )
+      .forEach {
+        assertThat(
+          schemaObjectSql(
+            master = SQLITE_MASTER,
+            type = "view",
+            name = it,
+            connection = connection
+          )
+        )
+        .isNull()
+      }
       assertThat(
         queryRows(
           sql = "SELECT value FROM skip_name_now_table",
           connection = connection
         )
-      ).containsExactly(listOf("kept table row"))
+      )
+      .containsExactly(listOf("kept table row"))
       assertThat(
         SELECT
           .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(
+      )
+      .containsExactly(
         QueryCompositionAuthorView(
           name = VIEW_AUTHOR_NAME,
           id = VIEW_AUTHOR_ID
@@ -544,7 +577,8 @@ internal class SchemaMigrationRuntimeTest {
     openMigrationConnection(
       application = application,
       database = VersionedMigrationDatabase(dbVersion = VIEW_QUERY_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.withWriter(SQLiteConnection::userVersion))
         .isEqualTo(VIEW_QUERY_VERSION)
       assertThat(
@@ -554,7 +588,8 @@ internal class SchemaMigrationRuntimeTest {
           name = "query_composition_author_view",
           connection = connection
         )
-      ).doesNotContain("'-old'")
+      )
+      .doesNotContain("'-old'")
       assertThat(
         schemaObjectSql(
           master = SQLITE_MASTER,
@@ -562,13 +597,15 @@ internal class SchemaMigrationRuntimeTest {
           name = "a_dependency_outer",
           connection = connection
         )
-      ).contains("m_dependency_middle")
+      )
+      .contains("m_dependency_middle")
       assertThat(
         SELECT
           .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(
+      )
+      .containsExactly(
         QueryCompositionAuthorView(
           name = VIEW_AUTHOR_NAME,
           id = VIEW_AUTHOR_ID
@@ -579,7 +616,8 @@ internal class SchemaMigrationRuntimeTest {
           .FROM(DEPENDENCY_OUTER_VIEW)
           .usingConnection(connection)
           .execute()
-      ).containsExactly(DependencyOuterView(name = VIEW_AUTHOR_NAME))
+      )
+      .containsExactly(DependencyOuterView(name = VIEW_AUTHOR_NAME))
     }
   }
 
@@ -601,7 +639,8 @@ internal class SchemaMigrationRuntimeTest {
       openMigrationConnection(
         application = application,
         database = DefinitionFailureMigrationDatabase(dbVersion = VIEW_DEFINITION_FAILURE_VERSION)
-      ).use { it.withWriter(SQLiteConnection::userVersion) }
+      )
+      .use { it.withWriter(SQLiteConnection::userVersion) }
     }
     assertThat(failure)
       .hasMessageThat()
@@ -610,18 +649,18 @@ internal class SchemaMigrationRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = MIGRATION_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.userVersion())
         .isEqualTo(VIEW_DEFINITION_FAILURE_INITIAL_VERSION)
       assertThat(
         connection.readStrings("SELECT sql FROM sqlite_master WHERE type = 'view' AND name = 'definition_failure_view'")
-      ).containsExactly(OLD_DEFINITION_FAILURE_VIEW_SQL)
-      assertThat(
-        connection.readStrings("SELECT id FROM definition_failure_row")
-      ).containsExactly("73")
-      assertThat(
-        connection.readStrings("SELECT value FROM definition_failure_view")
-      ).containsExactly("73")
+      )
+      .containsExactly(OLD_DEFINITION_FAILURE_VIEW_SQL)
+      assertThat(connection.readStrings("SELECT id FROM definition_failure_row"))
+        .containsExactly("73")
+      assertThat(connection.readStrings("SELECT value FROM definition_failure_view"))
+        .containsExactly("73")
     }
   }
 
@@ -643,7 +682,8 @@ internal class SchemaMigrationRuntimeTest {
           dbVersion = VIEW_DDL_FAILURE_VERSION,
           failure = expectedFailure
         )
-      ).use { it.withWriter(SQLiteConnection::userVersion) }
+      )
+      .use { it.withWriter(SQLiteConnection::userVersion) }
     }
     assertThat(actualFailure)
       .isSameInstanceAs(expectedFailure)
@@ -651,26 +691,35 @@ internal class SchemaMigrationRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = MIGRATION_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.userVersion())
         .isEqualTo(VIEW_DDL_FAILURE_INITIAL_VERSION)
       assertThat(
         connection.readStrings(
           "SELECT sql FROM sqlite_master WHERE type = 'view' AND name = 'query_composition_author_view'"
         )
-      ).containsExactly(OLD_AUTHOR_VIEW_SQL)
-      assertThat(
-        connection.readRows("SELECT id, name FROM query_composition_author")
-      ).containsExactly(listOf(VIEW_AUTHOR_ID.toString(), VIEW_AUTHOR_NAME))
-      assertThat(
-        connection.readRows("SELECT id, name FROM query_composition_author_view")
-      ).containsExactly(listOf(VIEW_AUTHOR_ID.toString(), "$VIEW_AUTHOR_NAME-old"))
+      )
+      .containsExactly(OLD_AUTHOR_VIEW_SQL)
+      assertThat(connection.readRows("SELECT id, name FROM query_composition_author")).containsExactly(
+        listOf(
+          VIEW_AUTHOR_ID.toString(),
+          VIEW_AUTHOR_NAME
+        )
+      )
+      assertThat(connection.readRows("SELECT id, name FROM query_composition_author_view")).containsExactly(
+        listOf(
+          VIEW_AUTHOR_ID.toString(),
+          "$VIEW_AUTHOR_NAME-old"
+        )
+      )
       assertThat(
         connection.schemaObjectNames(
           master = SQLITE_MASTER,
           type = "view"
         )
-      ).containsExactly("query_composition_author_view")
+      )
+      .containsExactly("query_composition_author_view")
     }
   }
 
@@ -688,7 +737,8 @@ internal class SchemaMigrationRuntimeTest {
       openMigrationConnection(
         application = application,
         database = FailingMigrationDatabase(dbVersion = FAILING_MIGRATION_VERSION)
-      ).use { it.withWriter(SQLiteConnection::userVersion) }
+      )
+      .use { it.withWriter(SQLiteConnection::userVersion) }
     }
     assertThat(exception)
       .hasMessageThat()
@@ -697,27 +747,30 @@ internal class SchemaMigrationRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = MIGRATION_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.userVersion())
         .isEqualTo(FAILING_MIGRATION_INITIAL_VERSION)
-      assertThat(
-        connection.readRows("SELECT book_key, title_text FROM library_books")
-      ).containsExactly(listOf(MIGRATION_BOOK_KEY, MIGRATION_BOOK_TITLE))
+      assertThat(connection.readRows("SELECT book_key, title_text FROM library_books")).containsExactly(
+        listOf(MIGRATION_BOOK_KEY, MIGRATION_BOOK_TITLE)
+      )
       assertThat(
         connection.readStrings(
           "SELECT sql FROM sqlite_master WHERE type = 'view' AND name = ?",
           ROLLBACK_LEGACY_VIEW
         )
-      ).containsExactly(ROLLBACK_LEGACY_VIEW_SQL)
-      assertThat(
-        connection.readRows("SELECT book_key, title_text FROM $ROLLBACK_LEGACY_VIEW")
-      ).containsExactly(listOf(MIGRATION_BOOK_KEY, MIGRATION_BOOK_TITLE))
+      )
+      .containsExactly(ROLLBACK_LEGACY_VIEW_SQL)
+      assertThat(connection.readRows("SELECT book_key, title_text FROM $ROLLBACK_LEGACY_VIEW")).containsExactly(
+        listOf(MIGRATION_BOOK_KEY, MIGRATION_BOOK_TITLE)
+      )
       assertThat(
         connection.tableNames(
           master = SQLITE_MASTER,
           names = VERSION_101_PERSISTENT_TABLES
         )
-      ).isEmpty()
+      )
+      .isEmpty()
     }
   }
 
@@ -775,10 +828,10 @@ internal class SchemaMigrationRuntimeTest {
     master: String,
     names: Set<String>
   ) = readStrings(
-    "SELECT name FROM $master WHERE type = 'table' AND name IN " +
-        "(${names.joinToString(separator = ", ") { "?" }})",
+    "SELECT name FROM $master WHERE type = 'table' AND name IN " + "(${names.joinToString(separator = ", ") { "?" }})",
     *names.toTypedArray()
-  ).toSet()
+  )
+  .toSet()
 
   private fun assertSchemaFragments(
     connection: DbConnection,
@@ -790,8 +843,12 @@ internal class SchemaMigrationRuntimeTest {
       name = tableName,
       connection = connection
     )
-    assertThat(schema).contains(tableName)
-    fragments.forEach { assertThat(schema).contains(it) }
+    assertThat(schema)
+      .contains(tableName)
+    fragments.forEach {
+      assertThat(schema)
+        .contains(it)
+    }
   }
 }
 
@@ -820,7 +877,9 @@ private class FailingMigrationDatabase(
 private class DefinitionFailureMigrationDatabase(
   override val dbVersion: Int
 ) : GeneratedDatabase by SqliteMagicDatabase() {
-  override fun migrateViews(connection: SQLiteConnection) = SqlUtil.migrateViews(
+  override fun migrateViews(
+    connection: SQLiteConnection
+  ) = SqlUtil.migrateViews(
     connection = connection,
     schema = DefinitionFailureGeneratedClassesManager
   )
@@ -831,7 +890,9 @@ private class DdlFailureMigrationDatabase(
   private val failure: RuntimeException,
   private val delegate: SqliteMagicDatabase = SqliteMagicDatabase()
 ) : GeneratedDatabase by delegate {
-  override fun migrateViews(connection: SQLiteConnection) = delegate.migrateViews(
+  override fun migrateViews(
+    connection: SQLiteConnection
+  ) = delegate.migrateViews(
     object : SQLiteConnection by connection {
       override fun prepare(sql: String) = when {
         sql.startsWith("""CREATE VIEW IF NOT EXISTS "query_composition_author_view" AS """) -> {

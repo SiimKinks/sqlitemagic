@@ -71,7 +71,12 @@ internal object QueryObservationCatalog {
           .LEFT_JOIN(Topology.simpleTable)
           .ON(Topology.relationshipTable.RELATED_ENTITY IS Topology.simpleTable.ID)
           .WHERE(Topology.relationshipTable.VALUE IS Topology.simpleTable.VALUE)
-          .ORDER_BY(Topology.relationshipTable.ID.ASC())
+          .ORDER_BY(
+            Topology
+              .relationshipTable
+              .ID
+              .ASC()
+          )
           .queryDeep()
       },
       initial = listOf(
@@ -139,7 +144,12 @@ internal object QueryObservationCatalog {
               .FROM(Topology.stringTable)
               .asScalar()
           )
-          .ORDER_BY(Topology.simpleTable.ID.ASC())
+          .ORDER_BY(
+            Topology
+              .simpleTable
+              .ID
+              .ASC()
+          )
       },
       initial = listOf(outerId),
       mutations = listOf(
@@ -197,7 +207,12 @@ internal object QueryObservationCatalog {
           .COLUMN(Topology.stringTable.ID)
           .FROM(Topology.stringTable)
           .WHERE(Topology.stringTable.ID IS subquery.asScalar())
-          .ORDER_BY(Topology.stringTable.ID.ASC())
+          .ORDER_BY(
+            Topology
+              .stringTable
+              .ID
+              .ASC()
+          )
       },
       initial = listOf(outer.id),
       mutations = listOf(
@@ -260,7 +275,12 @@ internal object QueryObservationCatalog {
         SELECT
           .FROM(Topology.relationshipTable)
           .WHERE(Topology.relationshipTable.ID IS subquery.asScalar())
-          .ORDER_BY(Topology.relationshipTable.ID.ASC())
+          .ORDER_BY(
+            Topology
+              .relationshipTable
+              .ID
+              .ASC()
+          )
           .queryDeep()
       },
       initial = listOf(

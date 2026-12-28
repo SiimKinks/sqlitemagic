@@ -26,7 +26,9 @@ internal class ViewObservationContractTest(
   @Test
   fun observesInsertAndUpdateThenStopsAfterDisposal() = assertObservation(observationCase)
 
-  private fun <T> assertObservation(observationCase: ViewObservationCase<T>) {
+  private fun <T> assertObservation(
+    observationCase: ViewObservationCase<T>
+  ) {
     val observer = adapter
       .runQuery(SELECT.FROM(observationCase.table))
       .record()
@@ -38,7 +40,8 @@ internal class ViewObservationContractTest(
       )
       observer.assertValuesOnly(emptyList(), observationCase.insertedExpected)
 
-      assertThat(observationCase.updateSource()).isTrue()
+      assertThat(observationCase.updateSource())
+        .isTrue()
       observer.assertValuesOnly(
         emptyList(),
         observationCase.insertedExpected,

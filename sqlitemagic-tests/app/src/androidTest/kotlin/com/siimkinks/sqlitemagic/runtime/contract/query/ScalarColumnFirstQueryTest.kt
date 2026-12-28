@@ -34,7 +34,9 @@ internal class ScalarColumnFirstQueryTest(
     assertObservedFirst(scalarColumnCase)
   }
 
-  private fun <T> assertExecutedFirst(scalarColumnCase: ScalarColumnCase<T>) {
+  private fun <T> assertExecutedFirst(
+    scalarColumnCase: ScalarColumnCase<T>
+  ) {
     val actual = scalarColumnCase
       .query()
       .takeFirst()
@@ -44,7 +46,9 @@ internal class ScalarColumnFirstQueryTest(
       .isEqualTo(scalarColumnCase.comparableValue(scalarColumnCase.expectedValues.firstOrNull()))
   }
 
-  private fun <T> assertObservedFirst(scalarColumnCase: ScalarColumnCase<T>) {
+  private fun <T> assertObservedFirst(
+    scalarColumnCase: ScalarColumnCase<T>
+  ) {
     val observer = scalarColumnCase
       .query()
       .takeFirst()

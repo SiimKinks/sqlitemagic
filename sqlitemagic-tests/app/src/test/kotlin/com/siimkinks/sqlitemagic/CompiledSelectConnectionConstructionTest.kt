@@ -12,7 +12,8 @@ internal class CompiledSelectConnectionConstructionTest {
     constructionCase(
       label = "generated scalar compile",
       construct = {
-        SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+        SELECT
+          .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
           .FROM(SIMPLE_MUTABLE_ENTITY)
           .compile()
       }
@@ -20,7 +21,8 @@ internal class CompiledSelectConnectionConstructionTest {
     constructionCase(
       label = "generated scalar first",
       construct = {
-        SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+        SELECT
+          .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
           .FROM(SIMPLE_MUTABLE_ENTITY)
           .takeFirst()
       }
@@ -28,7 +30,8 @@ internal class CompiledSelectConnectionConstructionTest {
     constructionCase(
       label = "generated scalar count",
       construct = {
-        SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+        SELECT
+          .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
           .FROM(SIMPLE_MUTABLE_ENTITY)
           .count()
       }
@@ -57,7 +60,8 @@ internal class CompiledSelectConnectionConstructionTest {
     constructionCase(
       label = "distinct generated scalar compile",
       construct = {
-        SELECT.DISTINCT(SIMPLE_MUTABLE_ENTITY.VALUE)
+        SELECT
+          .DISTINCT(SIMPLE_MUTABLE_ENTITY.VALUE)
           .FROM(SIMPLE_MUTABLE_ENTITY)
           .compile()
       }
@@ -65,14 +69,17 @@ internal class CompiledSelectConnectionConstructionTest {
     constructionCase(
       label = "infix distinct generated scalar first",
       construct = {
-        (SELECT DISTINCT SIMPLE_MUTABLE_ENTITY.VALUE FROM SIMPLE_MUTABLE_ENTITY).takeFirst()
+        (
+          SELECT
+              DISTINCT SIMPLE_MUTABLE_ENTITY.VALUE
+              FROM SIMPLE_MUTABLE_ENTITY
+        )
+        .takeFirst()
       }
     ),
     constructionCase(
       label = "distinct generated entity count",
-      construct = {
-        (SELECT.DISTINCT FROM SIMPLE_MUTABLE_ENTITY).count()
-      }
+      construct = { (SELECT.DISTINCT FROM SIMPLE_MUTABLE_ENTITY).count() }
     )
   )
 

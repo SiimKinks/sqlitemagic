@@ -28,14 +28,10 @@ import com.siimkinks.sqlitemagic.runtime.support.ReactiveAdapter
 import com.siimkinks.sqlitemagic.update
 
 internal object SqlKeywordModelCatalog {
-  val cases: List<RuntimeModelCase<*>> = listOf(
-    SqlKeywordOrderCase,
-    SqlKeywordWhereCase
-  )
+  val cases: List<RuntimeModelCase<*>> = listOf(SqlKeywordOrderCase, SqlKeywordWhereCase)
 
-  private object SqlKeywordOrderCase :
-    RepresentativeEmptyBulkModelCase<SqlKeywordOrder>,
-    TriggerModelCase<SqlKeywordOrder> {
+  private object SqlKeywordOrderCase : RepresentativeEmptyBulkModelCase<SqlKeywordOrder>,
+      TriggerModelCase<SqlKeywordOrder> {
     override val name = "SqlKeywordOrder"
     override val table = SQL_KEYWORD_ORDER
     override val rowIdExpectation = PRESENT
@@ -62,35 +58,37 @@ internal object SqlKeywordModelCatalog {
       deleteTable = SqlKeywordOrders::deleteTable
     )
 
-    override fun updatedValue(value: SqlKeywordOrder, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: SqlKeywordOrder,
+      sequence: Int
+    ) = value.copy(
       group = "keyword-order-updated-$sequence",
       index = sequence % 2 == 0,
       default = sequence % 2 != 0
     )
 
-    override fun expectedAfterInsert(value: SqlKeywordOrder, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: SqlKeywordOrder,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }
 
-  private object SqlKeywordWhereCase :
-    RepresentativeEmptyBulkModelCase<SqlKeywordWhere>,
-    RelationshipQueryModelCase<SqlKeywordWhere>,
-    SuccessfulModelProjectionCase<SqlKeywordWhere>,
-    RecursiveTriggerModelCase<SqlKeywordWhere>,
-    RecursiveBulkPersistModelCase<SqlKeywordWhere>,
-    RecursiveNullOmittingPersistModelCase<SqlKeywordWhere>,
-    StandardNullOmittingPersistModelCase<SqlKeywordWhere>,
-    ReferencedDeleteModelCase<SqlKeywordWhere, SqlKeywordOrder> {
+  private object SqlKeywordWhereCase : RepresentativeEmptyBulkModelCase<SqlKeywordWhere>,
+      RelationshipQueryModelCase<SqlKeywordWhere>,
+      SuccessfulModelProjectionCase<SqlKeywordWhere>,
+      RecursiveTriggerModelCase<SqlKeywordWhere>,
+      RecursiveBulkPersistModelCase<SqlKeywordWhere>,
+      RecursiveNullOmittingPersistModelCase<SqlKeywordWhere>,
+      StandardNullOmittingPersistModelCase<SqlKeywordWhere>,
+      ReferencedDeleteModelCase<SqlKeywordWhere, SqlKeywordOrder> {
     override val name = "SqlKeywordWhere"
     override val table = SQL_KEYWORD_WHERE
     override val relatedTable = SQL_KEYWORD_ORDER
     override val rowIdExpectation = PRESENT
 
-    override val projectionColumns: ProjectionColumns = listOf(
-      SQL_KEYWORD_WHERE.ID,
-      SQL_KEYWORD_WHERE.VALUES
-    )
+    override val projectionColumns: ProjectionColumns = listOf(SQL_KEYWORD_WHERE.ID, SQL_KEYWORD_WHERE.VALUES)
 
     override fun newValue(sequence: Int) = SqlKeywordWhere().apply {
       values = "keyword-where-$sequence"
@@ -118,7 +116,9 @@ internal object SqlKeywordModelCatalog {
       deleteTable = SqlKeywordWheres::deleteTable
     )
 
-    override fun relatedDeleteValues(value: SqlKeywordWhere) = listOfNotNull(value.order)
+    override fun relatedDeleteValues(
+      value: SqlKeywordWhere
+    ) = listOfNotNull(value.order)
 
     override fun executeRelatedDelete(value: SqlKeywordOrder) = value
       .delete()
@@ -129,7 +129,9 @@ internal object SqlKeywordModelCatalog {
       value: SqlKeywordOrder
     ) = adapter.observe(value.delete())
 
-    override fun executeRelatedBulkDelete(values: Collection<SqlKeywordOrder>) = SqlKeywordOrders
+    override fun executeRelatedBulkDelete(
+      values: Collection<SqlKeywordOrder>
+    ) = SqlKeywordOrders
       .delete(o = values)
       .execute()
 
@@ -142,21 +144,25 @@ internal object SqlKeywordModelCatalog {
       .deleteTable()
       .execute()
 
-    override fun observeRelatedTableDelete(adapter: ReactiveAdapter) = adapter.observe(
-      SqlKeywordOrders.deleteTable()
-    )
+    override fun observeRelatedTableDelete(
+      adapter: ReactiveAdapter
+    ) = adapter.observe(SqlKeywordOrders.deleteTable())
 
     override fun expectedAfterInsert(
       value: SqlKeywordWhere,
       result: EntityInsertResult.Inserted
     ) = value.copyWithGeneratedId(result = result)
 
-    override fun expectedAfterProjection(value: SqlKeywordWhere) = SqlKeywordWhere().apply {
+    override fun expectedAfterProjection(
+      value: SqlKeywordWhere
+    ) = SqlKeywordWhere().apply {
       id = value.id
       values = value.values
     }
 
-    override fun expectedAfterShallowQuery(deepExpected: SqlKeywordWhere) = SqlKeywordWhere().apply {
+    override fun expectedAfterShallowQuery(
+      deepExpected: SqlKeywordWhere
+    ) = SqlKeywordWhere().apply {
       id = deepExpected.id
       values = deepExpected.values
       order = deepExpected.order?.let { related ->
@@ -165,7 +171,10 @@ internal object SqlKeywordModelCatalog {
       limit = deepExpected.limit
     }
 
-    override fun updatedValue(value: SqlKeywordWhere, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: SqlKeywordWhere,
+      sequence: Int
+    ) = value.apply {
       values = "keyword-where-updated-$sequence"
       limit = 17 + sequence
       order?.let { related ->
@@ -175,17 +184,20 @@ internal object SqlKeywordModelCatalog {
       }
     }
 
-    override fun partialNullValue(sequence: Int) = newValue(sequence = sequence)
-      .copyForNullOmittingPersist(
-        sequence = sequence,
-        id = null
-      )
+    override fun partialNullValue(
+      sequence: Int
+    ) = newValue(sequence = sequence).copyForNullOmittingPersist(
+      sequence = sequence,
+      id = null
+    )
 
-    override fun partialNullUpdatedValue(value: SqlKeywordWhere, sequence: Int) = value
-      .copyForNullOmittingPersist(
-        sequence = sequence,
-        id = value.id
-      )
+    override fun partialNullUpdatedValue(
+      value: SqlKeywordWhere,
+      sequence: Int
+    ) = value.copyForNullOmittingPersist(
+      sequence = sequence,
+      id = value.id
+    )
 
     override fun expectedAfterNullOmittingUpdate(
       existing: SqlKeywordWhere,
@@ -203,13 +215,14 @@ internal object SqlKeywordModelCatalog {
     override fun toString() = name
   }
 
-  private fun SqlKeywordWhere.copyWithGeneratedId(result: EntityInsertResult.Inserted) =
-    SqlKeywordWhere().also { entity ->
-      entity.id = checkNotNull(result.rowId)
-      entity.values = values
-      entity.order = order
-      entity.limit = limit
-    }
+  private fun SqlKeywordWhere.copyWithGeneratedId(
+    result: EntityInsertResult.Inserted
+  ) = SqlKeywordWhere().also { entity ->
+    entity.id = checkNotNull(result.rowId)
+    entity.values = values
+    entity.order = order
+    entity.limit = limit
+  }
 
   private fun SqlKeywordWhere.copyForNullOmittingPersist(
     sequence: Int,

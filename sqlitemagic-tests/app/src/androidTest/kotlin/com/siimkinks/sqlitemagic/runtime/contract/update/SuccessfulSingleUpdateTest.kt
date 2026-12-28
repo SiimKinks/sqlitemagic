@@ -46,7 +46,8 @@ internal class SuccessfulSingleUpdateTest(
         .execute(),
       modelName = modelCase.name
     )
-    val persistedValue = captureRows(table = modelCase.table).single()
+    val persistedValue = captureRows(table = modelCase.table)
+      .single()
     val updatedValue = modelCase.updatedValue(
       value = persistedValue,
       sequence = 2
@@ -63,7 +64,8 @@ internal class SuccessfulSingleUpdateTest(
         true
       }
     }
-    assertThat(success).isTrue()
+    assertThat(success)
+      .isTrue()
     val actual = captureRows(table = modelCase.table)
     assertThat(actual)
       .containsExactly(modelCase.expectedAfterUpdate(value = updatedValue))

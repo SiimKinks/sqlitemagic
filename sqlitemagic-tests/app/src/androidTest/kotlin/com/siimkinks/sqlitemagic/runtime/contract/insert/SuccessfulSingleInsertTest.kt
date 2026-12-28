@@ -31,7 +31,10 @@ internal class SuccessfulSingleInsertTest(
   @Test
   fun observeInsertsAndReadsBack() = captureInsert(
     modelCase = modelCase,
-    operation = { it.observe().blockingGet() }
+    operation = {
+      it.observe()
+        .blockingGet()
+    }
   )
 
   private fun <T> captureInsert(
@@ -54,7 +57,8 @@ internal class SuccessfulSingleInsertTest(
       value = value,
       result = inserted
     )
-    assertThat(actual).containsExactly(expected)
+    assertThat(actual)
+      .containsExactly(expected)
   }
 
   companion object {

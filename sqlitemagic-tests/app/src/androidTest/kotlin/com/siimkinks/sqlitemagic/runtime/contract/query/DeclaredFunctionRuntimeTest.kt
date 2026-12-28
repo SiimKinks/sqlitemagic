@@ -19,13 +19,18 @@ internal class DeclaredFunctionRuntimeTest {
   @Test
   fun requiredDeclaredFunctionResultRejectsSqlNull() {
     NonNullQueryFixture.seed()
-    val nullIf = scalarFunction("nullif").readAs(LONG)
+    val nullIf = scalarFunction("nullif")
+      .readAs(LONG)
     val required = SELECT
       .COLUMN(nullIf(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER, 202))
       .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
 
-    assertThat(assertThrows(SQLException::class.java) { required.execute() })
-      .hasMessageThat()
-      .isEqualTo("Required SQL result returned SQL NULL")
+    assertThat(
+      assertThrows(SQLException::class.java) {
+        required.execute()
+      }
+    )
+    .hasMessageThat()
+    .isEqualTo("Required SQL result returned SQL NULL")
   }
 }

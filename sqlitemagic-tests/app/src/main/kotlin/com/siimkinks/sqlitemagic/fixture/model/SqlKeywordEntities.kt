@@ -16,9 +16,12 @@ data class SqlKeywordOrder(
 class SqlKeywordWhere {
   @Id
   var id: Long? = null
+
   var values: String? = null
+
   @Column(onDeleteCascade = true)
   var order: SqlKeywordOrder? = null
+
   var limit: Int? = null
 
   override fun equals(other: Any?) = when {

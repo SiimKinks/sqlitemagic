@@ -29,102 +29,158 @@ import java.util.concurrent.atomic.AtomicInteger
 
 internal const val UNBOUNDED = Long.MAX_VALUE
 
-internal val reactiveAdapters = listOf<ReactiveAdapter>(RxJava2Adapter, RxJava3Adapter, CoroutinesAdapter)
+internal val reactiveAdapters = listOf<ReactiveAdapter>(
+  RxJava2Adapter,
+  RxJava3Adapter,
+  CoroutinesAdapter
+)
 
-internal fun withReactiveAdapters(cases: List<*>) = cases.flatMap { case ->
-  reactiveAdapters.map { adapter -> arrayOf(case, adapter) }
+internal fun withReactiveAdapters(
+  cases: List<*>
+) = cases.flatMap { case ->
+  reactiveAdapters.map { adapter ->
+    arrayOf(case, adapter)
+  }
 }
 
 interface ReactiveAdapter {
-  fun <T> runQuery(query: CompiledSelect<T>): ReactiveStream<List<T>>
+  fun <T> runQuery(
+    query: CompiledSelect<T>
+  ): ReactiveStream<List<T>>
 
-  fun <T> runQuery(query: SelectQuery<T, *>) = runQuery(query.compile())
+  fun <T> runQuery(
+    query: SelectQuery<T, *>
+  ) = runQuery(query.compile())
 
-  fun <T : Any> runQuery(query: CompiledFirst<T>): ReactiveStream<T>
+  fun <T : Any> runQuery(
+    query: CompiledFirst<T>
+  ): ReactiveStream<T>
 
   fun <T : Any> runQueryOrDefault(
     query: CompiledFirst<T>,
     defaultValue: T
   ): ReactiveStream<T>
 
-  fun <T> runQueryOnce(query: CompiledSelect<T>): ReactiveStream<List<T>>
+  fun <T> runQueryOnce(
+    query: CompiledSelect<T>
+  ): ReactiveStream<List<T>>
 
-  fun <T> runQueryOnce(query: SelectQuery<T, *>) = runQueryOnce(query.compile())
+  fun <T> runQueryOnce(
+    query: SelectQuery<T, *>
+  ) = runQueryOnce(query.compile())
 
-  fun <T : Any> runQueryOnce(query: CompiledFirst<T>): ReactiveStream<T>
+  fun <T : Any> runQueryOnce(
+    query: CompiledFirst<T>
+  ): ReactiveStream<T>
 
-  fun runQueryOnce(query: CompiledCount): ReactiveStream<Long>
+  fun runQueryOnce(
+    query: CompiledCount
+  ): ReactiveStream<Long>
 
   fun <T : Any> runQueryOnceOrDefault(
     query: CompiledFirst<T>,
     defaultValue: T
   ): ReactiveStream<T>
 
-  fun isZero(query: CompiledCount): ReactiveStream<Boolean>
+  fun isZero(
+    query: CompiledCount
+  ): ReactiveStream<Boolean>
 
-  fun isNotZero(query: CompiledCount): ReactiveStream<Boolean>
+  fun isNotZero(
+    query: CompiledCount
+  ): ReactiveStream<Boolean>
 
-  fun <T> observe(query: CompiledSelect<T>): ReactiveStream<Query<List<T>>>
+  fun <T> observe(
+    query: CompiledSelect<T>
+  ): ReactiveStream<Query<List<T>>>
 
-  fun <T> observe(query: SelectQuery<T, *>) = observe(query.compile())
+  fun <T> observe(
+    query: SelectQuery<T, *>
+  ) = observe(query.compile())
 
-  fun observe(builder: EntityInsertBuilder): ReactiveOperation<EntityInsertResult>
+  fun observe(
+    builder: EntityInsertBuilder
+  ): ReactiveOperation<EntityInsertResult>
 
-  fun observe(builder: EntityBulkInsertBuilder): ReactiveCompletion
+  fun observe(
+    builder: EntityBulkInsertBuilder
+  ): ReactiveCompletion
 
-  fun observe(builder: EntityUpdateBuilder): ReactiveCompletion
+  fun observe(
+    builder: EntityUpdateBuilder
+  ): ReactiveCompletion
 
   fun <P> observe(
     builder: EntityUpdateByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveCompletion
 
-  fun observe(builder: EntityBulkUpdateBuilder): ReactiveCompletion
+  fun observe(
+    builder: EntityBulkUpdateBuilder
+  ): ReactiveCompletion
 
   fun <P> observe(
     builder: EntityBulkUpdateByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveCompletion
 
-  fun observe(builder: EntityPersistBuilder): ReactiveOperation<EntityPersistResult>
+  fun observe(
+    builder: EntityPersistBuilder
+  ): ReactiveOperation<EntityPersistResult>
 
   fun <P> observe(
     builder: EntityPersistByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveOperation<EntityPersistResult>
 
-  fun observe(builder: EntityBulkPersistBuilder): ReactiveCompletion
+  fun observe(
+    builder: EntityBulkPersistBuilder
+  ): ReactiveCompletion
 
   fun <P> observe(
     builder: EntityBulkPersistByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveCompletion
 
-  fun observe(builder: EntityDeleteBuilder): ReactiveOperation<Int>
+  fun observe(
+    builder: EntityDeleteBuilder
+  ): ReactiveOperation<Int>
 
   fun <P> observe(
     builder: EntityDeleteByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveOperation<Int>
 
-  fun observe(builder: EntityBulkDeleteBuilder): ReactiveOperation<Int>
+  fun observe(
+    builder: EntityBulkDeleteBuilder
+  ): ReactiveOperation<Int>
 
   fun <P> observe(
     builder: EntityBulkDeleteByColumnBuilder<P>,
     byColumn: Unique<P>
   ): ReactiveOperation<Int>
 
-  fun observe(builder: EntityDeleteTableBuilder): ReactiveOperation<Int>
+  fun observe(
+    builder: EntityDeleteTableBuilder
+  ): ReactiveOperation<Int>
 }
 
 interface ReactiveStream<T : Any> {
-  fun <R : Any> map(transform: (T) -> R): ReactiveStream<R>
+  fun <R : Any> map(
+    transform: (T) -> R
+  ): ReactiveStream<R>
 
-  fun filter(predicate: (T) -> Boolean): ReactiveStream<T>
+  fun filter(
+    predicate: (T) -> Boolean
+  ): ReactiveStream<T>
 
-  fun take(count: Long): ReactiveStream<T>
+  fun take(
+    count: Long
+  ): ReactiveStream<T>
 
-  fun onEach(action: (T) -> Unit): ReactiveStream<T>
+  fun onEach(
+    action: (T) -> Unit
+  ): ReactiveStream<T>
 
   fun subscribe(
     recording: Recording<T>,
@@ -132,7 +188,9 @@ interface ReactiveStream<T : Any> {
   )
 }
 
-internal fun <T : Any> ReactiveStream<T>.record(initialDemand: Long = UNBOUNDED) = Recording<T>().also {
+internal fun <T : Any> ReactiveStream<T>.record(
+  initialDemand: Long = UNBOUNDED
+) = Recording<T>().also {
   subscribe(
     recording = it,
     initialDemand = initialDemand
@@ -145,7 +203,8 @@ interface ReactiveOperation<R> {
   fun await(): R
 }
 
-internal fun <R> ReactiveOperation<R>.record() = Recording<R>().also(::subscribe)
+internal fun <R> ReactiveOperation<R>.record() = Recording<R>()
+  .also(::subscribe)
 
 interface ReactiveCompletion : ReactiveOperation<Unit> {
   fun andThen(next: ReactiveCompletion): ReactiveCompletion
@@ -196,14 +255,17 @@ class Recording<T> {
     completions.incrementAndGet()
   }
 
-  fun request(count: Long) = checkNotNull(subscription).request(count)
+  fun request(count: Long) = checkNotNull(subscription)
+    .request(count)
 
   fun dispose() {
     disposed = true
     subscription?.cancel()
   }
 
-  fun withTag(tag: String) = apply { this.tag = tag }
+  fun withTag(tag: String) = apply {
+    this.tag = tag
+  }
 
   fun assertValuesOnly(vararg expected: T) = assertSignals(
     values = expected.asList(),

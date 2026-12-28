@@ -25,36 +25,30 @@ internal object ModelCatalog {
     TransformerModelCatalog.cases,
     SqlKeywordModelCatalog.cases,
     FullTextModelCatalog.cases
-  ).flatten()
+  )
+  .flatten()
 
-  val insertCases = allCases
-    .filterIsInstance<InsertModelCase<*>>()
+  val insertCases = allCases.filterIsInstance<InsertModelCase<*>>()
 
   val directModelQueryCases = allCases
     .filterIsInstance<InsertModelCase<*>>()
     .filterNot { it is RecursiveModelCase<*> }
 
-  val relationshipModelQueryCases = allCases
-    .filterIsInstance<RelationshipQueryModelCase<*>>()
+  val relationshipModelQueryCases = allCases.filterIsInstance<RelationshipQueryModelCase<*>>()
 
-  val transitiveRelationshipCases = allCases
-    .filterIsInstance<TransitiveRelationshipModelCase<*>>()
+  val transitiveRelationshipCases = allCases.filterIsInstance<TransitiveRelationshipModelCase<*>>()
 
-  val successfulModelProjectionCases = allCases
-    .filterIsInstance<SuccessfulModelProjectionCase<*>>()
+  val successfulModelProjectionCases = allCases.filterIsInstance<SuccessfulModelProjectionCase<*>>()
 
-  val updateCases = allCases
-    .filterIsInstance<UpdateModelCase<*>>()
+  val updateCases = allCases.filterIsInstance<UpdateModelCase<*>>()
 
-  val persistCases = allCases
-    .filterIsInstance<PersistModelCase<*>>()
+  val persistCases = allCases.filterIsInstance<PersistModelCase<*>>()
 
   val persistConflictCases = allCases
     .filterIsInstance<PersistConflictModelCase<*>>()
     .filterNot { it is RecursivePersistConflictModelCase<*> }
 
-  val recursivePersistConflictCases = allCases
-    .filterIsInstance<RecursivePersistConflictModelCase<*>>()
+  val recursivePersistConflictCases = allCases.filterIsInstance<RecursivePersistConflictModelCase<*>>()
 
   val updateConflictCases = allCases
     .filterIsInstance<UpdateConflictModelCase<*>>()
@@ -64,35 +58,25 @@ internal object ModelCatalog {
     .filterIsInstance<BulkUpdateConflictModelCase<*>>()
     .filterNot { it is RecursiveUpdateConflictModelCase<*> }
 
-  val recursiveUpdateConflictCases = allCases
-    .filterIsInstance<RecursiveUpdateConflictModelCase<*>>()
+  val recursiveUpdateConflictCases = allCases.filterIsInstance<RecursiveUpdateConflictModelCase<*>>()
 
-  val bulkInsertCases = allCases
-    .filterIsInstance<BulkInsertModelCase<*>>()
+  val bulkInsertCases = allCases.filterIsInstance<BulkInsertModelCase<*>>()
 
-  val bulkUpdateCases = allCases
-    .filterIsInstance<BulkUpdateModelCase<*>>()
+  val bulkUpdateCases = allCases.filterIsInstance<BulkUpdateModelCase<*>>()
 
-  val bulkPersistCases = allCases
-    .filterIsInstance<BulkPersistModelCase<*>>()
+  val bulkPersistCases = allCases.filterIsInstance<BulkPersistModelCase<*>>()
 
-  val deleteCases = allCases
-    .filterIsInstance<DeleteModelCase<*>>()
+  val deleteCases = allCases.filterIsInstance<DeleteModelCase<*>>()
 
-  val bulkDeleteCases = allCases
-    .filterIsInstance<BulkDeleteModelCase<*>>()
+  val bulkDeleteCases = allCases.filterIsInstance<BulkDeleteModelCase<*>>()
 
-  val tableDeleteCases = allCases
-    .filterIsInstance<TableDeleteModelCase<*>>()
+  val tableDeleteCases = allCases.filterIsInstance<TableDeleteModelCase<*>>()
 
-  val referencedDeleteCases = allCases
-    .filterIsInstance<ReferencedDeleteModelCase<*, *>>()
+  val referencedDeleteCases = allCases.filterIsInstance<ReferencedDeleteModelCase<*, *>>()
 
-  val nullOmittingPersistCases = allCases
-    .filterIsInstance<NullOmittingPersistModelCase<*>>()
+  val nullOmittingPersistCases = allCases.filterIsInstance<NullOmittingPersistModelCase<*>>()
 
-  val nullOmittingAllNullPersistCases = allCases
-    .filterIsInstance<NullOmittingAllNullPersistModelCase<*>>()
+  val nullOmittingAllNullPersistCases = allCases.filterIsInstance<NullOmittingAllNullPersistModelCase<*>>()
 
   val nullOmittingPersistConflictCases = allCases
     .filterIsInstance<NullOmittingPersistConflictModelCase<*>>()
@@ -107,21 +91,15 @@ internal object ModelCatalog {
   val emptyBulkUpdateCases: List<BulkUpdateModelCase<*>> = allCases
     .filterIsInstance<RepresentativeEmptyBulkModelCase<*>>()
 
-  val uniqueInsertCases = allCases
-    .filterIsInstance<UniqueInsertModelCase<*>>()
+  val uniqueInsertCases = allCases.filterIsInstance<UniqueInsertModelCase<*>>()
 
-  val recursiveInsertConflictCases = allCases
-    .filterIsInstance<RecursiveInsertConflictModelCase<*>>()
+  val recursiveInsertConflictCases = allCases.filterIsInstance<RecursiveInsertConflictModelCase<*>>()
 
-  val triggerCases = allCases
-    .filterIsInstance<TriggerModelCase<*>>()
+  val triggerCases = allCases.filterIsInstance<TriggerModelCase<*>>()
 
-  val recursiveTriggerCases = allCases
-    .filterIsInstance<RecursiveTriggerModelCase<*>>()
+  val recursiveTriggerCases = allCases.filterIsInstance<RecursiveTriggerModelCase<*>>()
 
-  val triggerConflictCases = allCases
-    .filterIsInstance<TriggerConflictModelCase<*>>()
+  val triggerConflictCases = allCases.filterIsInstance<TriggerConflictModelCase<*>>()
 
-  val recursiveTriggerConflictCases = allCases
-    .filterIsInstance<RecursiveTriggerConflictModelCase<*>>()
+  val recursiveTriggerConflictCases = allCases.filterIsInstance<RecursiveTriggerConflictModelCase<*>>()
 }

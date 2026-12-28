@@ -6,7 +6,12 @@ import com.siimkinks.sqlitemagic.annotation.Table
 
 @Table
 data class CascadingNote(
-  @Id val id: Long? = null,
+  @Id
+  val id: Long? = null,
   val text: String,
-  @Column(handleRecursively = false, onDeleteCascade = true) val entity: EntityWithRelationship
+  @Column(
+    handleRecursively = false,
+    onDeleteCascade = true
+  )
+  val entity: EntityWithRelationship
 )

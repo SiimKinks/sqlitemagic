@@ -52,40 +52,50 @@ internal class SqlTriggerRuntimeTest {
         application = application,
         databaseName = DATABASE_NAME,
         triggers = triggers
-      ).use { connection ->
+      )
+      .use { connection ->
         connection.clearData()
-        memo
-          .insert()
+        memo.insert()
           .usingConnection(connection)
           .execute()
         connection.authors()
       }
     }
 
-    assertThat(logs).isEqualTo(lists.map { (_, names) -> names })
+    assertThat(logs)
+      .isEqualTo(lists.map { (_, names) -> names })
   }
 
   @Test
   fun fullTextIndexFollowsAnEntityThatATriggerRewrites() = withTriggers(
     TRIGGER("rewrite") AFTER INSERT ON MEMO BEGIN {
-      UPDATE TABLE MEMO SET (MEMO.TEXT to "melange") WHERE (MEMO.ROW_ID IS NEW.ROW_ID)
+      (
+        UPDATE
+            TABLE MEMO
+            SET (MEMO.TEXT to "melange")
+            WHERE (MEMO.ROW_ID IS NEW.ROW_ID)
+      )
     },
     TRIGGER("extend") AFTER UPDATE OF MEMO.TEXT ON MEMO WHEN { NEW.TEXT IS "sand" } BEGIN {
-      UPDATE TABLE MEMO SET (MEMO.TEXT to "sand worm") WHERE (MEMO.ROW_ID IS NEW.ROW_ID)
+      (
+        UPDATE
+            TABLE MEMO
+            SET (MEMO.TEXT to "sand worm")
+            WHERE (MEMO.ROW_ID IS NEW.ROW_ID)
+      )
     }
   ) { connection ->
-    memo
-      .persist()
+    memo.persist()
       .usingConnection(connection)
       .execute()
     val inserted = connection.matches()
-    memo
-      .copy(text = "sand")
+    memo.copy(text = "sand")
       .persist()
       .usingConnection(connection)
       .execute()
 
-    assertThat(inserted to connection.matches()).isEqualTo(listOf("melange") to listOf("sand", "worm"))
+    assertThat(inserted to connection.matches())
+      .isEqualTo(listOf("melange") to listOf("sand", "worm"))
     MEMO_FTS
       .integrityCheck()
       .usingConnection(connection)
@@ -94,10 +104,11 @@ internal class SqlTriggerRuntimeTest {
 
   @Test
   fun raiseFailsTheOperationWithItsMessage() = withTriggers(
-    TRIGGER("guard") BEFORE DELETE ON MEMO BEGIN { RAISE(ABORT, "Memos are kept") }
+    TRIGGER("guard") BEFORE DELETE ON MEMO BEGIN {
+      RAISE(ABORT, "Memos are kept")
+    }
   ) { connection ->
-    memo
-      .insert()
+    memo.insert()
       .usingConnection(connection)
       .execute()
 
@@ -107,8 +118,11 @@ internal class SqlTriggerRuntimeTest {
         .execute()
     }
 
-    assertThat(failure).hasMessageThat().contains("Memos are kept")
-    assertThat(connection.matches()).isEqualTo(listOf("spice"))
+    assertThat(failure)
+      .hasMessageThat()
+      .contains("Memos are kept")
+    assertThat(connection.matches())
+      .isEqualTo(listOf("spice"))
   }
 
   @Test
@@ -116,8 +130,14 @@ internal class SqlTriggerRuntimeTest {
     TRIGGER("write_view") INSTEAD_OF INSERT ON QUERY_COMPOSITION_AUTHOR_VIEW BEGIN {
       INSERT
         .INTO(QUERY_COMPOSITION_AUTHOR)
-        .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
-        .VALUES(NEW.QUERY_COMPOSITION_AUTHOR_ID, NEW.QUERY_COMPOSITION_AUTHOR_NAME)
+        .COLUMNS(
+          QUERY_COMPOSITION_AUTHOR.ID,
+          QUERY_COMPOSITION_AUTHOR.NAME
+        )
+        .VALUES(
+          NEW.QUERY_COMPOSITION_AUTHOR_ID,
+          NEW.QUERY_COMPOSITION_AUTHOR_NAME
+        )
     },
     logging("logged")
   ) { connection ->
@@ -127,8 +147,7 @@ internal class SqlTriggerRuntimeTest {
       .runQuery()
       .test()
 
-    memo
-      .insert()
+    memo.insert()
       .usingConnection(connection)
       .execute()
     INSERT
@@ -150,7 +169,11 @@ internal class SqlTriggerRuntimeTest {
       name = "viewed"
     )
     authors
-      .assertValues(emptyList(), listOf(logged), listOf(logged, viewed))
+      .assertValues(
+        emptyList(),
+        listOf(logged),
+        listOf(logged, viewed)
+      )
       .dispose()
   }
 
@@ -160,14 +183,16 @@ internal class SqlTriggerRuntimeTest {
       listOf(
         INSERT
           .INTO(QUERY_COMPOSITION_AUTHOR)
-          .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
+          .COLUMNS(
+            QUERY_COMPOSITION_AUTHOR.ID,
+            QUERY_COMPOSITION_AUTHOR.NAME
+          )
           .VALUES(1L, "kept"),
         RAISE(IGNORE)
       )
     }
   ) { connection ->
-    memo
-      .insert()
+    memo.insert()
       .usingConnection(connection)
       .execute()
     val authors = (SELECT FROM QUERY_COMPOSITION_AUTHOR)
@@ -185,17 +210,27 @@ internal class SqlTriggerRuntimeTest {
       id = 1,
       name = "kept"
     )
-    assertThat(deleted).isEqualTo(0)
+    assertThat(deleted)
+      .isEqualTo(0)
     authors
       .assertValues(emptyList(), listOf(kept))
       .dispose()
   }
 
-  private fun logging(name: String) = TRIGGER(name) AFTER INSERT ON MEMO BEGIN {
+  private fun logging(
+    name: String
+  ) = TRIGGER(name) AFTER INSERT ON MEMO BEGIN {
     INSERT
       .INTO(QUERY_COMPOSITION_AUTHOR)
-      .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
-      .SELECT(SELECT.COLUMNS(COUNT(), name.asValue()).FROM(QUERY_COMPOSITION_AUTHOR))
+      .COLUMNS(
+        QUERY_COMPOSITION_AUTHOR.ID,
+        QUERY_COMPOSITION_AUTHOR.NAME
+      )
+      .SELECT(
+        SELECT
+          .COLUMNS(COUNT(), name.asValue())
+          .FROM(QUERY_COMPOSITION_AUTHOR)
+      )
   }
 
   private fun withTriggers(
@@ -206,22 +241,27 @@ internal class SqlTriggerRuntimeTest {
       application = application,
       databaseName = DATABASE_NAME,
       triggers = triggers.asList()
-    ).use(block)
+    )
+    .use(block)
   }
 
   private fun DbConnection.authors() = (
-      SELECT
-          COLUMN QUERY_COMPOSITION_AUTHOR.NAME
-          FROM QUERY_COMPOSITION_AUTHOR
-          ORDER_BY QUERY_COMPOSITION_AUTHOR.ID.ASC()
-      )
-    .usingConnection(this)
-    .execute()
+    SELECT
+        COLUMN QUERY_COMPOSITION_AUTHOR.NAME
+        FROM QUERY_COMPOSITION_AUTHOR
+        ORDER_BY QUERY_COMPOSITION_AUTHOR.ID.ASC()
+  )
+  .usingConnection(this)
+  .execute()
 
   private fun DbConnection.matches() = listOf("spice", "melange", "sand", "worm").filter { word ->
-    (SELECT FROM MEMO WHERE (MEMO_FTS MATCH word))
-      .usingConnection(this)
-      .execute()
-      .isNotEmpty()
+    (
+      SELECT
+          FROM MEMO
+          WHERE (MEMO_FTS MATCH word)
+    )
+    .usingConnection(this)
+    .execute()
+    .isNotEmpty()
   }
 }

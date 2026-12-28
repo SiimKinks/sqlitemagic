@@ -41,7 +41,8 @@ internal class RelationshipFullModelFirstQueryTest(
         .FROM(modelCase.table)
         .takeFirst()
         .execute()
-    ).isNull()
+    )
+    .isNull()
   }
 
   @Test
@@ -63,7 +64,8 @@ internal class RelationshipFullModelFirstQueryTest(
         .queryDeep()
         .takeFirst()
         .execute()
-    ).isNull()
+    )
+    .isNull()
   }
 
   @Test
@@ -78,25 +80,34 @@ internal class RelationshipFullModelFirstQueryTest(
       .assertResult()
   }
 
-  private fun <T> assertFirstShallowExecute(modelCase: RelationshipQueryModelCase<T>) {
+  private fun <T> assertFirstShallowExecute(
+    modelCase: RelationshipQueryModelCase<T>
+  ) {
     val expected = seedRelationshipQueryExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).shallow.single()
+    )
+    .shallow
+    .single()
 
     assertThat(
       SELECT
         .FROM(modelCase.table)
         .takeFirst()
         .execute()
-    ).isEqualTo(expected)
+    )
+    .isEqualTo(expected)
   }
 
-  private fun <T> assertFirstShallowObserved(modelCase: RelationshipQueryModelCase<T>) {
+  private fun <T> assertFirstShallowObserved(
+    modelCase: RelationshipQueryModelCase<T>
+  ) {
     val expected = seedRelationshipQueryExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).shallow.single()
+    )
+    .shallow
+    .single()
 
     SELECT
       .FROM(modelCase.table)
@@ -107,11 +118,15 @@ internal class RelationshipFullModelFirstQueryTest(
       .assertResult(expected)
   }
 
-  private fun <T> assertFirstDeepExecute(modelCase: RelationshipQueryModelCase<T>) {
+  private fun <T> assertFirstDeepExecute(
+    modelCase: RelationshipQueryModelCase<T>
+  ) {
     val expected = seedRelationshipQueryExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).deep.single()
+    )
+    .deep
+    .single()
 
     assertThat(
       SELECT
@@ -119,14 +134,19 @@ internal class RelationshipFullModelFirstQueryTest(
         .queryDeep()
         .takeFirst()
         .execute()
-    ).isEqualTo(expected)
+    )
+    .isEqualTo(expected)
   }
 
-  private fun <T> assertFirstDeepObserved(modelCase: RelationshipQueryModelCase<T>) {
+  private fun <T> assertFirstDeepObserved(
+    modelCase: RelationshipQueryModelCase<T>
+  ) {
     val expected = seedRelationshipQueryExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).deep.single()
+    )
+    .deep
+    .single()
 
     SELECT
       .FROM(modelCase.table)

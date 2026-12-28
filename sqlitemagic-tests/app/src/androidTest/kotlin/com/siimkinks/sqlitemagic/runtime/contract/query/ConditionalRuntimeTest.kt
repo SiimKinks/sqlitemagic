@@ -34,7 +34,12 @@ internal class ConditionalRuntimeTest {
       )
       .ELSE(table.A_DOUBLE)
       .END()
-    val label = (CASE(table.TRANSFORMABLE_OBJECT) WHEN TransformableObject(1002) THEN "second".asValue()).END()
+    val label = (
+      CASE(table.TRANSFORMABLE_OBJECT)
+          WHEN TransformableObject(1002)
+          THEN "second".asValue()
+    )
+    .END()
 
     assertThat(
       SELECT
@@ -42,7 +47,8 @@ internal class ConditionalRuntimeTest {
         .FROM(table)
         .ORDER_BY(table.ID.ASC())
         .execute()
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         Row2(9007199254740993L, null),
         Row2(2.5, "second"),

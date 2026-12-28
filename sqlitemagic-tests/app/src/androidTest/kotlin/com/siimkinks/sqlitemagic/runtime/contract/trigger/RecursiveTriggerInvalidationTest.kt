@@ -141,7 +141,8 @@ internal class RecursiveTriggerInvalidationTest(
       modelCase = modelCase,
       count = 1
     )
-    val persisted = captureRows(table = modelCase.table).single()
+    val persisted = captureRows(table = modelCase.table)
+      .single()
     val value = modelCase.updatedValue(
       value = persisted,
       sequence = 2
@@ -167,7 +168,8 @@ internal class RecursiveTriggerInvalidationTest(
           value = value,
           terminal = terminal
         )
-      ).isTrue()
+      )
+      .isTrue()
 
       assertOneRefresh(
         observer = parentObserver,
@@ -197,7 +199,8 @@ internal class RecursiveTriggerInvalidationTest(
       modelCase = modelCase,
       count = 1
     )
-    val persisted = captureRows(table = modelCase.table).single()
+    val persisted = captureRows(table = modelCase.table)
+      .single()
     val value = modelCase.updatedValue(
       value = persisted,
       sequence = 2
@@ -223,7 +226,8 @@ internal class RecursiveTriggerInvalidationTest(
           value = value,
           terminal = terminal
         )
-      ).isEqualTo(EntityPersistResult.Updated)
+      )
+      .isEqualTo(EntityPersistResult.Updated)
 
       assertOneRefresh(
         observer = parentObserver,
@@ -269,7 +273,8 @@ internal class RecursiveTriggerInvalidationTest(
           values = values,
           terminal = terminal
         )
-      ).isTrue()
+      )
+      .isTrue()
 
       val actual = captureDatabaseSnapshot(modelCase = modelCase)
       val expected = DatabaseSnapshot(
@@ -369,9 +374,12 @@ internal class RecursiveTriggerInvalidationTest(
     before: List<*>,
     after: List<*>
   ) {
-    assertThat(observer.values).hasSize(2)
-    assertThat(observer.values[0]).containsExactlyElementsIn(before)
-    assertThat(observer.values[1]).containsExactlyElementsIn(after)
+    assertThat(observer.values)
+      .hasSize(2)
+    assertThat(observer.values[0])
+      .containsExactlyElementsIn(before)
+    assertThat(observer.values[1])
+      .containsExactlyElementsIn(after)
   }
 
   companion object {

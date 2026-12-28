@@ -42,22 +42,30 @@ internal class CompiledSelectConnectionRuntimeTest(
   @Test
   fun explicitConnectionOneShotObservedTerminals() = assertExplicitObserved(variant)
 
-  private fun <T> assertDefaultSynchronous(variant: SelectVariant<T>) = withDefaultConnection(
+  private fun <T> assertDefaultSynchronous(
+    variant: SelectVariant<T>
+  ) = withDefaultConnection(
     variant = variant,
     assertion = ::assertSynchronous
   )
 
-  private fun <T> assertDefaultObserved(variant: SelectVariant<T>) = withDefaultConnection(
+  private fun <T> assertDefaultObserved(
+    variant: SelectVariant<T>
+  ) = withDefaultConnection(
     variant = variant,
     assertion = ::assertObserved
   )
 
-  private fun <T> assertExplicitSynchronous(variant: SelectVariant<T>) = withExplicitConnection(
+  private fun <T> assertExplicitSynchronous(
+    variant: SelectVariant<T>
+  ) = withExplicitConnection(
     variant = variant,
     assertion = ::assertSynchronous
   )
 
-  private fun <T> assertExplicitObserved(variant: SelectVariant<T>) = withExplicitConnection(
+  private fun <T> assertExplicitObserved(
+    variant: SelectVariant<T>
+  ) = withExplicitConnection(
     variant = variant,
     assertion = ::assertObserved
   )
@@ -80,7 +88,8 @@ internal class CompiledSelectConnectionRuntimeTest(
     openNamedConnection(
       application = application,
       databaseName = ALTERNATE_DATABASE_NAME
-    ).use { alternate ->
+    )
+    .use { alternate ->
       val expected = variant.expected(
         insertCompiledSelectEntity(
           value = "alternate",
@@ -95,25 +104,38 @@ internal class CompiledSelectConnectionRuntimeTest(
     }
   }
 
-  private fun <T> assertSynchronous(terminals: CompiledTerminals<T>, expected: List<T>) {
-    assertThat(terminals.main.execute()).isEqualTo(expected)
-    assertThat(terminals.main.useRows(Sequence<T>::toList)).isEqualTo(expected)
-    assertThat(terminals.first.execute()).isEqualTo(expected.single())
-    assertThat(terminals.count.execute()).isEqualTo(1L)
+  private fun <T> assertSynchronous(
+    terminals: CompiledTerminals<T>,
+    expected: List<T>
+  ) {
+    assertThat(terminals.main.execute())
+      .isEqualTo(expected)
+    assertThat(terminals.main.useRows(Sequence<T>::toList))
+      .isEqualTo(expected)
+    assertThat(terminals.first.execute())
+      .isEqualTo(expected.single())
+    assertThat(terminals.count.execute())
+      .isEqualTo(1L)
   }
 
-  private fun <T> assertObserved(terminals: CompiledTerminals<T>, expected: List<T>) {
-    terminals.main
+  private fun <T> assertObserved(
+    terminals: CompiledTerminals<T>,
+    expected: List<T>
+  ) {
+    terminals
+      .main
       .observe()
       .runQueryOnce()
       .test()
       .assertResult(expected)
-    terminals.first
+    terminals
+      .first
       .observe()
       .runQueryOnce()
       .test()
       .assertResult(expected.single())
-    terminals.count
+    terminals
+      .count
       .observe()
       .runQueryOnce()
       .test()
@@ -127,29 +149,42 @@ internal class CompiledSelectConnectionRuntimeTest(
   }
 }
 
-internal sealed class SelectVariant<T>(private val name: String) {
+internal sealed class SelectVariant<T>(
+  private val name: String
+) {
   abstract fun query(connection: DbConnection?): SelectQuery<T, *>
+
   abstract fun expected(entity: SimpleMutableEntity): List<T>
+
   override fun toString() = name
 }
 
 private object MultiColumn : SelectVariant<SimpleMutableEntity>(name = "multi-column model") {
-  override fun query(connection: DbConnection?) = SELECT.FROM(SIMPLE_MUTABLE_ENTITY)
-    .withConnection(connection)
-
-  override fun expected(entity: SimpleMutableEntity) = listOf(entity)
-}
-
-private object SingleColumn : SelectVariant<String?>(name = "single-column scalar") {
-  override fun query(connection: DbConnection?) = SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+  override fun query(connection: DbConnection?) = SELECT
     .FROM(SIMPLE_MUTABLE_ENTITY)
     .withConnection(connection)
 
-  override fun expected(entity: SimpleMutableEntity) = listOf(checkNotNull(entity.value))
+  override fun expected(
+    entity: SimpleMutableEntity
+  ) = listOf(entity)
 }
 
-private fun <T, S : Selection<T>> SelectQuery<T, S>.withConnection(connection: DbConnection?) =
-  connection?.let(this::usingConnection) ?: this
+private object SingleColumn : SelectVariant<String?>(name = "single-column scalar") {
+  override fun query(connection: DbConnection?) = SELECT
+    .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+    .FROM(SIMPLE_MUTABLE_ENTITY)
+    .withConnection(connection)
+
+  override fun expected(
+    entity: SimpleMutableEntity
+  ) = listOf(checkNotNull(entity.value))
+}
+
+private fun <T, S : Selection<T>> SelectQuery<T, S>.withConnection(
+  connection: DbConnection?
+) = connection
+  ?.let(this::usingConnection)
+  ?: this
 
 private data class CompiledTerminals<T>(
   val main: CompiledSelect<T>,

@@ -14,7 +14,11 @@ import com.siimkinks.sqlitemagic.mapTo
 import org.junit.jupiter.api.Test
 
 internal class SelectRawAndCompoundSqlTest {
-  private fun Map<String, SelectQuery<*, *>>.sql() = mapValues { (_, query) -> query.compile().sql }
+  private fun Map<String, SelectQuery<*, *>>.sql() = mapValues { (_, query) ->
+    query
+      .compile()
+      .sql
+  }
 
   @Test
   fun `raw SELECT queries keep their SQL`() {
@@ -39,7 +43,8 @@ internal class SelectRawAndCompoundSqlTest {
           .compile()
           .sql
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "infix" to all,
         "argument, observed table and read columns" to filtered
@@ -56,8 +61,10 @@ internal class SelectRawAndCompoundSqlTest {
       mapOf(
         "plain" to (SELECT FROM ENTITY_WITH_RELATIONSHIP),
         "DISTINCT" to (SELECT.DISTINCT FROM ENTITY_WITH_RELATIONSHIP)
-      ).sql()
-    ).isEqualTo(
+      )
+      .sql()
+    )
+    .isEqualTo(
       mapOf(
         "plain" to """SELECT $columns FROM "main"."entity_with_relationship"""",
         "DISTINCT" to """SELECT DISTINCT $columns FROM "main"."entity_with_relationship""""
@@ -79,8 +86,10 @@ internal class SelectRawAndCompoundSqlTest {
       mapOf(
         "plain" to (SELECT FROM (SELECT FROM SIMPLE_MUTABLE_ENTITY)),
         "DISTINCT" to (SELECT.DISTINCT FROM (SELECT FROM SIMPLE_MUTABLE_ENTITY))
-      ).sql()
-    ).isEqualTo(
+      )
+      .sql()
+    )
+    .isEqualTo(
       mapOf(
         "plain" to "SELECT $outputs FROM ($body)",
         "DISTINCT" to "SELECT DISTINCT $outputs FROM ($body)"
@@ -92,15 +101,34 @@ internal class SelectRawAndCompoundSqlTest {
   fun `compound operators combine entity arms`() {
     assertThat(
       mapOf(
-        "UNION" to (SELECT FROM SIMPLE_MUTABLE_ENTITY UNION (SELECT FROM SIMPLE_MUTABLE_ENTITY)),
-        "UNION ALL" to (SELECT FROM SIMPLE_MUTABLE_ENTITY UNION_ALL (SELECT FROM SIMPLE_MUTABLE_ENTITY)),
-        "INTERSECT" to (SELECT FROM SIMPLE_MUTABLE_ENTITY INTERSECT (SELECT FROM SIMPLE_MUTABLE_ENTITY)),
-        "EXCEPT" to (SELECT FROM SIMPLE_MUTABLE_ENTITY EXCEPT (SELECT FROM SIMPLE_MUTABLE_ENTITY))
-      ).sql()
-    ).isEqualTo(
-      listOf("UNION", "UNION ALL", "INTERSECT", "EXCEPT").associateWith {
-        "$SIMPLE_MUTABLE_ENTITY_SELECT $it $SIMPLE_MUTABLE_ENTITY_SELECT"
-      }
+        "UNION" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              UNION (SELECT FROM SIMPLE_MUTABLE_ENTITY)
+        ),
+        "UNION ALL" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              UNION_ALL (SELECT FROM SIMPLE_MUTABLE_ENTITY)
+        ),
+        "INTERSECT" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              INTERSECT (SELECT FROM SIMPLE_MUTABLE_ENTITY)
+        ),
+        "EXCEPT" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              EXCEPT (SELECT FROM SIMPLE_MUTABLE_ENTITY)
+        )
+      )
+      .sql()
+    )
+    .isEqualTo(
+      listOf("UNION", "UNION ALL", "INTERSECT", "EXCEPT")
+        .associateWith {
+          "$SIMPLE_MUTABLE_ENTITY_SELECT $it $SIMPLE_MUTABLE_ENTITY_SELECT"
+        }
     )
   }
 
@@ -110,21 +138,29 @@ internal class SelectRawAndCompoundSqlTest {
 
     assertThat(
       mapOf(
-        "right arm" to (SELECT
-            FROM SIMPLE_MUTABLE_ENTITY
-            UNION
-            (SELECT
-                FROM SIMPLE_MUTABLE_ENTITY
-                WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo"))),
-        "both arms" to (SELECT
-            FROM SIMPLE_MUTABLE_ENTITY
-            WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo")
-            UNION
-            (SELECT
-                FROM SIMPLE_MUTABLE_ENTITY
-                WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo")))
-      ).sql()
-    ).isEqualTo(
+        "right arm" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              UNION (
+                SELECT
+                    FROM SIMPLE_MUTABLE_ENTITY
+                    WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo")
+              )
+        ),
+        "both arms" to (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo")
+              UNION (
+                SELECT
+                    FROM SIMPLE_MUTABLE_ENTITY
+                    WHERE (SIMPLE_MUTABLE_ENTITY.VALUE IS "foo")
+              )
+        )
+      )
+      .sql()
+    )
+    .isEqualTo(
       mapOf(
         "right arm" to "$SIMPLE_MUTABLE_ENTITY_SELECT UNION $filtered",
         "both arms" to "$filtered UNION $filtered"
@@ -154,8 +190,10 @@ internal class SelectRawAndCompoundSqlTest {
         "typed-row arms" to (rows UNION_ALL rows),
         "field-list arms" to (fieldLists INTERSECT fieldLists),
         "partial-entity and entity arms" to (partialEntities EXCEPT entities)
-      ).sql()
-    ).isEqualTo(
+      )
+      .sql()
+    )
+    .isEqualTo(
       mapOf(
         "entity and partial-entity arms" to "$SIMPLE_MUTABLE_ENTITY_SELECT UNION $SIMPLE_MUTABLE_ENTITY_SELECT",
         "typed-row arms" to "$SIMPLE_MUTABLE_ENTITY_SELECT UNION ALL $SIMPLE_MUTABLE_ENTITY_SELECT",

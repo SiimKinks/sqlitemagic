@@ -32,24 +32,31 @@ internal class ModelProjectionQueryTest(
   @Test
   fun observeRunQueryOnceTakeFirstReturnsExpectedProjectedModel() = assertFirstObserved(modelCase = modelCase)
 
-  private fun <T> assertExecutedModels(modelCase: SuccessfulModelProjectionCase<T>) {
+  private fun <T> assertExecutedModels(
+    modelCase: SuccessfulModelProjectionCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 3
-    ).map(modelCase::expectedAfterProjection)
+    )
+    .map(modelCase::expectedAfterProjection)
 
     assertThat(
       modelCase
         .projection()
         .execute()
-    ).containsExactlyElementsIn(expected)
+    )
+    .containsExactlyElementsIn(expected)
   }
 
-  private fun <T> assertObservedModels(modelCase: SuccessfulModelProjectionCase<T>) {
+  private fun <T> assertObservedModels(
+    modelCase: SuccessfulModelProjectionCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 3
-    ).map(modelCase::expectedAfterProjection)
+    )
+    .map(modelCase::expectedAfterProjection)
 
     assertThat(
       modelCase
@@ -57,32 +64,38 @@ internal class ModelProjectionQueryTest(
         .observe()
         .runQueryOnce()
         .blockingGet()
-    ).containsExactlyElementsIn(expected)
+    )
+    .containsExactlyElementsIn(expected)
   }
 
-  private fun <T> assertFirstExecute(modelCase: SuccessfulModelProjectionCase<T>) {
+  private fun <T> assertFirstExecute(
+    modelCase: SuccessfulModelProjectionCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 1
     )
-      .map(modelCase::expectedAfterProjection)
-      .single()
+    .map(modelCase::expectedAfterProjection)
+    .single()
 
     assertThat(
       modelCase
         .projection()
         .takeFirst()
         .execute()
-    ).isEqualTo(expected)
+    )
+    .isEqualTo(expected)
   }
 
-  private fun <T> assertFirstObserved(modelCase: SuccessfulModelProjectionCase<T>) {
+  private fun <T> assertFirstObserved(
+    modelCase: SuccessfulModelProjectionCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 1
     )
-      .map(modelCase::expectedAfterProjection)
-      .single()
+    .map(modelCase::expectedAfterProjection)
+    .single()
 
     modelCase
       .projection()

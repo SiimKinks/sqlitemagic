@@ -22,13 +22,21 @@ internal class QueryBuilderUpsertTest {
 
   private fun seed() = INSERT
     .INTO(NO_ID_MULTI_UNIQUE_ENTITY)
-    .COLUMNS(NO_ID_MULTI_UNIQUE_ENTITY.SLUG, NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY, NO_ID_MULTI_UNIQUE_ENTITY.VALUE)
+    .COLUMNS(
+      NO_ID_MULTI_UNIQUE_ENTITY.SLUG,
+      NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY,
+      NO_ID_MULTI_UNIQUE_ENTITY.VALUE
+    )
     .VALUES("a", "x", "first")
     .VALUES("b", "y", "second")
     .execute()
 
   private fun rows() = SELECT
-    .COLUMNS(NO_ID_MULTI_UNIQUE_ENTITY.SLUG, NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY, NO_ID_MULTI_UNIQUE_ENTITY.VALUE)
+    .COLUMNS(
+      NO_ID_MULTI_UNIQUE_ENTITY.SLUG,
+      NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY,
+      NO_ID_MULTI_UNIQUE_ENTITY.VALUE
+    )
     .FROM(NO_ID_MULTI_UNIQUE_ENTITY)
     .ORDER_BY(NO_ID_MULTI_UNIQUE_ENTITY.SLUG.ASC())
     .execute()
@@ -47,7 +55,10 @@ internal class QueryBuilderUpsertTest {
         .VALUES("a", "n", "updated")
         .ON_CONFLICT(NO_ID_MULTI_UNIQUE_ENTITY.SLUG)
         .DO_UPDATE
-        .SET(NO_ID_MULTI_UNIQUE_ENTITY.VALUE, NO_ID_MULTI_UNIQUE_ENTITY.VALUE.EXCLUDED)
+        .SET(
+          NO_ID_MULTI_UNIQUE_ENTITY.VALUE,
+          NO_ID_MULTI_UNIQUE_ENTITY.VALUE.EXCLUDED
+        )
         .WHERE(NO_ID_MULTI_UNIQUE_ENTITY.VALUE.EXCLUDED IS_NOT NO_ID_MULTI_UNIQUE_ENTITY.VALUE),
       INSERT
         .INTO(NO_ID_MULTI_UNIQUE_ENTITY)
@@ -84,11 +95,19 @@ internal class QueryBuilderUpsertTest {
         version = sqliteVersion(),
         minor = 24
       ) -> {
-        assertThat(statements.map(MutationQuery::execute)).isEqualTo(listOf(1, 0, 0))
-        assertThat(rows()).isEqualTo(listOf(Row3("a", "x", "updated"), Row3("b", "y", "second")))
+        assertThat(statements.map(MutationQuery::execute))
+          .isEqualTo(listOf(1, 0, 0))
+        assertThat(rows()).isEqualTo(
+          listOf(
+            Row3("a", "x", "updated"),
+            Row3("b", "y", "second")
+          )
+        )
       }
       else -> statements.forEach { statement ->
-        assertSqliteRejects(containing = "syntax error") { statement.execute() }
+        assertSqliteRejects(containing = "syntax error") {
+          statement.execute()
+        }
       }
     }
   }
@@ -98,13 +117,20 @@ internal class QueryBuilderUpsertTest {
     seed()
     val upsert = INSERT
       .INTO(NO_ID_MULTI_UNIQUE_ENTITY)
-      .COLUMNS(NO_ID_MULTI_UNIQUE_ENTITY.SLUG, NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY, NO_ID_MULTI_UNIQUE_ENTITY.VALUE)
+      .COLUMNS(
+        NO_ID_MULTI_UNIQUE_ENTITY.SLUG,
+        NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY,
+        NO_ID_MULTI_UNIQUE_ENTITY.VALUE
+      )
       .VALUES("a", "n", "updated")
       .VALUES("c", "y", "skipped")
       .VALUES("d", "z", "inserted")
       .ON_CONFLICT(NO_ID_MULTI_UNIQUE_ENTITY.SLUG)
       .DO_UPDATE
-      .SET(NO_ID_MULTI_UNIQUE_ENTITY.VALUE, NO_ID_MULTI_UNIQUE_ENTITY.VALUE.EXCLUDED)
+      .SET(
+        NO_ID_MULTI_UNIQUE_ENTITY.VALUE,
+        NO_ID_MULTI_UNIQUE_ENTITY.VALUE.EXCLUDED
+      )
       .ON_CONFLICT(NO_ID_MULTI_UNIQUE_ENTITY.EXTERNAL_KEY)
       .DO_NOTHING()
 
@@ -113,48 +139,58 @@ internal class QueryBuilderUpsertTest {
         version = sqliteVersion(),
         minor = 35
       ) -> {
-        assertThat(upsert.execute()).isEqualTo(2)
-        assertThat(rows())
-          .isEqualTo(
-            listOf(
-              Row3("a", "x", "updated"),
-              Row3("b", "y", "second"),
-              Row3("d", "z", "inserted")
-            )
+        assertThat(upsert.execute())
+          .isEqualTo(2)
+        assertThat(rows()).isEqualTo(
+          listOf(
+            Row3("a", "x", "updated"),
+            Row3("b", "y", "second"),
+            Row3("d", "z", "inserted")
           )
+        )
       }
-      else -> assertSqliteRejects(containing = "syntax error") { upsert.execute() }
+      else -> assertSqliteRejects(containing = "syntax error") {
+        upsert.execute()
+      }
     }
   }
 
   @Test
   fun readRowIdThroughDoNothing() {
-    val insert = (INSERT INTO UNIQUE_RELATED_ENTITY COLUMNS UNIQUE_RELATED_ENTITY.UNIQUE_VALUE VALUES "u")
-      .ON_CONFLICT(UNIQUE_RELATED_ENTITY.UNIQUE_VALUE)
-      .DO_NOTHING()
-      .readRowId()
+    val insert = (
+      INSERT
+          INTO UNIQUE_RELATED_ENTITY
+          COLUMNS UNIQUE_RELATED_ENTITY.UNIQUE_VALUE
+          VALUES "u"
+    )
+    .ON_CONFLICT(UNIQUE_RELATED_ENTITY.UNIQUE_VALUE)
+    .DO_NOTHING()
+    .readRowId()
 
     when {
       supportsSqlite(
         version = sqliteVersion(),
         minor = 24
       ) -> {
-        val rowIds = List(2) { insert.execute() }
+        val rowIds = List(2) {
+          insert.execute()
+        }
 
-        assertThat(rowIds)
-          .isEqualTo(
-            listOf(
-              SELECT
-                .COLUMN(UNIQUE_RELATED_ENTITY.ID)
-                .FROM(UNIQUE_RELATED_ENTITY)
-                .WHERE(UNIQUE_RELATED_ENTITY.UNIQUE_VALUE IS "u")
-                .execute()
-                .single(),
-              null
-            )
+        assertThat(rowIds).isEqualTo(
+          listOf(
+            SELECT
+              .COLUMN(UNIQUE_RELATED_ENTITY.ID)
+              .FROM(UNIQUE_RELATED_ENTITY)
+              .WHERE(UNIQUE_RELATED_ENTITY.UNIQUE_VALUE IS "u")
+              .execute()
+              .single(),
+            null
           )
+        )
       }
-      else -> assertSqliteRejects(containing = "syntax error") { insert.execute() }
+      else -> assertSqliteRejects(containing = "syntax error") {
+        insert.execute()
+      }
     }
   }
 }

@@ -77,7 +77,9 @@ internal class ReferencedRelationshipDeleteTest(
       modelCase = modelCase,
       terminal = terminal,
       expectedCount = 1,
-      execute = { modelCase.executeRelatedDelete(value = child) },
+      execute = {
+        modelCase.executeRelatedDelete(value = child)
+      },
       observe = {
         modelCase.observeRelatedDelete(
           adapter = RxJava2Adapter,
@@ -96,13 +98,14 @@ internal class ReferencedRelationshipDeleteTest(
       count = 2,
       firstSequence = 1
     )
-    val children = parents
-      .flatMap(modelCase::relatedDeleteValues)
+    val children = parents.flatMap(modelCase::relatedDeleteValues)
     assertRelatedDelete(
       modelCase = modelCase,
       terminal = terminal,
       expectedCount = children.size,
-      execute = { modelCase.executeRelatedBulkDelete(values = children) },
+      execute = {
+        modelCase.executeRelatedBulkDelete(values = children)
+      },
       observe = {
         modelCase.observeRelatedBulkDelete(
           adapter = RxJava2Adapter,
@@ -144,7 +147,8 @@ internal class ReferencedRelationshipDeleteTest(
       execute = execute,
       observe = observe
     )
-    assertThat(deletedCount).isEqualTo(expectedCount)
+    assertThat(deletedCount)
+      .isEqualTo(expectedCount)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = DatabaseSnapshot(

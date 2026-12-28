@@ -27,7 +27,8 @@ internal fun <T, R> assertOneQueryInvalidation(
     val result = operation()
     val after = expected(result)
     observer.assertNoErrors()
-    assertThat(observer.values).hasSize(2)
+    assertThat(observer.values)
+      .hasSize(2)
     assertObservedRows(
       observer = observer,
       expected = after.parents
@@ -58,7 +59,8 @@ internal fun <T> assertNoQueryInvalidation(
     )
     operation()
     observer.assertNoErrors()
-    assertThat(observer.values).hasSize(1)
+    assertThat(observer.values)
+      .hasSize(1)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected
@@ -72,8 +74,10 @@ internal fun assertNoRefresh(
   observer: Recording<out List<*>>,
   expected: List<*>
 ) {
-  assertThat(observer.values).hasSize(1)
-  assertThat(observer.values.single()).containsExactlyElementsIn(expected)
+  assertThat(observer.values)
+    .hasSize(1)
+  assertThat(observer.values.single())
+    .containsExactlyElementsIn(expected)
 }
 
 private fun <T> assertObservedRows(

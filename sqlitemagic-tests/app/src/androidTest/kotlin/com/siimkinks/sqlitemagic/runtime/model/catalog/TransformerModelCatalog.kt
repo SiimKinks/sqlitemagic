@@ -24,7 +24,9 @@ internal object TransformerModelCatalog {
   val runtimeCase: InsertModelCase<TransformerRuntimeEntity> = TransformerRuntimeEntityCase
   val cases: List<RuntimeModelCase<*>> = listOf(runtimeCase)
 
-  fun insertRuntimeValue(value: TransformerRuntimeEntity) = value.copy(
+  fun insertRuntimeValue(
+    value: TransformerRuntimeEntity
+  ) = value.copy(
     id = insertedRowId(
       result = value
         .insert()
@@ -33,9 +35,8 @@ internal object TransformerModelCatalog {
     )
   )
 
-  private object TransformerRuntimeEntityCase :
-    StandardPersistModelCase<TransformerRuntimeEntity>,
-    StandardDeleteModelCase<TransformerRuntimeEntity> {
+  private object TransformerRuntimeEntityCase : StandardPersistModelCase<TransformerRuntimeEntity>,
+      StandardDeleteModelCase<TransformerRuntimeEntity> {
     override val name = "TransformerRuntimeEntity"
     override val table = TRANSFORMER_RUNTIME_ENTITY
     override val rowIdExpectation = PRESENT
@@ -51,24 +52,37 @@ internal object TransformerModelCatalog {
       ownedToken = OwnedToken(value = "owned-$sequence"),
       externalToken = ExternalToken(value = "external-$sequence"),
       embedded = TransformerRuntimeEmbedded(
-        ownedToken = OwnedToken(value = "embedded-owned-$sequence")
+        ownedToken = OwnedToken(
+          value = "embedded-owned-$sequence"
+        )
       )
     )
 
-    override fun insert(value: TransformerRuntimeEntity) = value.insert()
+    override fun insert(
+      value: TransformerRuntimeEntity
+    ) = value.insert()
 
-    override fun update(value: TransformerRuntimeEntity) = value.update()
+    override fun update(
+      value: TransformerRuntimeEntity
+    ) = value.update()
 
-    override fun persist(value: TransformerRuntimeEntity) = value.persist()
+    override fun persist(
+      value: TransformerRuntimeEntity
+    ) = value.persist()
 
-    override fun delete(value: TransformerRuntimeEntity) = value.delete()
+    override fun delete(
+      value: TransformerRuntimeEntity
+    ) = value.delete()
 
     override fun expectedAfterInsert(
       value: TransformerRuntimeEntity,
       result: EntityInsertResult.Inserted
     ) = value.copy(id = checkNotNull(result.rowId))
 
-    override fun updatedValue(value: TransformerRuntimeEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: TransformerRuntimeEntity,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       nullableToken = NullableToken(value = "nullable-updated-$sequence"),
       blobToken = BlobToken(value = byteArrayOf(3, 4, sequence.toByte())),
@@ -79,7 +93,9 @@ internal object TransformerModelCatalog {
       ownedToken = OwnedToken(value = "owned-updated-$sequence"),
       externalToken = ExternalToken(value = "external-updated-$sequence"),
       embedded = TransformerRuntimeEmbedded(
-        ownedToken = OwnedToken(value = "embedded-owned-updated-$sequence")
+        ownedToken = OwnedToken(
+          value = "embedded-owned-updated-$sequence"
+        )
       )
     )
 

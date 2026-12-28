@@ -32,13 +32,14 @@ internal class NegativeOneRowIdInsertTest(
 
     val result = case.operation(entity)
 
-    assertThat(result).isEqualTo(case.expected)
+    assertThat(result)
+      .isEqualTo(case.expected)
     assertThat(
       SELECT
         .FROM(NULLABLE_LONG_KEY_ENTITY)
         .execute()
     )
-      .containsExactly(entity)
+    .containsExactly(entity)
   }
 
   class Case(
@@ -55,14 +56,16 @@ internal class NegativeOneRowIdInsertTest(
     fun cases() = listOf(
       Case(
         label = "insert",
-        operation = { it.insert().execute() },
+        operation = {
+          it.insert()
+            .execute()
+        },
         expected = EntityInsertResult.Inserted(-1L)
       ),
       Case(
         label = "insert with CONFLICT_IGNORE",
         operation = {
-          it
-            .insert()
+          it.insert()
             .conflictAlgorithm(CONFLICT_IGNORE)
             .execute()
         },
@@ -70,14 +73,16 @@ internal class NegativeOneRowIdInsertTest(
       ),
       Case(
         label = "persist",
-        operation = { it.persist().execute() },
+        operation = {
+          it.persist()
+            .execute()
+        },
         expected = EntityPersistResult.Inserted(-1L)
       ),
       Case(
         label = "persist ignoring null values",
         operation = {
-          it
-            .persist()
+          it.persist()
             .ignoreNullValues()
             .execute()
         },

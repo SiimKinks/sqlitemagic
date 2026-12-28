@@ -9,14 +9,10 @@ import com.siimkinks.sqlitemagic.annotation.ViewQuery
 
 @View("migration_person_summary")
 data class MigrationPersonSummary(
-  @ViewColumn("id")
-  val id: Long,
-  @ViewColumn("name")
-  val name: String,
-  @ViewColumn("slug")
-  val slug: String?,
-  @ViewColumn("name_length")
-  val nameLength: Int?
+  @ViewColumn("id") val id: Long,
+  @ViewColumn("name") val name: String,
+  @ViewColumn("slug") val slug: String?,
+  @ViewColumn("name_length") val nameLength: Int?
 ) {
   companion object {
     @ViewQuery
@@ -34,16 +30,11 @@ data class MigrationPersonSummary(
 
 @View("migration_entry_summary")
 data class MigrationEntrySummary(
-  @ViewColumn("id")
-  val id: Long?,
-  @ViewColumn("amount")
-  val amount: Double,
-  @ViewColumn("label")
-  val accountLabel: String,
-  @ViewColumn("status")
-  val status: String,
-  @ViewColumn("reference")
-  val reference: String
+  @ViewColumn("id") val id: Long?,
+  @ViewColumn("amount") val amount: Double,
+  @ViewColumn("label") val accountLabel: String,
+  @ViewColumn("status") val status: String,
+  @ViewColumn("reference") val reference: String
 ) {
   companion object {
     @ViewQuery

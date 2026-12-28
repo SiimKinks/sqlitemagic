@@ -8,6 +8,5 @@ import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
 @Table(options = [TEMPORARY])
 data class SubmoduleSessionValue(
   @Id val id: String,
-  @Index("submodule_session_value_index")
-  val value: String
+  @Index("submodule_session_value_index") val value: String
 )

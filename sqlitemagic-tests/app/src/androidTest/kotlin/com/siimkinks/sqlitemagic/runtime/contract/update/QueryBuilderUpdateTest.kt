@@ -38,16 +38,20 @@ internal class QueryBuilderUpdateTest {
     insertSimpleRow(value = first)
     insertSimpleRow(value = second)
 
-    val affectedRows = (UPDATE TABLE SIMPLE_MUTABLE_ENTITY SET (SIMPLE_MUTABLE_ENTITY.VALUE to "raw-updated"))
-      .WHERE("simple_mutable_entity.id = ?".expr(BOOLEAN, checkNotNull(second.id)))
-      .compile()
-      .execute()
-
-    assertThat(affectedRows).isEqualTo(1)
-    assertSimpleRows(
-      first,
-      second.copy(value = "raw-updated")
+    val affectedRows = (
+      UPDATE
+          TABLE SIMPLE_MUTABLE_ENTITY
+          SET (SIMPLE_MUTABLE_ENTITY.VALUE to "raw-updated")
     )
+    .WHERE(
+      "simple_mutable_entity.id = ?".expr(BOOLEAN, checkNotNull(second.id))
+    )
+    .compile()
+    .execute()
+
+    assertThat(affectedRows)
+      .isEqualTo(1)
+    assertSimpleRows(first, second.copy(value = "raw-updated"))
   }
 
   @Test
@@ -71,7 +75,8 @@ internal class QueryBuilderUpdateTest {
       .compile()
       .execute()
 
-    assertThat(affectedRows).isEqualTo(2)
+    assertThat(affectedRows)
+      .isEqualTo(2)
     assertSimpleRows(
       first.copy(
         value = "typed-updated",
@@ -114,11 +119,9 @@ internal class QueryBuilderUpdateTest {
         .compile()
         .execute()
 
-      assertThat(affectedRows).isEqualTo(1)
-      observer.assertValuesOnly(
-        listOf(first, second),
-        expected
-      )
+      assertThat(affectedRows)
+        .isEqualTo(1)
+      observer.assertValuesOnly(listOf(first, second), expected)
       assertThat(
         UPDATE
           .TABLE(SIMPLE_MUTABLE_ENTITY)
@@ -126,11 +129,9 @@ internal class QueryBuilderUpdateTest {
           .WHERE(SIMPLE_MUTABLE_ENTITY.ID IS 999L)
           .compile()
           .execute()
-      ).isEqualTo(0)
-      observer.assertValuesOnly(
-        listOf(first, second),
-        expected
       )
+      .isEqualTo(0)
+      observer.assertValuesOnly(listOf(first, second), expected)
       assertSimpleRows(*expected.toTypedArray())
     } finally {
       observer.dispose()
@@ -158,14 +159,22 @@ internal class QueryBuilderUpdateTest {
 
     val affectedRows = UPDATE
       .TABLE(IMMUTABLE_VALUE_WITH_FIELDS)
-      .SET(IMMUTABLE_VALUE_WITH_FIELDS.TRANSFORMABLE_OBJECT, replacement)
+      .SET(
+        IMMUTABLE_VALUE_WITH_FIELDS.TRANSFORMABLE_OBJECT,
+        replacement
+      )
       .WHERE(IMMUTABLE_VALUE_WITH_FIELDS.ID IS checkNotNull(row.id))
       .compile()
       .execute()
 
-    assertThat(affectedRows).isEqualTo(1)
-    assertThat(SELECT.FROM(IMMUTABLE_VALUE_WITH_FIELDS).execute())
-      .containsExactly(row.copy(transformableObject = replacement))
+    assertThat(affectedRows)
+      .isEqualTo(1)
+    assertThat(
+      SELECT
+        .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
+        .execute()
+    )
+    .containsExactly(row.copy(transformableObject = replacement))
   }
 
   @Test
@@ -195,18 +204,27 @@ internal class QueryBuilderUpdateTest {
 
     val affectedRows = UPDATE
       .TABLE(ENTITY_WITH_RELATIONSHIP)
-      .SET(ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY, checkNotNull(secondRelated.id))
+      .SET(
+        ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY,
+        checkNotNull(secondRelated.id)
+      )
       .WHERE(ENTITY_WITH_RELATIONSHIP.ID IS checkNotNull(owner.id))
       .compile()
       .execute()
 
-    assertThat(affectedRows).isEqualTo(1)
+    assertThat(affectedRows)
+      .isEqualTo(1)
     val expected = EntityWithRelationship().apply {
       id = owner.id
       value = owner.value
       relatedEntity = SimpleMutableEntity(id = secondRelated.id)
       count = owner.count
     }
-    assertThat(SELECT.FROM(ENTITY_WITH_RELATIONSHIP).execute()).containsExactly(expected)
+    assertThat(
+      SELECT
+        .FROM(ENTITY_WITH_RELATIONSHIP)
+        .execute()
+    )
+    .containsExactly(expected)
   }
 }

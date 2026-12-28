@@ -38,7 +38,8 @@ internal class CursorWindowRefillReadRuntimeTest {
         .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
         .usingConnection(connection)
         .execute()
-    ).isEqualTo(rows)
+    )
+    .isEqualTo(rows)
   }
 
   @Test
@@ -71,7 +72,11 @@ internal class CursorWindowRefillReadRuntimeTest {
         }
       }
 
-    assertThat(typed to raw).isEqualTo(rows to rows.map { checkNotNull(it.id) to checkNotNull(it.value) })
+    assertThat(typed to raw).isEqualTo(
+      rows to rows.map {
+        checkNotNull(it.id) to checkNotNull(it.value)
+      }
+    )
   }
 
   @Test
@@ -93,7 +98,8 @@ internal class CursorWindowRefillReadRuntimeTest {
         .toList()
     }
 
-    assertThat(read to stored.execute()).isEqualTo(rows to emptyList<SimpleMutableEntity>())
+    assertThat(read to stored.execute())
+      .isEqualTo(rows to emptyList<SimpleMutableEntity>())
   }
 
   @Test
@@ -110,7 +116,17 @@ internal class CursorWindowRefillReadRuntimeTest {
         """.trimIndent()
       )
       .observes(SIMPLE_MUTABLE_ENTITY)
-      .readAs(SHORT, INT, STRING, STRING.nullable, BYTE_ARRAY.nullable, LONG, FLOAT, DOUBLE, NUMBER.nullable)
+      .readAs(
+        SHORT,
+        INT,
+        STRING,
+        STRING.nullable,
+        BYTE_ARRAY.nullable,
+        LONG,
+        FLOAT,
+        DOUBLE,
+        NUMBER.nullable
+      )
       .mapTo { short, int, value, nullableText, nullableBlob, large, float, double, mixed ->
         RawScalars(
           short = short,
@@ -162,7 +178,8 @@ internal class CursorWindowRefillReadRuntimeTest {
     openNamedConnection(
       application = application,
       databaseName = WINDOW_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       val payload = "x".repeat(PAYLOAD_SIZE)
       val rows = List(size = ROW_COUNT) { position ->
         SimpleMutableEntity(

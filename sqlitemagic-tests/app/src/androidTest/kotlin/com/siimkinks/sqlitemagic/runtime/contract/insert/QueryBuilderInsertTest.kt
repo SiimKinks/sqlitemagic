@@ -35,7 +35,9 @@ import com.siimkinks.sqlitemagic.rxjava2.observe
 import org.junit.Rule
 import org.junit.Test
 
-private fun InsertedRow<ScalarStorageEntity>.assign(entity: ScalarStorageEntity) {
+private fun InsertedRow<ScalarStorageEntity>.assign(
+  entity: ScalarStorageEntity
+) {
   this[SCALAR_STORAGE_ENTITY.ID] = entity.id
   this[SCALAR_STORAGE_ENTITY.LONG_VALUE] = entity.longValue
   this[SCALAR_STORAGE_ENTITY.NULLABLE_LONG] = entity.nullableLong
@@ -60,10 +62,16 @@ internal class QueryBuilderInsertTest {
         .INTO(SIMPLE_MUTABLE_ENTITY)
         .COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, SIMPLE_MUTABLE_ENTITY.VALUE)
         .VALUES(100L, "explicit"),
-      INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE VALUES "infix",
+      INSERT
+          INTO SIMPLE_MUTABLE_ENTITY
+          COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+          VALUES "infix",
       INSERT
         .INTO(SIMPLE_MUTABLE_ENTITY)
-        .COLUMNS(SIMPLE_MUTABLE_ENTITY.VALUE, SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN)
+        .COLUMNS(
+          SIMPLE_MUTABLE_ENTITY.VALUE,
+          SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN
+        )
         .VALUES("fluent", true)
         .VALUES(null, false),
       INSERT
@@ -73,7 +81,12 @@ internal class QueryBuilderInsertTest {
           SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN,
           SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN
         )
-        .VALUES(listOf(Row3("listed", null, true), Row3(null, true, false))),
+        .VALUES(
+          listOf(
+            Row3("listed", null, true),
+            Row3(null, true, false)
+          )
+        ),
       INSERT
         .INTO(SIMPLE_MUTABLE_ENTITY)
         .DEFAULT_VALUES(),
@@ -87,11 +100,15 @@ internal class QueryBuilderInsertTest {
         .INTO(SIMPLE_MUTABLE_ENTITY)
         .COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, SIMPLE_MUTABLE_ENTITY.VALUE)
         .VALUES(100L, "replaced"),
-      INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE VALUES emptyList()
+      INSERT
+          INTO SIMPLE_MUTABLE_ENTITY
+          COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+          VALUES emptyList()
     )
-      .map(MutationQuery::execute)
+    .map(MutationQuery::execute)
 
-    assertThat(counts).isEqualTo(listOf(1, 1, 2, 2, 1, 0, 1, 0))
+    assertThat(counts)
+      .isEqualTo(listOf(1, 1, 2, 2, 1, 0, 1, 0))
     assertThat(
       SELECT
         .COLUMNS(
@@ -103,17 +120,17 @@ internal class QueryBuilderInsertTest {
         .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
         .execute()
     )
-      .isEqualTo(
-        listOf(
-          Row3("replaced", null, false),
-          Row3("infix", null, false),
-          Row3("fluent", true, false),
-          Row3(null, false, false),
-          Row3("listed", null, true),
-          Row3(null, true, false),
-          Row3(null, null, false)
-        )
+    .isEqualTo(
+      listOf(
+        Row3("replaced", null, false),
+        Row3("infix", null, false),
+        Row3("fluent", true, false),
+        Row3(null, false, false),
+        Row3("listed", null, true),
+        Row3(null, true, false),
+        Row3(null, null, false)
       )
+    )
   }
 
   @Test
@@ -132,49 +149,60 @@ internal class QueryBuilderInsertTest {
         IMMUTABLE_VALUE_WITH_FIELDS.TRANSFORMABLE_OBJECT
       )
       .VALUES("host", 7, TransformableObject(41))
-      .VALUES("count".asValue(), simpleCount, TransformableObject(42).asValue())
-      .VALUES("arithmetic".asValue(), (40.asValue() + 2).readAs(INT), TransformableObject(43).asValue())
+      .VALUES(
+        "count".asValue(),
+        simpleCount,
+        TransformableObject(42)
+          .asValue()
+      )
+      .VALUES(
+        "arithmetic".asValue(),
+        (40.asValue() + 2).readAs(INT),
+        TransformableObject(43)
+          .asValue()
+      )
       .observe()
       .blockingGet()
 
-    assertThat(affectedRows).isEqualTo(3)
+    assertThat(affectedRows)
+      .isEqualTo(3)
     assertThat(
       SELECT
         .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
         .execute()
         .map { it.copy(id = null) }
     )
-      .isEqualTo(
-        listOf(
-          ImmutableValueWithFields(
-            id = null,
-            stringValue = "host",
-            aBoolean = false,
-            integer = 7,
-            aDouble = 0.0,
-            aShort = 0,
-            transformableObject = TransformableObject(41)
-          ),
-          ImmutableValueWithFields(
-            id = null,
-            stringValue = "count",
-            aBoolean = false,
-            integer = 0,
-            aDouble = 0.0,
-            aShort = 0,
-            transformableObject = TransformableObject(42)
-          ),
-          ImmutableValueWithFields(
-            id = null,
-            stringValue = "arithmetic",
-            aBoolean = false,
-            integer = 42,
-            aDouble = 0.0,
-            aShort = 0,
-            transformableObject = TransformableObject(43)
-          )
+    .isEqualTo(
+      listOf(
+        ImmutableValueWithFields(
+          id = null,
+          stringValue = "host",
+          aBoolean = false,
+          integer = 7,
+          aDouble = 0.0,
+          aShort = 0,
+          transformableObject = TransformableObject(41)
+        ),
+        ImmutableValueWithFields(
+          id = null,
+          stringValue = "count",
+          aBoolean = false,
+          integer = 0,
+          aDouble = 0.0,
+          aShort = 0,
+          transformableObject = TransformableObject(42)
+        ),
+        ImmutableValueWithFields(
+          id = null,
+          stringValue = "arithmetic",
+          aBoolean = false,
+          integer = 42,
+          aDouble = 0.0,
+          aShort = 0,
+          transformableObject = TransformableObject(43)
         )
       )
+    )
   }
 
   @Test
@@ -241,7 +269,9 @@ internal class QueryBuilderInsertTest {
           SCALAR_STORAGE_ENTITY.NULLABLE_BOXED_BYTE_ARRAY
         )
         .VALUES { it.assign(sparse) },
-      INSERT.INTO(SCALAR_STORAGE_ENTITY).COLUMNS(*columns) VALUES {
+      INSERT
+        .INTO(SCALAR_STORAGE_ENTITY)
+        .COLUMNS(*columns) VALUES {
         it.assign(full)
         it[SCALAR_STORAGE_ENTITY.NULLABLE_LONG] = sparseLong
         it[SCALAR_STORAGE_ENTITY.FLOAT_VALUE] = (1.5.asValue() + 1.0).readAs(FLOAT)
@@ -249,7 +279,10 @@ internal class QueryBuilderInsertTest {
       INSERT
         .INTO(SCALAR_STORAGE_ENTITY)
         .COLUMNS(*columns)
-        .VALUES(listOf(sparse.copy(id = 3L), full.copy(id = 4L)), InsertedRow<ScalarStorageEntity>::assign)
+        .VALUES(
+          listOf(sparse.copy(id = 3L), full.copy(id = 4L)),
+          InsertedRow<ScalarStorageEntity>::assign
+        )
         .VALUES(emptyList(), InsertedRow<ScalarStorageEntity>::assign),
       INSERT
         .INTO(SCALAR_STORAGE_ENTITY)
@@ -261,26 +294,27 @@ internal class QueryBuilderInsertTest {
         .COLUMNS(*columns)
         .VALUES { it.assign(full.copy(id = 1L)) }
     )
-      .map(MutationQuery::execute)
+    .map(MutationQuery::execute)
 
-    assertThat(counts).isEqualTo(listOf(1, 1, 2, 0, 0))
+    assertThat(counts)
+      .isEqualTo(listOf(1, 1, 2, 0, 0))
     assertThat(
       SELECT
         .FROM(SCALAR_STORAGE_ENTITY)
         .ORDER_BY(SCALAR_STORAGE_ENTITY.ID.ASC())
         .execute()
     )
-      .isEqualTo(
-        listOf(
-          sparse,
-          full.copy(
-            nullableLong = 10L,
-            floatValue = 2.5f
-          ),
-          sparse.copy(id = 3L),
-          full.copy(id = 4L)
-        )
+    .isEqualTo(
+      listOf(
+        sparse,
+        full.copy(
+          nullableLong = 10L,
+          floatValue = 2.5f
+        ),
+        sparse.copy(id = 3L),
+        full.copy(id = 4L)
       )
+    )
   }
 
   @Test
@@ -291,15 +325,27 @@ internal class QueryBuilderInsertTest {
       .asScalar()
 
     assertSqliteRejects(containing = "NOT NULL constraint failed") {
-      (INSERT INTO IMMUTABLE_VALUE_WITH_FIELDS COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE VALUES missingValue)
-        .execute()
+      (
+        INSERT
+            INTO IMMUTABLE_VALUE_WITH_FIELDS
+            COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE
+            VALUES missingValue
+      )
+      .execute()
     }
-    assertThat(SELECT.FROM(IMMUTABLE_VALUE_WITH_FIELDS).execute()).isEmpty()
+    assertThat(
+      SELECT
+        .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
+        .execute()
+    )
+    .isEmpty()
   }
 
   @Test
   fun listRowsBindMoreThan999ValuesWhereSqliteAllowsThem() {
-    val rows = List(400) { index -> Row3("row-$index", index % 2 == 0, index % 3 == 0) }
+    val rows = List(400) { index ->
+      Row3("row-$index", index % 2 == 0, index % 3 == 0)
+    }
     val insert = INSERT
       .INTO(SIMPLE_MUTABLE_ENTITY)
       .COLUMNS(
@@ -314,7 +360,8 @@ internal class QueryBuilderInsertTest {
         version = sqliteVersion(),
         minor = 32
       ) -> {
-        assertThat(insert.execute()).isEqualTo(400)
+        assertThat(insert.execute())
+          .isEqualTo(400)
         assertThat(
           SELECT
             .COLUMNS(
@@ -326,10 +373,12 @@ internal class QueryBuilderInsertTest {
             .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
             .execute()
         )
-          .isEqualTo(rows)
+        .isEqualTo(rows)
       }
       else -> {
-        assertSqliteRejects(containing = "too many SQL variables") { insert.execute() }
+        assertSqliteRejects(containing = "too many SQL variables") {
+          insert.execute()
+        }
         assertSimpleRows()
       }
     }
@@ -351,16 +400,20 @@ internal class QueryBuilderInsertTest {
           .INTO(SIMPLE_MUTABLE_ENTITY)
           .COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, SIMPLE_MUTABLE_ENTITY.VALUE)
           .VALUES(listOf(Row2(1L, "first"))),
-        INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE VALUES emptyList(),
+        INSERT
+            INTO SIMPLE_MUTABLE_ENTITY
+            COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+            VALUES emptyList(),
         INSERT
           .OR(CONFLICT_IGNORE)
           .INTO(SIMPLE_MUTABLE_ENTITY)
           .COLUMNS(SIMPLE_MUTABLE_ENTITY.ID, SIMPLE_MUTABLE_ENTITY.VALUE)
           .VALUES(1L, "ignored")
       )
-        .map(MutationQuery::execute)
+      .map(MutationQuery::execute)
 
-      assertThat(counts).isEqualTo(listOf(1, 0, 0))
+      assertThat(counts)
+        .isEqualTo(listOf(1, 0, 0))
       observer.assertValuesOnly(emptyList(), listOf("first"))
     } finally {
       observer.dispose()
@@ -379,9 +432,14 @@ internal class QueryBuilderInsertTest {
       .assertValuesOnly(emptyList())
     try {
       val inserted = checkNotNull(
-        (INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE VALUES "inserted")
-          .readRowId()
-          .execute()
+        (
+          INSERT
+              INTO SIMPLE_MUTABLE_ENTITY
+              COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+              VALUES "inserted"
+        )
+        .readRowId()
+        .execute()
       )
       val conflicting = INSERT
         .OR(CONFLICT_IGNORE)
@@ -399,9 +457,10 @@ internal class QueryBuilderInsertTest {
           .DEFAULT_VALUES()
           .readRowId()
       )
-        .map(RowIdInsertQuery::execute)
+      .map(RowIdInsertQuery::execute)
 
-      assertThat(rowIds).isEqualTo(listOf(null, -1L, inserted + 1))
+      assertThat(rowIds)
+        .isEqualTo(listOf(null, -1L, inserted + 1))
       observer.assertValuesOnly(
         emptyList(),
         listOf("inserted"),
@@ -417,7 +476,10 @@ internal class QueryBuilderInsertTest {
   fun insertSelectInsertsTheRowsOfTypedQueries() {
     val target = INSERT
       .INTO(SIMPLE_MUTABLE_ENTITY)
-      .COLUMNS(SIMPLE_MUTABLE_ENTITY.VALUE, SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN)
+      .COLUMNS(
+        SIMPLE_MUTABLE_ENTITY.VALUE,
+        SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN
+      )
     val a = checkNotNull(
       target
         .VALUES("a", true)
@@ -431,58 +493,72 @@ internal class QueryBuilderInsertTest {
         .execute()
     )
     val rows = SELECT
-      .COLUMNS(SIMPLE_MUTABLE_ENTITY.VALUE, SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN)
+      .COLUMNS(
+        SIMPLE_MUTABLE_ENTITY.VALUE,
+        SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN
+      )
       .FROM(SIMPLE_MUTABLE_ENTITY)
     val first = rows.WHERE(SIMPLE_MUTABLE_ENTITY.ID IS a) AS "first"
     val flagged = SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN.asParameter("flagged")
 
     val counts = listOf(
-      INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE SELECT (
-        SELECT COLUMN SIMPLE_MUTABLE_ENTITY.VALUE FROM SIMPLE_MUTABLE_ENTITY WHERE (SIMPLE_MUTABLE_ENTITY.ID IS a)
-      ),
+      INSERT
+          INTO SIMPLE_MUTABLE_ENTITY
+          COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+          SELECT (
+            SELECT
+                COLUMN SIMPLE_MUTABLE_ENTITY.VALUE
+                FROM SIMPLE_MUTABLE_ENTITY
+                WHERE (SIMPLE_MUTABLE_ENTITY.ID IS a)
+          ),
       target SELECT (rows.WHERE(SIMPLE_MUTABLE_ENTITY.ID IS b) UNION_ALL rows.WHERE(SIMPLE_MUTABLE_ENTITY.ID IS a)),
       target.SELECT(
         SELECT
-          .COLUMNS(first[SIMPLE_MUTABLE_ENTITY.VALUE], first[SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN])
+          .COLUMNS(
+            first[SIMPLE_MUTABLE_ENTITY.VALUE],
+            first[SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN]
+          )
           .FROM(first)
       ),
       target.SELECT(
         WITH(rows.WHERE(SIMPLE_MUTABLE_ENTITY.ID IS b)) { second ->
           SELECT
-            .COLUMNS(second[SIMPLE_MUTABLE_ENTITY.VALUE], second[SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN])
+            .COLUMNS(
+              second[SIMPLE_MUTABLE_ENTITY.VALUE],
+              second[SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN]
+            )
             .FROM(second)
         }
       ),
       target
         .SELECT(
-          rows
-            .WHERE(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN IS flagged)
+          rows.WHERE(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN IS flagged)
             .mapTo { value, flag -> "$value $flag" }
         )
         .bind(flagged TO true)
     )
-      .map(MutationQuery::execute)
+    .map(MutationQuery::execute)
 
-    assertThat(counts).isEqualTo(listOf(1, 2, 1, 1, 3))
+    assertThat(counts)
+      .isEqualTo(listOf(1, 2, 1, 1, 3))
     assertThat(
-      rows
-        .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
+      rows.ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
         .execute()
     )
-      .isEqualTo(
-        listOf(
-          Row2("a", true),
-          Row2("b", false),
-          Row2("a", false),
-          Row2("b", false),
-          Row2("a", true),
-          Row2("a", true),
-          Row2("b", false),
-          Row2("a", true),
-          Row2("a", true),
-          Row2("a", true)
-        )
+    .isEqualTo(
+      listOf(
+        Row2("a", true),
+        Row2("b", false),
+        Row2("a", false),
+        Row2("b", false),
+        Row2("a", true),
+        Row2("a", true),
+        Row2("b", false),
+        Row2("a", true),
+        Row2("a", true),
+        Row2("a", true)
       )
+    )
   }
 
   @Test
@@ -527,14 +603,18 @@ internal class QueryBuilderInsertTest {
           .FROM(SCALAR_STORAGE_ENTITY)
       )
 
-    assertThat(copy.execute()).isEqualTo(1)
+    assertThat(copy.execute())
+      .isEqualTo(1)
     assertSqliteRejects(containing = "2 values for 10 columns") {
       INSERT
         .INTO(SCALAR_STORAGE_ENTITY)
         .COLUMNS(*copied)
         .SELECT(
           SELECT
-            .COLUMNS(SCALAR_STORAGE_ENTITY.LONG_VALUE, SCALAR_STORAGE_ENTITY.FLOAT_VALUE)
+            .COLUMNS(
+              SCALAR_STORAGE_ENTITY.LONG_VALUE,
+              SCALAR_STORAGE_ENTITY.FLOAT_VALUE
+            )
             .FROM(SCALAR_STORAGE_ENTITY)
         )
         .execute()
@@ -546,13 +626,24 @@ internal class QueryBuilderInsertTest {
         .execute()
         .map { it.copy(id = null) }
     )
-      .isEqualTo(List(2) { stored.copy(id = null) })
+    .isEqualTo(
+      List(2) {
+        stored.copy(id = null)
+      }
+    )
   }
 
   @Test
   fun insertSelectPublishesOnlyWhenRowsAreInsertedAndLeavesNotNullToSqlite() {
-    val copy = INSERT INTO SIMPLE_MUTABLE_ENTITY COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE SELECT (
-      SELECT COLUMN IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE FROM IMMUTABLE_VALUE_WITH_FIELDS
+    val copy = (
+      INSERT
+          INTO SIMPLE_MUTABLE_ENTITY
+          COLUMNS SIMPLE_MUTABLE_ENTITY.VALUE
+          SELECT (
+            SELECT
+                COLUMN IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE
+                FROM IMMUTABLE_VALUE_WITH_FIELDS
+          )
     )
     val observer = SELECT
       .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
@@ -564,11 +655,17 @@ internal class QueryBuilderInsertTest {
       .assertValuesOnly(emptyList())
     try {
       val empty = copy.execute()
-      (INSERT INTO IMMUTABLE_VALUE_WITH_FIELDS COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE VALUES "copied")
-        .execute()
+      (
+        INSERT
+            INTO IMMUTABLE_VALUE_WITH_FIELDS
+            COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE
+            VALUES "copied"
+      )
+      .execute()
       val copied = copy.execute()
 
-      assertThat(listOf(empty, copied)).isEqualTo(listOf(0, 1))
+      assertThat(listOf(empty, copied))
+        .isEqualTo(listOf(0, 1))
       observer.assertValuesOnly(emptyList(), listOf("copied"))
     } finally {
       observer.dispose()
@@ -579,11 +676,16 @@ internal class QueryBuilderInsertTest {
       .execute()
     assertSqliteRejects(containing = "NOT NULL constraint failed") {
       (
-        INSERT INTO IMMUTABLE_VALUE_WITH_FIELDS COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE SELECT (
-          SELECT COLUMN SIMPLE_MUTABLE_ENTITY.VALUE FROM SIMPLE_MUTABLE_ENTITY
-        )
+        INSERT
+            INTO IMMUTABLE_VALUE_WITH_FIELDS
+            COLUMNS IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE
+            SELECT (
+              SELECT
+                  COLUMN SIMPLE_MUTABLE_ENTITY.VALUE
+                  FROM SIMPLE_MUTABLE_ENTITY
+            )
       )
-        .execute()
+      .execute()
     }
     assertThat(
       SELECT
@@ -591,6 +693,6 @@ internal class QueryBuilderInsertTest {
         .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
         .execute()
     )
-      .isEqualTo(listOf("copied"))
+    .isEqualTo(listOf("copied"))
   }
 }

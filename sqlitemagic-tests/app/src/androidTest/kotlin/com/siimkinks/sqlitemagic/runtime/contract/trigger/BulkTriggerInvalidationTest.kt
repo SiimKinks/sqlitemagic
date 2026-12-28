@@ -102,7 +102,8 @@ internal class BulkTriggerInvalidationTest(
         }
       },
       expected = { result ->
-        assertThat(result).isTrue()
+        assertThat(result)
+          .isTrue()
         val actual = captureDatabaseSnapshot(modelCase = modelCase)
         DatabaseSnapshot(
           parents = modelCase.expectedAfterBulkInsert(
@@ -149,7 +150,8 @@ internal class BulkTriggerInvalidationTest(
         }
       },
       expected = { result ->
-        assertThat(result).isTrue()
+        assertThat(result)
+          .isTrue()
         DatabaseSnapshot(parents = expectedValues)
       }
     )
@@ -191,7 +193,8 @@ internal class BulkTriggerInvalidationTest(
         }
       },
       expected = { result ->
-        assertThat(result).isTrue()
+        assertThat(result)
+          .isTrue()
         val actual = captureRows(table = modelCase.table)
         val expectedCandidates = updatedValues.map(modelCase::expectedAfterUpdate) + insertedValue
         DatabaseSnapshot(
@@ -221,7 +224,9 @@ internal class BulkTriggerInvalidationTest(
       before = before,
       operation = {
         terminal.select(
-          execute = { modelCase.executeBulkDelete(values = values) },
+          execute = {
+            modelCase.executeBulkDelete(values = values)
+          },
           observe = {
             modelCase.observeBulkDelete(
               adapter = adapter,
@@ -231,7 +236,8 @@ internal class BulkTriggerInvalidationTest(
         )
       },
       expected = { result ->
-        assertThat(result).isEqualTo(3)
+        assertThat(result)
+          .isEqualTo(3)
         expected
       }
     )

@@ -23,9 +23,7 @@ internal object DeclarationShapeModelCatalog {
     JavaMutableEntityCase
   )
 
-  private object NestedEntityCase :
-    StandardPersistModelCase<NestedEntity>,
-    StandardDeleteModelCase<NestedEntity> {
+  private object NestedEntityCase : StandardPersistModelCase<NestedEntity>, StandardDeleteModelCase<NestedEntity> {
     override val name = "NestedEntity"
     override val table = NESTED_MODEL_CONTAINER__NESTED_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -43,23 +41,28 @@ internal object DeclarationShapeModelCatalog {
 
     override fun delete(value: NestedEntity) = value.delete()
 
-    override fun expectedAfterInsert(value: NestedEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: NestedEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: NestedEntity, sequence: Int) = value.copy(
-      value = "nested-entity-updated-value-$sequence"
-    )
+    override fun updatedValue(
+      value: NestedEntity,
+      sequence: Int
+    ) = value.copy(value = "nested-entity-updated-value-$sequence")
 
     override fun toString() = name
   }
 
-  private object ValueClassEntityCase :
-    StandardPersistModelCase<ValueClassEntity>,
-    StandardDeleteModelCase<ValueClassEntity> {
+  private object ValueClassEntityCase : StandardPersistModelCase<ValueClassEntity>,
+      StandardDeleteModelCase<ValueClassEntity> {
     override val name = "ValueClassEntity"
     override val table = VALUE_CLASS_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
 
-    override fun newValue(sequence: Int) = ValueClassEntity(value = "value-class-value-$sequence")
+    override fun newValue(
+      sequence: Int
+    ) = ValueClassEntity(value = "value-class-value-$sequence")
 
     override fun insert(value: ValueClassEntity) = value.insert()
 
@@ -69,21 +72,28 @@ internal object DeclarationShapeModelCatalog {
 
     override fun delete(value: ValueClassEntity) = value.delete()
 
-    override fun expectedAfterInsert(value: ValueClassEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: ValueClassEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: ValueClassEntity, sequence: Int) = value
+    override fun updatedValue(
+      value: ValueClassEntity,
+      sequence: Int
+    ) = value
 
     override fun toString() = name
   }
 
-  private object JavaMutableEntityCase :
-    StandardPersistModelCase<JavaMutableEntity>,
-    StandardDeleteModelCase<JavaMutableEntity> {
+  private object JavaMutableEntityCase : StandardPersistModelCase<JavaMutableEntity>,
+      StandardDeleteModelCase<JavaMutableEntity> {
     override val name = "JavaMutableEntity"
     override val table = JAVA_MUTABLE_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
 
-    override fun newValue(sequence: Int) = JavaMutableEntity().apply {
+    override fun newValue(
+      sequence: Int
+    ) = JavaMutableEntity().apply {
       id = "java-mutable-id-$sequence"
       value = "java-mutable-value-$sequence"
     }
@@ -96,9 +106,15 @@ internal object DeclarationShapeModelCatalog {
 
     override fun delete(value: JavaMutableEntity) = value.delete()
 
-    override fun expectedAfterInsert(value: JavaMutableEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: JavaMutableEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: JavaMutableEntity, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: JavaMutableEntity,
+      sequence: Int
+    ) = value.apply {
       this.value = "java-mutable-updated-value-$sequence"
     }
 

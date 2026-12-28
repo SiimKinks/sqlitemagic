@@ -56,7 +56,8 @@ internal class TemporaryTableManagerIntegrationTest {
   fun clearDataEmptiesPersistentAndTemporaryTables() {
     seedAllTables()
 
-    SqliteMagic.getDefaultConnection()
+    SqliteMagic
+      .getDefaultConnection()
       .clearData()
 
     ManagerIntegrationModelCatalog.cases.forEach(::assertEmpty)
@@ -76,12 +77,15 @@ internal class TemporaryTableManagerIntegrationTest {
   private fun assertSeededRowsReadBack() = seedAllTables()
     .forEach(::assertSingleRow)
 
-  private fun seedAllTables() = ManagerIntegrationModelCatalog.cases
-    .map(::seed)
+  private fun seedAllTables() = ManagerIntegrationModelCatalog.cases.map(::seed)
 
-  private fun seed(modelCase: ManagerIntegrationModelCase<*>) = seedTyped(modelCase = modelCase)
+  private fun seed(
+    modelCase: ManagerIntegrationModelCase<*>
+  ) = seedTyped(modelCase = modelCase)
 
-  private fun <T> seedTyped(modelCase: ManagerIntegrationModelCase<T>): SeededManagerModelCase<T> {
+  private fun <T> seedTyped(
+    modelCase: ManagerIntegrationModelCase<T>
+  ): SeededManagerModelCase<T> {
     val value = modelCase.newValue()
     val result = modelCase
       .insert(value)
@@ -96,26 +100,33 @@ internal class TemporaryTableManagerIntegrationTest {
     )
   }
 
-  private fun assertSingleRow(seededCase: SeededManagerModelCase<*>) = assertRowsIgnoringOrder(
+  private fun assertSingleRow(
+    seededCase: SeededManagerModelCase<*>
+  ) = assertRowsIgnoringOrder(
     table = seededCase.modelCase.table,
     expected = listOf(seededCase.expected)
   )
 
-  private fun assertEmpty(modelCase: ManagerIntegrationModelCase<*>) = assertRowsIgnoringOrder(
+  private fun assertEmpty(
+    modelCase: ManagerIntegrationModelCase<*>
+  ) = assertRowsIgnoringOrder(
     table = modelCase.table,
     expected = emptyList()
   )
 
-  private fun assertReopenState(seededCase: SeededManagerModelCase<*>) = when {
+  private fun assertReopenState(
+    seededCase: SeededManagerModelCase<*>
+  ) = when {
     seededCase.modelCase.isTemporary -> assertEmpty(modelCase = seededCase.modelCase)
     else -> assertSingleRow(seededCase = seededCase)
   }
 
-  private fun tableNames(master: String) = ManagerIntegrationModelCatalog.temporaryTableNames
-    .intersect(
-      schemaObjectNames(
-        master = master,
-        type = "table"
-      )
+  private fun tableNames(
+    master: String
+  ) = ManagerIntegrationModelCatalog.temporaryTableNames.intersect(
+    schemaObjectNames(
+      master = master,
+      type = "table"
     )
+  )
 }

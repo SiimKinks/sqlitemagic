@@ -54,12 +54,11 @@ internal object IdentityModelCatalog {
     NoIdEntityCase,
     NoIdUniqueEntityCase,
     WithoutRowIdEntityCase,
-    TemporaryWithoutRowIdEntityCase,
+    TemporaryWithoutRowIdEntityCase
   )
 
-  private object AutomaticTransformedCase :
-    StandardBulkPersistModelCase<AutomaticTransformed>,
-    StandardBulkDeleteModelCase<AutomaticTransformed> {
+  private object AutomaticTransformedCase : StandardBulkPersistModelCase<AutomaticTransformed>,
+      StandardBulkDeleteModelCase<AutomaticTransformed> {
     override val name = "AutomaticTransformed"
     override val table = AUTOMATIC_TRANSFORMED
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -98,7 +97,10 @@ internal object IdentityModelCatalog {
         .copy(id = persisted.id)
     }
 
-    override fun updatedValue(value: AutomaticTransformed, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: AutomaticTransformed,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       value = "automatic-transformed-updated-value-$sequence"
     )
@@ -106,9 +108,7 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object AccountCase :
-    StandardBulkPersistModelCase<Account>,
-    StandardBulkDeleteModelCase<Account> {
+  private object AccountCase : StandardBulkPersistModelCase<Account>, StandardBulkDeleteModelCase<Account> {
     override val name = "Account"
     override val table = ACCOUNT
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -133,9 +133,15 @@ internal object IdentityModelCatalog {
       deleteTable = Accounts::deleteTable
     )
 
-    override fun expectedAfterInsert(value: Account, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: Account,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: Account, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: Account,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       label = "account-updated-label-$sequence"
     )
@@ -143,9 +149,7 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object RowIdEntityCase :
-    StandardBulkPersistModelCase<RowIdEntity>,
-    StandardBulkDeleteModelCase<RowIdEntity> {
+  private object RowIdEntityCase : StandardBulkPersistModelCase<RowIdEntity>, StandardBulkDeleteModelCase<RowIdEntity> {
     override val name = "RowIdEntity"
     override val table = ROW_ID_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -170,9 +174,10 @@ internal object IdentityModelCatalog {
       deleteTable = RowIdEntitys::deleteTable
     )
 
-    override fun expectedAfterInsert(value: RowIdEntity, result: EntityInsertResult.Inserted) = value.copy(
-      rowId = checkNotNull(result.rowId)
-    )
+    override fun expectedAfterInsert(
+      value: RowIdEntity,
+      result: EntityInsertResult.Inserted
+    ) = value.copy(rowId = checkNotNull(result.rowId))
 
     override fun expectedAfterBulkInsert(
       values: List<RowIdEntity>,
@@ -183,7 +188,10 @@ internal object IdentityModelCatalog {
         .copy(rowId = persisted.rowId)
     }
 
-    override fun updatedValue(value: RowIdEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: RowIdEntity,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       value = "row-id-value-updated-$sequence"
     )
@@ -191,9 +199,8 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object StringIdEntityCase :
-    StandardBulkPersistModelCase<StringIdEntity>,
-    StandardBulkDeleteModelCase<StringIdEntity> {
+  private object StringIdEntityCase : StandardBulkPersistModelCase<StringIdEntity>,
+      StandardBulkDeleteModelCase<StringIdEntity> {
     override val name = "StringIdEntity"
     override val table = STRING_ID_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -218,9 +225,15 @@ internal object IdentityModelCatalog {
       deleteTable = StringIdEntitys::deleteTable
     )
 
-    override fun expectedAfterInsert(value: StringIdEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: StringIdEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: StringIdEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: StringIdEntity,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       value = "string-value-updated-$sequence"
     )
@@ -228,29 +241,33 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object NoIdEntityCase :
-    BulkInsertModelCase<NoIdEntity>,
-    StandardTableDeleteModelCase<NoIdEntity> {
+  private object NoIdEntityCase : BulkInsertModelCase<NoIdEntity>, StandardTableDeleteModelCase<NoIdEntity> {
     override val name = "NoIdEntity"
     override val table = NO_ID_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
 
-    override fun newValue(sequence: Int) = NoIdEntity(value = "no-id-$sequence")
+    override fun newValue(
+      sequence: Int
+    ) = NoIdEntity(value = "no-id-$sequence")
 
     override fun insert(value: NoIdEntity) = value.insert()
 
-    override fun bulkInsert(values: List<NoIdEntity>) = NoIdEntitys.insert(values)
+    override fun bulkInsert(
+      values: List<NoIdEntity>
+    ) = NoIdEntitys.insert(values)
 
     override fun deleteTable() = NoIdEntitys.deleteTable()
 
-    override fun expectedAfterInsert(value: NoIdEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: NoIdEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }
 
-  private object WithoutRowIdEntityCase :
-    StandardBulkPersistModelCase<WithoutRowIdEntity>,
-    StandardBulkDeleteModelCase<WithoutRowIdEntity> {
+  private object WithoutRowIdEntityCase : StandardBulkPersistModelCase<WithoutRowIdEntity>,
+      StandardBulkDeleteModelCase<WithoutRowIdEntity> {
     override val name = "WithoutRowIdEntity"
     override val table = WITHOUT_ROW_ID_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.ABSENT
@@ -275,9 +292,15 @@ internal object IdentityModelCatalog {
       deleteTable = WithoutRowIdEntitys::deleteTable
     )
 
-    override fun expectedAfterInsert(value: WithoutRowIdEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: WithoutRowIdEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: WithoutRowIdEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: WithoutRowIdEntity,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       value = "without-rowid-value-updated-$sequence"
     )
@@ -285,14 +308,15 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object TemporaryWithoutRowIdEntityCase :
-    StandardBulkPersistModelCase<TemporaryWithoutRowIdEntity>,
-    StandardBulkDeleteModelCase<TemporaryWithoutRowIdEntity> {
+  private object TemporaryWithoutRowIdEntityCase : StandardBulkPersistModelCase<TemporaryWithoutRowIdEntity>,
+      StandardBulkDeleteModelCase<TemporaryWithoutRowIdEntity> {
     override val name = "TemporaryWithoutRowIdEntity"
     override val table = TEMPORARY_WITHOUT_ROW_ID_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.ABSENT
 
-    override fun newValue(sequence: Int) = TemporaryWithoutRowIdEntity(
+    override fun newValue(
+      sequence: Int
+    ) = TemporaryWithoutRowIdEntity(
       id = "temporary-without-rowid-$sequence",
       value = "temporary-without-rowid-value-$sequence"
     )
@@ -328,11 +352,10 @@ internal object IdentityModelCatalog {
     override fun toString() = name
   }
 
-  private object NoIdUniqueEntityCase :
-    UniqueInsertModelCase<NoIdUniqueEntity>,
-    RepresentativeEmptyBulkModelCase<NoIdUniqueEntity>,
-    BulkDeleteModelCase<NoIdUniqueEntity>,
-    StandardTableDeleteModelCase<NoIdUniqueEntity> {
+  private object NoIdUniqueEntityCase : UniqueInsertModelCase<NoIdUniqueEntity>,
+      RepresentativeEmptyBulkModelCase<NoIdUniqueEntity>,
+      BulkDeleteModelCase<NoIdUniqueEntity>,
+      StandardTableDeleteModelCase<NoIdUniqueEntity> {
     override val name = "NoIdUniqueEntity"
     override val table = NO_ID_UNIQUE_ENTITY
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -344,7 +367,9 @@ internal object IdentityModelCatalog {
 
     override fun insert(value: NoIdUniqueEntity) = value.insert()
 
-    override fun bulkInsert(values: List<NoIdUniqueEntity>) = NoIdUniqueEntitys.insert(values)
+    override fun bulkInsert(
+      values: List<NoIdUniqueEntity>
+    ) = NoIdUniqueEntitys.insert(values)
 
     override fun executeDelete(value: NoIdUniqueEntity) = value
       .delete()
@@ -358,7 +383,9 @@ internal object IdentityModelCatalog {
       byColumn = NO_ID_UNIQUE_ENTITY.UNIQUE_VALUE
     )
 
-    override fun executeBulkDelete(values: Collection<NoIdUniqueEntity>) = NoIdUniqueEntitys
+    override fun executeBulkDelete(
+      values: Collection<NoIdUniqueEntity>
+    ) = NoIdUniqueEntitys
       .delete(o = values)
       .execute(byColumn = NO_ID_UNIQUE_ENTITY.UNIQUE_VALUE)
 
@@ -372,9 +399,15 @@ internal object IdentityModelCatalog {
 
     override fun deleteTable() = NoIdUniqueEntitys.deleteTable()
 
-    override fun expectedAfterInsert(value: NoIdUniqueEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: NoIdUniqueEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: NoIdUniqueEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: NoIdUniqueEntity,
+      sequence: Int
+    ) = value.copy(
       uniqueValue = value.uniqueValue,
       value = "no-id-unique-value-updated-$sequence"
     )
@@ -448,9 +481,10 @@ internal object IdentityModelCatalog {
       byColumn = NO_ID_UNIQUE_ENTITY.UNIQUE_VALUE
     )
 
-    override fun conflictingValue(existing: NoIdUniqueEntity, sequence: Int) = existing.copy(
-      value = "no-id-unique-conflicting-value-$sequence"
-    )
+    override fun conflictingValue(
+      existing: NoIdUniqueEntity,
+      sequence: Int
+    ) = existing.copy(value = "no-id-unique-conflicting-value-$sequence")
 
     override fun toString() = name
   }

@@ -30,15 +30,18 @@ internal class FullModelFirstQueryTest(
   @Test
   fun executeReturnsNullForEmptyTable() {
     assertThat(
-      SELECT.FROM(modelCase.table)
+      SELECT
+        .FROM(modelCase.table)
         .takeFirst()
         .execute()
-    ).isNull()
+    )
+    .isNull()
   }
 
   @Test
   fun observeRunQueryOnceReturnsNoValueForEmptyTable() {
-    SELECT.FROM(modelCase.table)
+    SELECT
+      .FROM(modelCase.table)
       .takeFirst()
       .observe()
       .runQueryOnce()
@@ -46,25 +49,34 @@ internal class FullModelFirstQueryTest(
       .assertResult()
   }
 
-  private fun <T> assertFirstExecute(modelCase: InsertModelCase<T>) {
+  private fun <T> assertFirstExecute(
+    modelCase: InsertModelCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).single()
+    )
+    .single()
 
     assertThat(
-      SELECT.FROM(modelCase.table)
+      SELECT
+        .FROM(modelCase.table)
         .takeFirst()
         .execute()
-    ).isEqualTo(expected)
+    )
+    .isEqualTo(expected)
   }
 
-  private fun <T> assertFirstObserved(modelCase: InsertModelCase<T>) {
+  private fun <T> assertFirstObserved(
+    modelCase: InsertModelCase<T>
+  ) {
     val expected = seedExpectedRows(
       modelCase = modelCase,
       count = 1
-    ).single()
-    SELECT.FROM(modelCase.table)
+    )
+    .single()
+    SELECT
+      .FROM(modelCase.table)
       .takeFirst()
       .observe()
       .runQueryOnce()

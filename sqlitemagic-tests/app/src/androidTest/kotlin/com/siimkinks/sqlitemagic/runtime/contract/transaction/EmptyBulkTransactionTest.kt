@@ -33,12 +33,19 @@ internal class EmptyBulkTransactionTest(
   @get:Rule
   val clearDatabase = ClearDatabaseRule()
 
-  enum class Operation { INSERT, UPDATE, PERSIST, DELETE }
+  enum class Operation {
+    INSERT,
+    UPDATE,
+    PERSIST,
+    DELETE
+  }
 
   @Test
   fun emptyBulkOperationCommitsWritesBeforeAndAfterIt() = assertEnclosingTransactionCommits(modelCase)
 
-  private fun <T> assertEnclosingTransactionCommits(modelCase: BulkPersistModelCase<T>) {
+  private fun <T> assertEnclosingTransactionCommits(
+    modelCase: BulkPersistModelCase<T>
+  ) {
     val before = modelCase.newValue(sequence = 1)
     val after = modelCase.newValue(sequence = 2)
     var expected = captureDatabaseSnapshot(modelCase)
@@ -59,21 +66,25 @@ internal class EmptyBulkTransactionTest(
       expected = captureDatabaseSnapshot(modelCase)
     }
 
-    assertThat(expected.parents).hasSize(2)
+    assertThat(expected.parents)
+      .hasSize(2)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected
     )
   }
 
-  private fun executeEmptyBulkOperation(modelCase: BulkPersistModelCase<*>) {
+  private fun executeEmptyBulkOperation(
+    modelCase: BulkPersistModelCase<*>
+  ) {
     when (operation) {
       Operation.INSERT -> {
         val builder = modelCase
           .bulkInsert(values = emptyList())
           .conflictAlgorithm(conflictAlgorithm)
         when (terminal) {
-          EXECUTE -> assertThat(builder.execute()).isFalse()
+          EXECUTE -> assertThat(builder.execute())
+            .isFalse()
           OBSERVE -> adapter
             .observe(builder)
             .await()
@@ -85,7 +96,8 @@ internal class EmptyBulkTransactionTest(
             values = emptyList(),
             conflictAlgorithm = conflictAlgorithm
           )
-        ).isFalse()
+        )
+        .isFalse()
         OBSERVE -> modelCase
           .observeBulkUpdate(
             adapter = adapter,
@@ -100,7 +112,8 @@ internal class EmptyBulkTransactionTest(
             values = emptyList(),
             conflictAlgorithm = conflictAlgorithm
           )
-        ).isFalse()
+        )
+        .isFalse()
         OBSERVE -> modelCase
           .observeBulkPersist(
             adapter = adapter,
@@ -112,7 +125,9 @@ internal class EmptyBulkTransactionTest(
       Operation.DELETE -> {
         check(modelCase is BulkDeleteModelCase<*>)
         val deletedCount = terminal.select(
-          execute = { modelCase.executeBulkDelete(values = emptyList()) },
+          execute = {
+            modelCase.executeBulkDelete(values = emptyList())
+          },
           observe = {
             modelCase.observeBulkDelete(
               adapter = adapter,
@@ -120,7 +135,8 @@ internal class EmptyBulkTransactionTest(
             )
           }
         )
-        assertThat(deletedCount).isEqualTo(0)
+        assertThat(deletedCount)
+          .isEqualTo(0)
       }
     }
   }
@@ -136,7 +152,9 @@ internal class EmptyBulkTransactionTest(
             else -> listOf(CONFLICT_NONE, CONFLICT_IGNORE)
           }
           conflicts.flatMap { conflict ->
-            reactiveAdapters.map { adapter -> arrayOf(modelCase, operation, terminal, conflict, adapter) }
+            reactiveAdapters.map { adapter ->
+              arrayOf(modelCase, operation, terminal, conflict, adapter)
+            }
           }
         }
       }

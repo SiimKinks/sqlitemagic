@@ -28,7 +28,8 @@ internal class TransformerRuntimeTest {
         .FROM(TRANSFORMER_RUNTIME_ENTITY)
         .ORDER_BY(TRANSFORMER_RUNTIME_ENTITY.ID.ASC())
         .execute()
-    ).isEqualTo(listOf(expected))
+    )
+    .isEqualTo(listOf(expected))
 
     assertThat(
       SELECT
@@ -37,7 +38,8 @@ internal class TransformerRuntimeTest {
         .observe()
         .runQueryOnce()
         .blockingGet()
-    ).isEqualTo(listOf(expected))
+    )
+    .isEqualTo(listOf(expected))
 
     val nullStorage = withDefaultWriter { connection ->
       connection
@@ -57,8 +59,7 @@ internal class TransformerRuntimeTest {
 
   @Test
   fun transformedStorageAndExternalConstantDispatchArePreserved() {
-    val value = runtimeCase
-      .newValue(sequence = 1)
+    val value = runtimeCase.newValue(sequence = 1)
     val expected = insertRuntimeValue(value)
 
     val storage = withDefaultWriter { connection ->
@@ -80,14 +81,16 @@ internal class TransformerRuntimeTest {
         }
     }
 
-    assertThat(storage)
-      .isEqualTo(
-        Triple(
-          first = false,
-          second = value.blobToken.value.toList(),
-          third = "blob"
-        )
+    assertThat(storage).isEqualTo(
+      Triple(
+        first = false,
+        second = value
+          .blobToken
+          .value
+          .toList(),
+        third = "blob"
       )
+    )
 
     assertThat(
       SELECT
@@ -95,6 +98,7 @@ internal class TransformerRuntimeTest {
         .FROM(TRANSFORMER_RUNTIME_ENTITY)
         .takeFirst()
         .execute()
-    ).isEqualTo(value.externalToken)
+    )
+    .isEqualTo(value.externalToken)
   }
 }

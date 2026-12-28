@@ -17,21 +17,19 @@ data class MigrationContact(
 data class MigrationEmail(val value: String)
 
 @ObjectToDbValue
-fun migrationEmailToString(email: MigrationEmail): String = email.value
+fun migrationEmailToString(
+  email: MigrationEmail
+): String = email.value
 
 @DbValueToObject
 fun stringToMigrationEmail(value: String) = MigrationEmail(value)
 
 @Table("migration_profile")
 data class MigrationProfile(
-  @Id(autoIncrement = false)
-  val id: Long,
-  @Embedded(prefix = "contact_")
-  val contact: MigrationContact?,
+  @Id(autoIncrement = false) val id: Long,
+  @Embedded(prefix = "contact_") val contact: MigrationContact?,
   val email: MigrationEmail,
-  @Column(defaultValue = "0.0")
-  val rating: Double,
+  @Column(defaultValue = "0.0") val rating: Double,
   val avatar: ByteArray?,
-  @Unique
-  val handle: String
+  @Unique val handle: String
 )

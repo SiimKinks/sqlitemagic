@@ -21,11 +21,17 @@ internal object QueryPredicateCatalog {
     QueryPredicateCase(
       name = "IS_DISTINCT_FROM null",
       predicate = { IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_DISTINCT_FROM null },
-      expectedValues = listOf("non-null-string-1", "non-null-string-2", "non-null-string-3")
+      expectedValues = listOf(
+        "non-null-string-1",
+        "non-null-string-2",
+        "non-null-string-3"
+      )
     ),
     QueryPredicateCase(
       name = "IS_NOT_DISTINCT_FROM",
-      predicate = { IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_NOT_DISTINCT_FROM true },
+      predicate = {
+        IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS_NOT_DISTINCT_FROM true
+      },
       expectedValues = listOf("non-null-string-1", "non-null-string-3")
     ),
     QueryPredicateCase(
@@ -40,12 +46,16 @@ internal object QueryPredicateCatalog {
     ),
     QueryPredicateCase(
       name = "GLOB",
-      predicate = { IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE GLOB "non-null-string-[13]" },
+      predicate = {
+        IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE GLOB "non-null-string-[13]"
+      },
       expectedValues = listOf("non-null-string-1", "non-null-string-3")
     ),
     QueryPredicateCase(
       name = "NOT_GLOB",
-      predicate = { IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE NOT_GLOB "non-null-string-[13]" },
+      predicate = {
+        IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE NOT_GLOB "non-null-string-[13]"
+      },
       expectedValues = listOf("non-null-string-2")
     ),
     QueryPredicateCase(
@@ -66,7 +76,11 @@ internal object QueryPredicateCatalog {
     QueryPredicateCase(
       name = "empty NOT_IN",
       predicate = { IMMUTABLE_VALUE_WITH_FIELDS.INTEGER NOT_IN emptyList() },
-      expectedValues = listOf("non-null-string-1", "non-null-string-2", "non-null-string-3")
+      expectedValues = listOf(
+        "non-null-string-1",
+        "non-null-string-2",
+        "non-null-string-3"
+      )
     ),
     QueryPredicateCase(
       name = "GREATER_THAN",
@@ -91,16 +105,14 @@ internal object QueryPredicateCatalog {
     QueryPredicateCase(
       name = "AND",
       predicate = {
-        (IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS true) AND
-            (IMMUTABLE_VALUE_WITH_FIELDS.INTEGER GREATER_THAN 150)
+        (IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS true) AND (IMMUTABLE_VALUE_WITH_FIELDS.INTEGER GREATER_THAN 150)
       },
       expectedValues = listOf("non-null-string-3")
     ),
     QueryPredicateCase(
       name = "OR",
       predicate = {
-        (IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS false) OR
-            (IMMUTABLE_VALUE_WITH_FIELDS.INTEGER LESS_OR_EQUAL 101)
+        (IMMUTABLE_VALUE_WITH_FIELDS.A_BOOLEAN IS false) OR (IMMUTABLE_VALUE_WITH_FIELDS.INTEGER LESS_OR_EQUAL 101)
       },
       expectedValues = listOf("non-null-string-1", "non-null-string-2")
     )

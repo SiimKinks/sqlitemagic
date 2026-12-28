@@ -84,18 +84,28 @@ internal class EntityValueQueryTest {
       .FROM(ENTITY_WITH_RELATIONSHIP)
       .queryDeep() AS "shelf"
     val withStringIds = SELECT
-      .COLUMNS(ENTITY_WITH_STRING_ID_RELATIONSHIP, STRING_ID_ENTITY.VALUE)
+      .COLUMNS(
+        ENTITY_WITH_STRING_ID_RELATIONSHIP,
+        STRING_ID_ENTITY.VALUE
+      )
       .FROM(ENTITY_WITH_STRING_ID_RELATIONSHIP)
 
     val reads = Reads(
       joined = SELECT
-        .COLUMNS(SIMPLE_MUTABLE_ENTITY.VALUE, ENTITY_WITH_RELATIONSHIP, SIMPLE_MUTABLE_ENTITY)
+        .COLUMNS(
+          SIMPLE_MUTABLE_ENTITY.VALUE,
+          ENTITY_WITH_RELATIONSHIP,
+          SIMPLE_MUTABLE_ENTITY
+        )
         .FROM(ENTITY_WITH_RELATIONSHIP)
         .INNER_JOIN(SIMPLE_MUTABLE_ENTITY)
         .ON(joinedOn)
         .execute(),
       counted = SELECT
-        .COLUMNS(SIMPLE_MUTABLE_ENTITY, COUNT(ENTITY_WITH_RELATIONSHIP.ID))
+        .COLUMNS(
+          SIMPLE_MUTABLE_ENTITY,
+          COUNT(ENTITY_WITH_RELATIONSHIP.ID)
+        )
         .FROM(SIMPLE_MUTABLE_ENTITY)
         .LEFT_JOIN(ENTITY_WITH_RELATIONSHIP)
         .ON(joinedOn)
@@ -108,10 +118,15 @@ internal class EntityValueQueryTest {
         .FROM(ENTITY_WITH_RELATIONSHIP)
         .INNER_JOIN(SIMPLE_MUTABLE_ENTITY)
         .ON(joinedOn)
-        .mapTo { row -> row[ENTITY_WITH_RELATIONSHIP].count to row[SIMPLE_MUTABLE_ENTITY.VALUE] }
+        .mapTo { row ->
+          row[ENTITY_WITH_RELATIONSHIP].count to row[SIMPLE_MUTABLE_ENTITY.VALUE]
+        }
         .execute(),
       always = SELECT
-        .COLUMNS(ENTITY_WITH_STRING_ID_RELATIONSHIP, STRING_ID_ENTITY.VALUE)
+        .COLUMNS(
+          ENTITY_WITH_STRING_ID_RELATIONSHIP,
+          STRING_ID_ENTITY.VALUE
+        )
         .FROM(ENTITY_WITH_STRING_ID_RELATIONSHIP)
         .execute(),
       deep = SELECT
@@ -120,7 +135,10 @@ internal class EntityValueQueryTest {
         .queryDeep()
         .execute(),
       outer = SELECT
-        .COLUMNS(SIMPLE_MUTABLE_ENTITY, ENTITY_WITH_RELATIONSHIP.nullable())
+        .COLUMNS(
+          SIMPLE_MUTABLE_ENTITY,
+          ENTITY_WITH_RELATIONSHIP.nullable()
+        )
         .FROM(SIMPLE_MUTABLE_ENTITY)
         .LEFT_JOIN(ENTITY_WITH_RELATIONSHIP)
         .ON(joinedOn)
@@ -145,11 +163,21 @@ internal class EntityValueQueryTest {
         joined = listOf(Row3("related", shallowParent, related)),
         counted = listOf(related to 1L, unrelated to 0L),
         live = listOf(7 to "related"),
-        always = listOf(Row2(withStringId.copy(id = stringIdRow.rowId), "parent")),
+        always = listOf(
+          Row2(
+            withStringId.copy(id = stringIdRow.rowId),
+            "parent"
+          )
+        ),
         deep = listOf(Row2(withRelationship, 7)),
-        outer = listOf(Row2(related, withRelationship), Row2(unrelated, null)),
+        outer = listOf(
+          Row2(related, withRelationship),
+          Row2(unrelated, null)
+        ),
         derived = listOf(Row2(withRelationship, 7)),
-        compound = List(2) { Row2(withStringId.copy(id = stringIdRow.rowId), "parent") }
+        compound = List(2) {
+          Row2(withStringId.copy(id = stringIdRow.rowId), "parent")
+        }
       )
     )
   }

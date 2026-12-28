@@ -52,7 +52,9 @@ internal class SuccessfulSingleDeleteTest(
       related = snapshotBefore.related
     )
     val deletedCount = terminal.select(
-      execute = { modelCase.executeDelete(value = deletedValue) },
+      execute = {
+        modelCase.executeDelete(value = deletedValue)
+      },
       observe = {
         modelCase.observeDelete(
           adapter = RxJava2Adapter,
@@ -60,7 +62,8 @@ internal class SuccessfulSingleDeleteTest(
         )
       }
     )
-    assertThat(deletedCount).isEqualTo(1)
+    assertThat(deletedCount)
+      .isEqualTo(1)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected

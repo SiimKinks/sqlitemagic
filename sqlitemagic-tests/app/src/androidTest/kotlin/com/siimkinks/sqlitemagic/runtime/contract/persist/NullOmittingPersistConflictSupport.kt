@@ -38,7 +38,8 @@ internal fun <T> assertSuccessfulBulkPersist(
     .ignoreNullValues()
     .conflictAlgorithm(CONFLICT_IGNORE)
   when (terminal) {
-    EXECUTE -> assertThat(builder.execute()).isTrue()
+    EXECUTE -> assertThat(builder.execute())
+      .isTrue()
     OBSERVE -> builder
       .observe()
       .test()

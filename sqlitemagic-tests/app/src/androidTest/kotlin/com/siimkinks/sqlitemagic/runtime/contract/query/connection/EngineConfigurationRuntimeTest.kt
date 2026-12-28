@@ -23,13 +23,17 @@ internal class EngineConfigurationRuntimeTest {
     val engineConnection = testDriver()
       .open(":memory:")
       .use { it.javaClass }
-    val readerConnection = (SqliteMagic.getDefaultConnection() as DbConnectionImpl)
-      .read(requiresWriter = false) { it.connection.javaClass }
+    val readerConnection = (SqliteMagic.getDefaultConnection() as DbConnectionImpl).read(requiresWriter = false) {
+      it.connection.javaClass
+    }
     withDefaultWriter { connection ->
       val version = connection.text("SELECT sqlite_version()")
-      assertThat(version).isNotEmpty()
-      val sourceId = runCatching { connection.text("SELECT sqlite_source_id()") }
-        .getOrElse { "unavailable: ${it.message}" }
+      assertThat(version)
+        .isNotEmpty()
+      val sourceId = runCatching {
+        connection.text("SELECT sqlite_source_id()")
+      }
+      .getOrElse { "unavailable: ${it.message}" }
       val journalMode = connection.text("PRAGMA journal_mode")
       val compileOptions = connection
         .readStrings("PRAGMA compile_options")
@@ -37,7 +41,8 @@ internal class EngineConfigurationRuntimeTest {
         .sorted()
       assertThat(listOf(connection.javaClass, readerConnection))
         .containsExactly(engineConnection, engineConnection)
-      assertThat(journalMode).isEqualTo("wal")
+      assertThat(journalMode)
+        .isEqualTo("wal")
 
       listOf(
         "sdk=$SDK_INT",
@@ -49,10 +54,12 @@ internal class EngineConfigurationRuntimeTest {
         "journal_mode=$journalMode",
         "compile_option_count=${compileOptions.size}"
       )
-        .plus(compileOptions.map { "compile_option=$it" })
-        .forEach(::reportConfiguration)
+      .plus(compileOptions.map { "compile_option=$it" })
+      .forEach(::reportConfiguration)
     }
   }
 
-  private fun reportConfiguration(value: String) = println("SQLiteMagicEngineConfiguration $value")
+  private fun reportConfiguration(
+    value: String
+  ) = println("SQLiteMagicEngineConfiguration $value")
 }

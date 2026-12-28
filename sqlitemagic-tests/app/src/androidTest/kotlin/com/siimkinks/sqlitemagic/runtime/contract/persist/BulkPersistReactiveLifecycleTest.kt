@@ -34,30 +34,38 @@ internal class BulkPersistReactiveLifecycleTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() =
-    assertDisposedBulkPersist(conflictAlgorithm = CONFLICT_NONE)
+  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() = assertDisposedBulkPersist(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() =
-    assertDisposedBulkPersist(conflictAlgorithm = CONFLICT_IGNORE)
+  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() = assertDisposedBulkPersist(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
   @Test
-  fun repeatedSubscriptionToBulkPersistWithDefaultConflictReexecutesIterable() =
-    assertRepeatedSubscriptions(conflictAlgorithm = CONFLICT_NONE)
+  fun repeatedSubscriptionToBulkPersistWithDefaultConflictReexecutesIterable() = assertRepeatedSubscriptions(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun repeatedSubscriptionToBulkPersistWithConflictIgnoreReexecutesIterable() =
-    assertRepeatedSubscriptions(conflictAlgorithm = CONFLICT_IGNORE)
+  fun repeatedSubscriptionToBulkPersistWithConflictIgnoreReexecutesIterable() = assertRepeatedSubscriptions(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
   @Test
-  fun chainedObserveBulkPersistsWithDefaultConflictCommitsBothBatches() =
-    assertChainedBulkPersists(conflictAlgorithm = CONFLICT_NONE)
+  fun chainedObserveBulkPersistsWithDefaultConflictCommitsBothBatches() = assertChainedBulkPersists(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun chainedObserveBulkPersistsWithConflictIgnoreCommitsBothBatches() =
-    assertChainedBulkPersists(conflictAlgorithm = CONFLICT_IGNORE)
+  fun chainedObserveBulkPersistsWithConflictIgnoreCommitsBothBatches() = assertChainedBulkPersists(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
-  private fun assertDisposedBulkPersist(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertDisposedBulkPersist(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkPersistModelCase<*> -> assertRecursiveDisposedBulkPersist(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -81,10 +89,7 @@ internal class BulkPersistReactiveLifecycleTest(
       value = originalValues.single(),
       sequence = 2
     )
-    val values = listOf(
-      updatedValue,
-      modelCase.newValue(sequence = 3)
-    )
+    val values = listOf(updatedValue, modelCase.newValue(sequence = 3))
     val operationObserver = Recording<Unit>()
 
     modelCase
@@ -118,10 +123,7 @@ internal class BulkPersistReactiveLifecycleTest(
       value = originalValues.single(),
       sequence = 2
     )
-    val values = listOf(
-      updatedValue,
-      modelCase.newValue(sequence = 3)
-    )
+    val values = listOf(updatedValue, modelCase.newValue(sequence = 3))
     val operationObserver = Recording<Unit>()
 
     modelCase
@@ -158,7 +160,9 @@ internal class BulkPersistReactiveLifecycleTest(
     }
   }
 
-  private fun assertRepeatedSubscriptions(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertRepeatedSubscriptions(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkPersistModelCase<*> -> assertRecursiveRepeatedSubscriptions(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -201,7 +205,8 @@ internal class BulkPersistReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(1)
+    assertThat(values.traversalCount)
+      .isEqualTo(1)
     val firstActual = captureRows(table = modelCase.table)
     assertThat(firstActual).containsExactlyElementsIn(
       expectedMixedParents(
@@ -216,7 +221,8 @@ internal class BulkPersistReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(2)
+    assertThat(values.traversalCount)
+      .isEqualTo(2)
     val secondActual = captureRows(table = modelCase.table)
     assertThat(secondActual).containsExactlyElementsIn(
       expectedMixedParents(
@@ -261,7 +267,8 @@ internal class BulkPersistReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(1)
+    assertThat(values.traversalCount)
+      .isEqualTo(1)
     val firstActual = captureRows(table = modelCase.table)
     val firstExpected = expectedMixedParents(
       modelCase = modelCase,
@@ -284,7 +291,8 @@ internal class BulkPersistReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(2)
+    assertThat(values.traversalCount)
+      .isEqualTo(2)
     val secondActual = captureRows(table = modelCase.table)
     val secondExpected = expectedMixedParents(
       modelCase = modelCase,
@@ -305,7 +313,9 @@ internal class BulkPersistReactiveLifecycleTest(
     )
   }
 
-  private fun assertChainedBulkPersists(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertChainedBulkPersists(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkPersistModelCase<*> -> assertRecursiveChainedBulkPersists(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm

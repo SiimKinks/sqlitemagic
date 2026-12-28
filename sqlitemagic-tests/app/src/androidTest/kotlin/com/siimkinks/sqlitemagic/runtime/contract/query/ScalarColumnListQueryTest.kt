@@ -34,7 +34,9 @@ internal class ScalarColumnListQueryTest(
     assertObservedValues(scalarColumnCase = scalarColumnCase)
   }
 
-  private fun <T> assertExecutedValues(scalarColumnCase: ScalarColumnCase<T>) {
+  private fun <T> assertExecutedValues(
+    scalarColumnCase: ScalarColumnCase<T>
+  ) {
     val actual = scalarColumnCase
       .query()
       .execute()
@@ -43,7 +45,9 @@ internal class ScalarColumnListQueryTest(
       .isEqualTo(scalarColumnCase.comparableValues(scalarColumnCase.expectedValues))
   }
 
-  private fun <T> assertObservedValues(scalarColumnCase: ScalarColumnCase<T>) {
+  private fun <T> assertObservedValues(
+    scalarColumnCase: ScalarColumnCase<T>
+  ) {
     scalarColumnCase
       .query()
       .observe()

@@ -158,7 +158,8 @@ internal class RecursiveBulkInsertConflictTest(
           .bulkInsert(values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isTrue()
+      )
+      .isTrue()
       OBSERVE -> modelCase
         .bulkInsert(values)
         .conflictAlgorithm(CONFLICT_IGNORE)
@@ -201,7 +202,8 @@ internal class RecursiveBulkInsertConflictTest(
           .bulkInsert(values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> modelCase
         .bulkInsert(values)
         .conflictAlgorithm(CONFLICT_IGNORE)
@@ -222,13 +224,12 @@ internal class RecursiveBulkInsertConflictTest(
     expectedRelated: List<Any?>
   ) {
     val actualParents = captureRows(table = modelCase.table)
-    assertThat(actualParents)
-      .containsExactlyElementsIn(
-        modelCase.expectedAfterBulkInsert(
-          values = expectedParents,
-          actual = actualParents
-        )
+    assertThat(actualParents).containsExactlyElementsIn(
+      modelCase.expectedAfterBulkInsert(
+        values = expectedParents,
+        actual = actualParents
       )
+    )
     assertRowsIgnoringOrder(
       table = modelCase.relatedTable,
       expected = expectedRelated

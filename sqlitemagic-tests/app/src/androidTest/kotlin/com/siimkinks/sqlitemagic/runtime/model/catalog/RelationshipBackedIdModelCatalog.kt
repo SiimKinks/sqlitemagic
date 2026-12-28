@@ -17,9 +17,8 @@ import com.siimkinks.sqlitemagic.update
 internal object RelationshipBackedIdModelCatalog {
   val cases: List<RuntimeModelCase<*>> = listOf(RelationshipOwnerCase)
 
-  private object RelationshipOwnerCase :
-    StandardPersistModelCase<RelationshipOwner>,
-    StandardDeleteModelCase<RelationshipOwner> {
+  private object RelationshipOwnerCase : StandardPersistModelCase<RelationshipOwner>,
+      StandardDeleteModelCase<RelationshipOwner> {
     override val name = "RelationshipOwner"
     override val table = RELATIONSHIP_OWNER
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -42,11 +41,15 @@ internal object RelationshipBackedIdModelCatalog {
 
     override fun delete(value: RelationshipOwner) = value.delete()
 
-    override fun expectedAfterInsert(value: RelationshipOwner, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: RelationshipOwner,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: RelationshipOwner, sequence: Int) = value.copy(
-      value = "relationship-owner-updated-value-$sequence"
-    )
+    override fun updatedValue(
+      value: RelationshipOwner,
+      sequence: Int
+    ) = value.copy(value = "relationship-owner-updated-value-$sequence")
 
     override fun toString() = name
   }

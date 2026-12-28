@@ -7,15 +7,14 @@ import com.siimkinks.sqlitemagic.annotation.Table
 class MutableNullableDefaults {
   @Id
   var id: Long = 0
+
   var label: String? = "default-label"
   var count: Int? = 42
 
   override fun equals(other: Any?) = when {
     this === other -> true
     other !is MutableNullableDefaults -> false
-    else -> id == other.id &&
-        label == other.label &&
-        count == other.count
+    else -> id == other.id && label == other.label && count == other.count
   }
 
   override fun hashCode(): Int {

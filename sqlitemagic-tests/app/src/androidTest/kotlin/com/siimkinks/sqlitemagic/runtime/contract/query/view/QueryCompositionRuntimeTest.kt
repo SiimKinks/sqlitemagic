@@ -44,6 +44,7 @@ internal class QueryCompositionRuntimeTest {
       name = "Grace"
     )
   )
+
   private val expectedViews = listOf(
     QueryCompositionAuthorView(
       name = "Ada",
@@ -100,7 +101,8 @@ internal class QueryCompositionRuntimeTest {
     val expected = expectedAuthors.map(QueryCompositionAuthor::name)
 
     for ((label, values) in cases) {
-      assertWithMessage(label).that(values)
+      assertWithMessage(label)
+        .that(values)
         .containsExactlyElementsIn(expected)
         .inOrder()
     }
@@ -115,8 +117,9 @@ internal class QueryCompositionRuntimeTest {
         .FROM(QUERY_COMPOSITION_AUTHOR_VIEW)
         .ORDER_BY(QUERY_COMPOSITION_AUTHOR_VIEW.QUERY_COMPOSITION_AUTHOR_ID.ASC())
         .execute()
-    ).containsExactlyElementsIn(expectedViews)
-      .inOrder()
+    )
+    .containsExactlyElementsIn(expectedViews)
+    .inOrder()
   }
 
   @Test
@@ -132,8 +135,9 @@ internal class QueryCompositionRuntimeTest {
         .ON(root.NAME IS joinedView.QUERY_COMPOSITION_AUTHOR_NAME)
         .ORDER_BY(root.ID.ASC())
         .execute()
-    ).containsExactlyElementsIn(expectedAuthors)
-      .inOrder()
+    )
+    .containsExactlyElementsIn(expectedAuthors)
+    .inOrder()
   }
 
   @Test
@@ -147,10 +151,11 @@ internal class QueryCompositionRuntimeTest {
             name = "Ada"
           )
         )
-          .insert()
-          .execute(),
+        .insert()
+        .execute(),
         modelName = "ReaderRelationshipBook"
-      ).rowId
+      )
+      .rowId
     )
     val ada = (SELECT FROM READER_RELATIONSHIP_AUTHOR)
       .execute()
@@ -161,10 +166,11 @@ internal class QueryCompositionRuntimeTest {
           id = 0L,
           name = "Grace"
         )
-          .insert()
-          .execute(),
+        .insert()
+        .execute(),
         modelName = "ReaderRelationshipAuthor"
-      ).rowId
+      )
+      .rowId
     )
     val grace = ReaderRelationshipAuthor(
       id = graceId,
@@ -224,8 +230,9 @@ internal class QueryCompositionRuntimeTest {
           ) to row[tail]
         }
         .execute()
-    ).containsExactlyElementsIn(expectedViews.map { it to it.name })
-      .inOrder()
+    )
+    .containsExactlyElementsIn(expectedViews.map { it to it.name })
+    .inOrder()
   }
 
   @Test
@@ -250,8 +257,9 @@ internal class QueryCompositionRuntimeTest {
           ) to row[joinedName]
         }
         .execute()
-    ).containsExactlyElementsIn(expectedViews.map { it to it.name })
-      .inOrder()
+    )
+    .containsExactlyElementsIn(expectedViews.map { it to it.name })
+    .inOrder()
   }
 
   @Test
@@ -275,8 +283,9 @@ internal class QueryCompositionRuntimeTest {
           ) to row[joinedName]
         }
         .execute()
-    ).containsExactlyElementsIn(expectedAuthors.map { it to it.name })
-      .inOrder()
+    )
+    .containsExactlyElementsIn(expectedAuthors.map { it to it.name })
+    .inOrder()
   }
 
   private fun seedAuthors() = expectedAuthors.forEach {

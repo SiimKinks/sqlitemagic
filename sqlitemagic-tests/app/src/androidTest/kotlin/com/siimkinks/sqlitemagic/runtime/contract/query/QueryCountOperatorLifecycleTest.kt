@@ -49,7 +49,8 @@ internal class QueryCountOperatorLifecycleTest(
         first
           .delete()
           .execute()
-      ).isEqualTo(1)
+      )
+      .isEqualTo(1)
       observer.assertValuesOnly(
         operatorCase.emptyValue,
         operatorCase.nonEmptyValue

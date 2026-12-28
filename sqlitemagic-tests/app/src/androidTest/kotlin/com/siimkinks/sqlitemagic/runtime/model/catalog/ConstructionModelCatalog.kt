@@ -43,37 +43,46 @@ internal object ConstructionModelCatalog {
     SecondaryNoArgConstructorCase,
     DefaultedPrimaryConstructorCase,
     MutableNullableDefaultsCase,
-    MutableNullableCompositeDefaultsCase,
+    MutableNullableCompositeDefaultsCase
   )
 
-  private object NonDataConstructorEntityCase :
-    BulkInsertModelCase<NonDataConstructorEntity>,
-    StandardTableDeleteModelCase<NonDataConstructorEntity> {
+  private object NonDataConstructorEntityCase : BulkInsertModelCase<NonDataConstructorEntity>,
+      StandardTableDeleteModelCase<NonDataConstructorEntity> {
     override val name = "NonDataConstructorEntity"
     override val table = NON_DATA_CONSTRUCTOR_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = NonDataConstructorEntity(value = "constructor-$sequence")
+    override fun newValue(
+      sequence: Int
+    ) = NonDataConstructorEntity(value = "constructor-$sequence")
 
-    override fun insert(value: NonDataConstructorEntity) = value.insert()
+    override fun insert(
+      value: NonDataConstructorEntity
+    ) = value.insert()
 
-    override fun bulkInsert(values: List<NonDataConstructorEntity>) = NonDataConstructorEntitys.insert(values)
+    override fun bulkInsert(
+      values: List<NonDataConstructorEntity>
+    ) = NonDataConstructorEntitys.insert(values)
 
     override fun deleteTable() = NonDataConstructorEntitys.deleteTable()
 
-    override fun expectedAfterInsert(value: NonDataConstructorEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: NonDataConstructorEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
     override fun toString() = name
   }
 
-  private object MutableBodyEntityCase :
-    StandardBulkPersistModelCase<MutableBodyEntity>,
-    StandardBulkDeleteModelCase<MutableBodyEntity> {
+  private object MutableBodyEntityCase : StandardBulkPersistModelCase<MutableBodyEntity>,
+      StandardBulkDeleteModelCase<MutableBodyEntity> {
     override val name = "MutableBodyEntity"
     override val table = MUTABLE_BODY_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = MutableBodyEntity().apply {
+    override fun newValue(
+      sequence: Int
+    ) = MutableBodyEntity().apply {
       value = "mutable-body-$sequence"
     }
 
@@ -92,23 +101,30 @@ internal object ConstructionModelCatalog {
       deleteTable = MutableBodyEntitys::deleteTable
     )
 
-    override fun expectedAfterInsert(value: MutableBodyEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: MutableBodyEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: MutableBodyEntity, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: MutableBodyEntity,
+      sequence: Int
+    ) = value.apply {
       this.value = "mutable-body-updated-$sequence"
     }
 
     override fun toString() = name
   }
 
-  private object InheritedMutableEntityCase :
-    StandardBulkPersistModelCase<InheritedMutableEntity>,
-    StandardBulkDeleteModelCase<InheritedMutableEntity> {
+  private object InheritedMutableEntityCase : StandardBulkPersistModelCase<InheritedMutableEntity>,
+      StandardBulkDeleteModelCase<InheritedMutableEntity> {
     override val name = "InheritedMutableEntity"
     override val table = INHERITED_MUTABLE_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = InheritedMutableEntity().apply {
+    override fun newValue(
+      sequence: Int
+    ) = InheritedMutableEntity().apply {
       inheritedValue = "base-$sequence"
       value = "child-$sequence"
     }
@@ -128,9 +144,15 @@ internal object ConstructionModelCatalog {
       deleteTable = InheritedMutableEntitys::deleteTable
     )
 
-    override fun expectedAfterInsert(value: InheritedMutableEntity, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: InheritedMutableEntity,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: InheritedMutableEntity, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: InheritedMutableEntity,
+      sequence: Int
+    ) = value.apply {
       inheritedValue = "base-updated-$sequence"
       this.value = "child-updated-$sequence"
     }
@@ -143,9 +165,13 @@ internal object ConstructionModelCatalog {
     override val table = SECONDARY_NO_ARG_CONSTRUCTOR
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = SecondaryNoArgConstructor(initialValue = "secondary-$sequence")
+    override fun newValue(
+      sequence: Int
+    ) = SecondaryNoArgConstructor(initialValue = "secondary-$sequence")
 
-    override fun insert(value: SecondaryNoArgConstructor) = value.insert()
+    override fun insert(
+      value: SecondaryNoArgConstructor
+    ) = value.insert()
 
     override fun expectedAfterInsert(
       value: SecondaryNoArgConstructor,
@@ -160,9 +186,13 @@ internal object ConstructionModelCatalog {
     override val table = DEFAULTED_PRIMARY_CONSTRUCTOR
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = DefaultedPrimaryConstructor(initialValue = "defaulted-$sequence")
+    override fun newValue(
+      sequence: Int
+    ) = DefaultedPrimaryConstructor(initialValue = "defaulted-$sequence")
 
-    override fun insert(value: DefaultedPrimaryConstructor) = value.insert()
+    override fun insert(
+      value: DefaultedPrimaryConstructor
+    ) = value.insert()
 
     override fun expectedAfterInsert(
       value: DefaultedPrimaryConstructor,
@@ -176,18 +206,23 @@ internal object ConstructionModelCatalog {
     override val name = "MutableNullableDefaults"
     override val table = MUTABLE_NULLABLE_DEFAULTS
     override val rowIdExpectation = PRESENT
+
     override val projectionColumns = listOf(
       MUTABLE_NULLABLE_DEFAULTS.ID,
       MUTABLE_NULLABLE_DEFAULTS.LABEL,
       MUTABLE_NULLABLE_DEFAULTS.COUNT
     )
 
-    override fun newValue(sequence: Int) = MutableNullableDefaults().apply {
+    override fun newValue(
+      sequence: Int
+    ) = MutableNullableDefaults().apply {
       label = null
       count = null
     }
 
-    override fun insert(value: MutableNullableDefaults) = value.insert()
+    override fun insert(
+      value: MutableNullableDefaults
+    ) = value.insert()
 
     override fun expectedAfterInsert(
       value: MutableNullableDefaults,
@@ -196,16 +231,20 @@ internal object ConstructionModelCatalog {
       id = checkNotNull(result.rowId)
     }
 
-    override fun expectedAfterProjection(value: MutableNullableDefaults) = value
+    override fun expectedAfterProjection(
+      value: MutableNullableDefaults
+    ) = value
 
     override fun toString() = name
   }
 
-  private object MutableNullableCompositeDefaultsCase :
-    SuccessfulModelProjectionCase<MutableNullableCompositeDefaults> {
+  private object MutableNullableCompositeDefaultsCase : SuccessfulModelProjectionCase<
+    MutableNullableCompositeDefaults
+  > {
     override val name = "MutableNullableCompositeDefaults"
     override val table = MUTABLE_NULLABLE_COMPOSITE_DEFAULTS
     override val rowIdExpectation = PRESENT
+
     override val projectionColumns = listOf(
       MUTABLE_NULLABLE_COMPOSITE_DEFAULTS.ID,
       MUTABLE_NULLABLE_COMPOSITE_DEFAULTS.LABEL,
@@ -213,7 +252,9 @@ internal object ConstructionModelCatalog {
       MUTABLE_NULLABLE_COMPOSITE_DEFAULTS.OWNER
     )
 
-    override fun newValue(sequence: Int) = MutableNullableCompositeDefaults().apply {
+    override fun newValue(
+      sequence: Int
+    ) = MutableNullableCompositeDefaults().apply {
       details = when {
         sequence % 2 == 0 -> null
         else -> MutableNullableDetails().apply {
@@ -224,7 +265,9 @@ internal object ConstructionModelCatalog {
       owner = null
     }
 
-    override fun insert(value: MutableNullableCompositeDefaults) = value.insert()
+    override fun insert(
+      value: MutableNullableCompositeDefaults
+    ) = value.insert()
 
     override fun expectedAfterInsert(
       value: MutableNullableCompositeDefaults,
@@ -235,7 +278,9 @@ internal object ConstructionModelCatalog {
       owner = MutableNullableOwner()
     }
 
-    override fun expectedAfterProjection(value: MutableNullableCompositeDefaults) = value
+    override fun expectedAfterProjection(
+      value: MutableNullableCompositeDefaults
+    ) = value
 
     override fun toString() = name
   }

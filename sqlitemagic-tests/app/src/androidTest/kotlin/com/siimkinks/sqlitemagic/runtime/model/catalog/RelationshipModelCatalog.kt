@@ -63,7 +63,7 @@ internal object RelationshipModelCatalog {
     EntityWithStringIdRelationshipCase,
     EntityWithUniqueRelationshipsCase,
     UniqueRelatedEntityCase,
-    ComplexObjectWithSameLeafsCase,
+    ComplexObjectWithSameLeafsCase
   )
 
   private object ArticleCase : RuntimeModelCase<Article> {
@@ -79,11 +79,10 @@ internal object RelationshipModelCatalog {
     override fun toString() = name
   }
 
-  private object UniqueRelatedEntityCase :
-    TriggerConflictModelCase<UniqueRelatedEntity>,
-    NullOmittingPersistConflictModelCase<UniqueRelatedEntity>,
-    BulkUpdateConflictModelCase<UniqueRelatedEntity>,
-    StandardBulkDeleteModelCase<UniqueRelatedEntity> {
+  private object UniqueRelatedEntityCase : TriggerConflictModelCase<UniqueRelatedEntity>,
+      NullOmittingPersistConflictModelCase<UniqueRelatedEntity>,
+      BulkUpdateConflictModelCase<UniqueRelatedEntity>,
+      StandardBulkDeleteModelCase<UniqueRelatedEntity> {
     override val name = "UniqueRelatedEntity"
     override val table = UNIQUE_RELATED_ENTITY
     override val rowIdExpectation = PRESENT
@@ -98,22 +97,31 @@ internal object RelationshipModelCatalog {
 
     override fun update(value: UniqueRelatedEntity) = value.update()
 
-    override fun updatedValue(value: UniqueRelatedEntity, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: UniqueRelatedEntity,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       uniqueValue = value.uniqueValue,
       value = "unique-related-updated-value-$sequence"
     )
 
-    override fun bulkUpdate(values: Iterable<UniqueRelatedEntity>) = UniqueRelatedEntitys.update(values)
+    override fun bulkUpdate(
+      values: Iterable<UniqueRelatedEntity>
+    ) = UniqueRelatedEntitys.update(values)
 
     override fun expectedAfterInsert(
       value: UniqueRelatedEntity,
       result: EntityInsertResult.Inserted
     ) = value
 
-    override fun persist(value: UniqueRelatedEntity) = value.persist()
+    override fun persist(
+      value: UniqueRelatedEntity
+    ) = value.persist()
 
-    override fun bulkPersist(values: Iterable<UniqueRelatedEntity>) = UniqueRelatedEntitys.persist(values)
+    override fun bulkPersist(
+      values: Iterable<UniqueRelatedEntity>
+    ) = UniqueRelatedEntitys.persist(values)
 
     override val deleteBuilders = StandardDeleteBuilders(
       delete = UniqueRelatedEntity::delete,
@@ -121,7 +129,9 @@ internal object RelationshipModelCatalog {
       deleteTable = UniqueRelatedEntitys::deleteTable
     )
 
-    override fun withNullOmittingValues(value: UniqueRelatedEntity) = value.copy(value = null)
+    override fun withNullOmittingValues(
+      value: UniqueRelatedEntity
+    ) = value.copy(value = null)
 
     override fun valueWithInsertConflict(
       existing: UniqueRelatedEntity,
@@ -155,15 +165,14 @@ internal object RelationshipModelCatalog {
     override fun toString() = name
   }
 
-  private object EntityWithRelationshipCase :
-    RepresentativeEmptyBulkModelCase<EntityWithRelationship>,
-    RelationshipQueryModelCase<EntityWithRelationship>,
-    SuccessfulModelProjectionCase<EntityWithRelationship>,
-    RecursiveTriggerModelCase<EntityWithRelationship>,
-    RecursiveBulkPersistModelCase<EntityWithRelationship>,
-    RecursiveNullOmittingPersistModelCase<EntityWithRelationship>,
-    StandardNullOmittingPersistModelCase<EntityWithRelationship>,
-    ReferencedDeleteModelCase<EntityWithRelationship, SimpleMutableEntity> {
+  private object EntityWithRelationshipCase : RepresentativeEmptyBulkModelCase<EntityWithRelationship>,
+      RelationshipQueryModelCase<EntityWithRelationship>,
+      SuccessfulModelProjectionCase<EntityWithRelationship>,
+      RecursiveTriggerModelCase<EntityWithRelationship>,
+      RecursiveBulkPersistModelCase<EntityWithRelationship>,
+      RecursiveNullOmittingPersistModelCase<EntityWithRelationship>,
+      StandardNullOmittingPersistModelCase<EntityWithRelationship>,
+      ReferencedDeleteModelCase<EntityWithRelationship, SimpleMutableEntity> {
     override val name = "EntityWithRelationship"
     override val table = ENTITY_WITH_RELATIONSHIP
     override val relatedTable = SIMPLE_MUTABLE_ENTITY
@@ -174,7 +183,9 @@ internal object RelationshipModelCatalog {
       ENTITY_WITH_RELATIONSHIP.VALUE
     )
 
-    override fun newValue(sequence: Int) = EntityWithRelationship().apply {
+    override fun newValue(
+      sequence: Int
+    ) = EntityWithRelationship().apply {
       value = "relationship-entity-with-relationship-$sequence"
       relatedEntity = SimpleMutableEntity(
         id = null,
@@ -200,9 +211,13 @@ internal object RelationshipModelCatalog {
       deleteTable = EntityWithRelationships::deleteTable
     )
 
-    override fun relatedDeleteValues(value: EntityWithRelationship) = listOfNotNull(value.relatedEntity)
+    override fun relatedDeleteValues(
+      value: EntityWithRelationship
+    ) = listOfNotNull(value.relatedEntity)
 
-    override fun executeRelatedDelete(value: SimpleMutableEntity) = value
+    override fun executeRelatedDelete(
+      value: SimpleMutableEntity
+    ) = value
       .delete()
       .execute()
 
@@ -211,7 +226,9 @@ internal object RelationshipModelCatalog {
       value: SimpleMutableEntity
     ) = adapter.observe(value.delete())
 
-    override fun executeRelatedBulkDelete(values: Collection<SimpleMutableEntity>) = SimpleMutableEntitys
+    override fun executeRelatedBulkDelete(
+      values: Collection<SimpleMutableEntity>
+    ) = SimpleMutableEntitys
       .delete(o = values)
       .execute()
 
@@ -224,21 +241,25 @@ internal object RelationshipModelCatalog {
       .deleteTable()
       .execute()
 
-    override fun observeRelatedTableDelete(adapter: ReactiveAdapter) = adapter.observe(
-      SimpleMutableEntitys.deleteTable()
-    )
+    override fun observeRelatedTableDelete(
+      adapter: ReactiveAdapter
+    ) = adapter.observe(SimpleMutableEntitys.deleteTable())
 
     override fun expectedAfterInsert(
       value: EntityWithRelationship,
       result: EntityInsertResult.Inserted
     ) = value.copyWithGeneratedId(result = result)
 
-    override fun expectedAfterProjection(value: EntityWithRelationship) = EntityWithRelationship().also {
+    override fun expectedAfterProjection(
+      value: EntityWithRelationship
+    ) = EntityWithRelationship().also {
       it.id = value.id
       it.value = value.value
     }
 
-    override fun expectedAfterShallowQuery(deepExpected: EntityWithRelationship) = EntityWithRelationship().apply {
+    override fun expectedAfterShallowQuery(
+      deepExpected: EntityWithRelationship
+    ) = EntityWithRelationship().apply {
       id = deepExpected.id
       value = deepExpected.value
       relatedEntity = deepExpected.relatedEntity?.let { related ->
@@ -247,7 +268,10 @@ internal object RelationshipModelCatalog {
       count = deepExpected.count
     }
 
-    override fun updatedValue(value: EntityWithRelationship, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: EntityWithRelationship,
+      sequence: Int
+    ) = value.apply {
       this.value = "relationship-entity-with-relationship-updated-$sequence"
       count = 17 + sequence
       relatedEntity?.let { related ->
@@ -257,17 +281,20 @@ internal object RelationshipModelCatalog {
       }
     }
 
-    override fun partialNullValue(sequence: Int) = newValue(sequence = sequence)
-      .copyForNullOmittingPersist(
-        sequence = sequence,
-        id = null
-      )
+    override fun partialNullValue(
+      sequence: Int
+    ) = newValue(sequence = sequence).copyForNullOmittingPersist(
+      sequence = sequence,
+      id = null
+    )
 
-    override fun partialNullUpdatedValue(value: EntityWithRelationship, sequence: Int) = value
-      .copyForNullOmittingPersist(
-        sequence = sequence,
-        id = value.id
-      )
+    override fun partialNullUpdatedValue(
+      value: EntityWithRelationship,
+      sequence: Int
+    ) = value.copyForNullOmittingPersist(
+      sequence = sequence,
+      id = value.id
+    )
 
     override fun expectedAfterNullOmittingUpdate(
       existing: EntityWithRelationship,
@@ -287,16 +314,17 @@ internal object RelationshipModelCatalog {
     override fun toString() = name
   }
 
-  private object EntityWithNullRelationshipCase :
-    RelationshipQueryModelCase<EntityWithRelationship>,
-    RecursiveBulkPersistModelCase<EntityWithRelationship>,
-    StandardBulkDeleteModelCase<EntityWithRelationship> {
+  private object EntityWithNullRelationshipCase : RelationshipQueryModelCase<EntityWithRelationship>,
+      RecursiveBulkPersistModelCase<EntityWithRelationship>,
+      StandardBulkDeleteModelCase<EntityWithRelationship> {
     override val name = "EntityWithNullRelationship"
     override val table = ENTITY_WITH_RELATIONSHIP
     override val relatedTable = SIMPLE_MUTABLE_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = EntityWithRelationship().apply {
+    override fun newValue(
+      sequence: Int
+    ) = EntityWithRelationship().apply {
       value = "relationship-null-$sequence"
       relatedEntity = null
       count = 7 + sequence
@@ -317,21 +345,28 @@ internal object RelationshipModelCatalog {
       deleteTable = EntityWithRelationships::deleteTable
     )
 
-    override fun relatedValues(value: EntityWithRelationship) = listOfNotNull(value.relatedEntity)
+    override fun relatedValues(
+      value: EntityWithRelationship
+    ) = listOfNotNull(value.relatedEntity)
 
     override fun expectedAfterInsert(
       value: EntityWithRelationship,
       result: EntityInsertResult.Inserted
     ) = value.copyWithGeneratedId(result = result)
 
-    override fun expectedAfterShallowQuery(deepExpected: EntityWithRelationship) = EntityWithRelationship().apply {
+    override fun expectedAfterShallowQuery(
+      deepExpected: EntityWithRelationship
+    ) = EntityWithRelationship().apply {
       id = deepExpected.id
       value = deepExpected.value
       relatedEntity = null
       count = deepExpected.count
     }
 
-    override fun updatedValue(value: EntityWithRelationship, sequence: Int) = value.apply {
+    override fun updatedValue(
+      value: EntityWithRelationship,
+      sequence: Int
+    ) = value.apply {
       this.value = "relationship-null-updated-$sequence"
       count = 17 + sequence
     }
@@ -339,16 +374,17 @@ internal object RelationshipModelCatalog {
     override fun toString() = name
   }
 
-  private object EntityWithStringIdRelationshipCase :
-    RelationshipQueryModelCase<EntityWithStringIdRelationship>,
-    RecursiveBulkPersistModelCase<EntityWithStringIdRelationship>,
-    StandardBulkDeleteModelCase<EntityWithStringIdRelationship> {
+  private object EntityWithStringIdRelationshipCase : RelationshipQueryModelCase<EntityWithStringIdRelationship>,
+      RecursiveBulkPersistModelCase<EntityWithStringIdRelationship>,
+      StandardBulkDeleteModelCase<EntityWithStringIdRelationship> {
     override val name = "EntityWithStringIdRelationship"
     override val table = ENTITY_WITH_STRING_ID_RELATIONSHIP
     override val relatedTable = STRING_ID_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = EntityWithStringIdRelationship(
+    override fun newValue(
+      sequence: Int
+    ) = EntityWithStringIdRelationship(
       id = null,
       value = "string-id-relationship-$sequence",
       relatedEntity = StringIdEntity(
@@ -372,14 +408,18 @@ internal object RelationshipModelCatalog {
       deleteTable = EntityWithStringIdRelationships::deleteTable
     )
 
-    override fun relatedValues(value: EntityWithStringIdRelationship) = listOf(value.relatedEntity)
+    override fun relatedValues(
+      value: EntityWithStringIdRelationship
+    ) = listOf(value.relatedEntity)
 
     override fun expectedAfterInsert(
       value: EntityWithStringIdRelationship,
       result: EntityInsertResult.Inserted
     ) = value.copy(id = checkNotNull(result.rowId))
 
-    override fun expectedAfterShallowQuery(deepExpected: EntityWithStringIdRelationship) = deepExpected
+    override fun expectedAfterShallowQuery(
+      deepExpected: EntityWithStringIdRelationship
+    ) = deepExpected
 
     override fun expectedAfterBulkInsert(
       values: List<EntityWithStringIdRelationship>,
@@ -390,7 +430,10 @@ internal object RelationshipModelCatalog {
         .copy(id = persisted.id)
     }
 
-    override fun updatedValue(value: EntityWithStringIdRelationship, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: EntityWithStringIdRelationship,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       value = "string-id-relationship-updated-$sequence",
       relatedEntity = value.relatedEntity.copy(
@@ -402,18 +445,19 @@ internal object RelationshipModelCatalog {
     override fun toString() = name
   }
 
-  private object EntityWithUniqueRelationshipsCase :
-    RelationshipQueryModelCase<EntityWithUniqueRelationships>,
-    RecursiveTriggerConflictModelCase<EntityWithUniqueRelationships>,
-    RecursiveNullOmittingPersistConflictModelCase<EntityWithUniqueRelationships>,
-    RecursiveBulkPersistModelCase<EntityWithUniqueRelationships>,
-    StandardBulkDeleteModelCase<EntityWithUniqueRelationships> {
+  private object EntityWithUniqueRelationshipsCase : RelationshipQueryModelCase<EntityWithUniqueRelationships>,
+      RecursiveTriggerConflictModelCase<EntityWithUniqueRelationships>,
+      RecursiveNullOmittingPersistConflictModelCase<EntityWithUniqueRelationships>,
+      RecursiveBulkPersistModelCase<EntityWithUniqueRelationships>,
+      StandardBulkDeleteModelCase<EntityWithUniqueRelationships> {
     override val name = "EntityWithUniqueRelationships"
     override val table = ENTITY_WITH_UNIQUE_RELATIONSHIPS
     override val relatedTable = UNIQUE_RELATED_ENTITY
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = EntityWithUniqueRelationships(
+    override fun newValue(
+      sequence: Int
+    ) = EntityWithUniqueRelationships(
       id = null,
       uniqueValue = "unique-parent-$sequence",
       firstRelatedEntity = UniqueRelatedEntity(
@@ -443,7 +487,9 @@ internal object RelationshipModelCatalog {
       deleteTable = EntityWithUniqueRelationshipss::deleteTable
     )
 
-    override fun withNullOmittingValues(value: EntityWithUniqueRelationships) = value.copy(
+    override fun withNullOmittingValues(
+      value: EntityWithUniqueRelationships
+    ) = value.copy(
       firstRelatedEntity = value.firstRelatedEntity.copy(value = null),
       secondRelatedEntity = value.secondRelatedEntity.copy(value = null)
     )
@@ -453,12 +499,13 @@ internal object RelationshipModelCatalog {
       result: EntityInsertResult.Inserted
     ) = value
 
-    override fun expectedAfterShallowQuery(deepExpected: EntityWithUniqueRelationships) = deepExpected
+    override fun expectedAfterShallowQuery(
+      deepExpected: EntityWithUniqueRelationships
+    ) = deepExpected
 
-    override fun relatedValues(value: EntityWithUniqueRelationships) = listOf(
-      value.firstRelatedEntity,
-      value.secondRelatedEntity
-    )
+    override fun relatedValues(
+      value: EntityWithUniqueRelationships
+    ) = listOf(value.firstRelatedEntity, value.secondRelatedEntity)
 
     override fun valueWithParentConflict(
       existing: EntityWithUniqueRelationships,
@@ -559,9 +606,13 @@ internal object RelationshipModelCatalog {
     ) = updatedValue(
       value = existing,
       sequence = sequence
-    ).copy(uniqueValue = conflicting.uniqueValue)
+    )
+    .copy(uniqueValue = conflicting.uniqueValue)
 
-    override fun updatedValue(value: EntityWithUniqueRelationships, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: EntityWithUniqueRelationships,
+      sequence: Int
+    ) = value.copy(
       id = value.id,
       uniqueValue = value.uniqueValue,
       firstRelatedEntity = value.firstRelatedEntity.copy(
@@ -576,7 +627,6 @@ internal object RelationshipModelCatalog {
       )
     )
 
-
     override fun toString() = name
   }
 
@@ -586,7 +636,9 @@ internal object RelationshipModelCatalog {
     override val relatedTable = IMMUTABLE_VALUE_WITH_FIELDS
     override val rowIdExpectation = PRESENT
 
-    override fun newValue(sequence: Int) = ComplexObjectWithSameLeafs(
+    override fun newValue(
+      sequence: Int
+    ) = ComplexObjectWithSameLeafs(
       id = Long.MIN_VALUE,
       name = "complex-object-with-same-leafs-$sequence",
       simpleValue = ImmutableValueWithFields(
@@ -647,18 +699,21 @@ internal object RelationshipModelCatalog {
       value.copy(id = persisted.id)
     }
 
-    override fun expectedAfterShallowQuery(deepExpected: ComplexObjectWithSameLeafs) = deepExpected.copy(
+    override fun expectedAfterShallowQuery(
+      deepExpected: ComplexObjectWithSameLeafs
+    ) = deepExpected.copy(
       entityWithRelationship = EntityWithRelationship().apply {
         id = deepExpected.entityWithRelationship.id
       }
     )
 
-    override fun relatedValues(value: ComplexObjectWithSameLeafs) = listOf(
-      value.simpleValue,
-      value.simpleValueDuplicate
-    )
+    override fun relatedValues(
+      value: ComplexObjectWithSameLeafs
+    ) = listOf(value.simpleValue, value.simpleValueDuplicate)
 
-    override fun transitiveRelatedTableRows(value: ComplexObjectWithSameLeafs) = listOf(
+    override fun transitiveRelatedTableRows(
+      value: ComplexObjectWithSameLeafs
+    ) = listOf(
       TransitiveRelationshipTableRows(
         table = IMMUTABLE_VALUE_WITH_FIELDS,
         rows = listOf(value.simpleValue, value.simpleValueDuplicate)
@@ -673,54 +728,61 @@ internal object RelationshipModelCatalog {
       )
     )
 
-    override fun withMissingRelationshipIdentity(value: ComplexObjectWithSameLeafs) = value.copy(
-      simpleValue = value.simpleValue.copy(id = Long.MAX_VALUE)
+    override fun withMissingRelationshipIdentity(
+      value: ComplexObjectWithSameLeafs
+    ) = value.copy(
+      simpleValue = value.simpleValue.copy(
+        id = Long.MAX_VALUE
+      )
     )
 
-    override fun updatedValue(value: ComplexObjectWithSameLeafs, sequence: Int) =
-      checkNotNull(value.entityWithRelationship.relatedEntity).let { relatedEntity ->
-        value.copy(
-          name = "complex-object-with-same-leafs-updated-$sequence",
-          simpleValue = value.simpleValue.copy(
-            stringValue = "complex-simple-value-updated-$sequence",
-            aBoolean = sequence % 2 != 0,
-            integer = 400 + sequence,
-            aDouble = 4.25 + sequence,
-            aShort = (40 + sequence).toShort(),
-            transformableObject = TransformableObject(value = 4000 + sequence)
-          ),
-          entityWithRelationship = EntityWithRelationship().apply {
-            id = value.entityWithRelationship.id
-            this.value = "complex-relationship-value-updated-$sequence"
-            this.relatedEntity = relatedEntity.copy(
-              id = relatedEntity.id,
-              value = "complex-nested-simple-value-updated-$sequence",
-              boxedBoolean = sequence % 2 != 0,
-              primitiveBoolean = sequence % 2 == 0
-            )
-            count = 600 + sequence
-          },
-          simpleValueDuplicate = value.simpleValueDuplicate.copy(
-            stringValue = "complex-simple-value-duplicate-updated-$sequence",
-            aBoolean = sequence % 2 == 0,
-            integer = 500 + sequence,
-            aDouble = 5.5 + sequence,
-            aShort = (50 + sequence).toShort(),
-            transformableObject = TransformableObject(value = 5000 + sequence)
+    override fun updatedValue(
+      value: ComplexObjectWithSameLeafs,
+      sequence: Int
+    ) = checkNotNull(value.entityWithRelationship.relatedEntity).let { relatedEntity ->
+      value.copy(
+        name = "complex-object-with-same-leafs-updated-$sequence",
+        simpleValue = value.simpleValue.copy(
+          stringValue = "complex-simple-value-updated-$sequence",
+          aBoolean = sequence % 2 != 0,
+          integer = 400 + sequence,
+          aDouble = 4.25 + sequence,
+          aShort = (40 + sequence).toShort(),
+          transformableObject = TransformableObject(value = 4000 + sequence)
+        ),
+        entityWithRelationship = EntityWithRelationship().apply {
+          id = value.entityWithRelationship.id
+          this.value = "complex-relationship-value-updated-$sequence"
+          this.relatedEntity = relatedEntity.copy(
+            id = relatedEntity.id,
+            value = "complex-nested-simple-value-updated-$sequence",
+            boxedBoolean = sequence % 2 != 0,
+            primitiveBoolean = sequence % 2 == 0
           )
+          count = 600 + sequence
+        },
+        simpleValueDuplicate = value.simpleValueDuplicate.copy(
+          stringValue = "complex-simple-value-duplicate-updated-$sequence",
+          aBoolean = sequence % 2 == 0,
+          integer = 500 + sequence,
+          aDouble = 5.5 + sequence,
+          aShort = (50 + sequence).toShort(),
+          transformableObject = TransformableObject(value = 5000 + sequence)
         )
-      }
+      )
+    }
 
     override fun toString() = name
   }
 
-  private fun EntityWithRelationship.copyWithGeneratedId(result: EntityInsertResult.Inserted) =
-    EntityWithRelationship().also { entity ->
-      entity.id = checkNotNull(result.rowId)
-      entity.value = value
-      entity.relatedEntity = relatedEntity
-      entity.count = count
-    }
+  private fun EntityWithRelationship.copyWithGeneratedId(
+    result: EntityInsertResult.Inserted
+  ) = EntityWithRelationship().also { entity ->
+    entity.id = checkNotNull(result.rowId)
+    entity.value = value
+    entity.relatedEntity = relatedEntity
+    entity.count = count
+  }
 
   private fun EntityWithRelationship.copyForNullOmittingPersist(
     sequence: Int,

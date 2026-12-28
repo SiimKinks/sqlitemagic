@@ -140,12 +140,14 @@ internal class TransactionQueryObservationTest(
             expectedSimpleRows = listOf(initialSimple, temporarySimple),
             expectedStringRows = listOf(initialString, temporaryString)
           )
-          assertThat(TransactionObservationCatalog.matchingValues())
-            .isEqualTo(listOf(initialSimple.value, temporarySimple.value))
+          assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(
+            listOf(initialSimple.value, temporarySimple.value)
+          )
           observer.assertValuesOnly(listOf(initialSimple.value))
         }
-        assertThat(TransactionObservationCatalog.matchingValues())
-          .isEqualTo(listOf(initialSimple.value, temporarySimple.value))
+        assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(
+          listOf(initialSimple.value, temporarySimple.value)
+        )
         observer.assertValuesOnly(listOf(initialSimple.value))
       } finally {
         transaction.end()
@@ -156,7 +158,8 @@ internal class TransactionQueryObservationTest(
         expectedSimpleRows = listOf(initialSimple),
         expectedStringRows = listOf(initialString)
       )
-      assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(listOf(initialSimple.value))
+      assertThat(TransactionObservationCatalog.matchingValues())
+        .isEqualTo(listOf(initialSimple.value))
     } finally {
       observer.dispose()
     }
@@ -179,8 +182,9 @@ internal class TransactionQueryObservationTest(
             expectedSimpleRows = listOf(initialSimple, temporarySimple),
             expectedStringRows = listOf(initialString, temporaryString)
           )
-          assertThat(TransactionObservationCatalog.matchingValues())
-            .isEqualTo(listOf(initialSimple.value, temporarySimple.value))
+          assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(
+            listOf(initialSimple.value, temporarySimple.value)
+          )
         } finally {
           nestedTransaction.end()
         }
@@ -205,7 +209,8 @@ internal class TransactionQueryObservationTest(
       .assertValuesOnly(listOf(initialSimple.value))
     try {
       inTransaction {
-        assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(listOf(initialSimple.value))
+        assertThat(TransactionObservationCatalog.matchingValues())
+          .isEqualTo(listOf(initialSimple.value))
       }
 
       observer.assertValuesOnly(listOf(initialSimple.value))
@@ -245,7 +250,8 @@ internal class TransactionQueryObservationTest(
         listOf(simpleRows[0].value),
         simpleRows.map(SimpleMutableEntity::value)
       )
-      assertThat(callbackCount.get()).isEqualTo(3)
+      assertThat(callbackCount.get())
+        .isEqualTo(3)
       assertRows(
         expectedSimpleRows = simpleRows,
         expectedStringRows = stringRows

@@ -37,24 +37,28 @@ internal class NoIdMultiUniqueRuntimeTest {
       NoIdMultiUniqueEntitys
         .insert(o = seeded)
         .execute()
-    ).isTrue()
+    )
+    .isTrue()
     val updated = seeded[1].copy(value = "alias-updated-value-1")
 
     assertThat(
       updated
         .update()
-        .execute(byColumn = NO_ID_MULTI_UNIQUE_ENTITY.AS("multi_alias").SLUG)
-    ).isTrue()
+        .execute(
+          byColumn = NO_ID_MULTI_UNIQUE_ENTITY
+            .AS("multi_alias")
+            .SLUG
+        )
+    )
+    .isTrue()
 
     assertThat(
-      SELECT.FROM(NO_ID_MULTI_UNIQUE_ENTITY)
+      SELECT
+        .FROM(NO_ID_MULTI_UNIQUE_ENTITY)
         .execute()
-    ).containsExactlyElementsIn(
-      listOf(
-        seeded[0],
-        updated,
-        seeded[2]
-      )
+    )
+    .containsExactlyElementsIn(
+      listOf(seeded[0], updated, seeded[2])
     )
   }
 }

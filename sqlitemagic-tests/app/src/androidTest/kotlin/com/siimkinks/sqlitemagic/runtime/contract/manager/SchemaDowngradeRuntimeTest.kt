@@ -37,7 +37,8 @@ internal class SchemaDowngradeRuntimeTest {
     val metadata = openDatabaseFile(
       application = application,
       databaseName = DOWNGRADE_DATABASE_NAME
-    ).use { oldConnection ->
+    )
+    .use { oldConnection ->
       oldConnection.execSQL("CREATE TABLE library_books (book_key TEXT PRIMARY KEY, title_text TEXT)")
       oldConnection.execSQL("INSERT INTO library_books VALUES ('old-book', 'discarded-title')")
       oldConnection.execSQL("CREATE TABLE obsolete_application_table (id INTEGER PRIMARY KEY AUTOINCREMENT)")
@@ -54,18 +55,28 @@ internal class SchemaDowngradeRuntimeTest {
       application = application,
       databaseName = DOWNGRADE_DATABASE_NAME,
       database = database
-    ).use { connection ->
-      assertThat(connection.withWriter(SQLiteConnection::userVersion)).isEqualTo(version)
+    )
+    .use { connection ->
+      assertThat(connection.withWriter(SQLiteConnection::userVersion))
+        .isEqualTo(version)
       val tables = schemaObjectNames(
         master = SQLITE_MASTER,
         type = "table",
         connection = connection
       )
-      assertThat(tables).containsAtLeast("library_books", "android_metadata", "sqlite_sequence")
-      assertThat(tables).doesNotContain("obsolete_application_table")
+      assertThat(tables).containsAtLeast(
+        "library_books",
+        "android_metadata",
+        "sqlite_sequence"
+      )
+      assertThat(tables)
+        .doesNotContain("obsolete_application_table")
       assertThat(
-        connection.withWriter { it.readStrings("SELECT locale FROM android_metadata ORDER BY locale") }
-      ).containsExactlyElementsIn(metadata)
+        connection.withWriter {
+          it.readStrings("SELECT locale FROM android_metadata ORDER BY locale")
+        }
+      )
+      .containsExactlyElementsIn(metadata)
       assertRowsIgnoringOrder(
         table = LIBRARY_BOOK,
         expected = emptyList(),
@@ -99,7 +110,8 @@ internal class SchemaDowngradeRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = FULL_TEXT_DOWNGRADE_DATABASE_NAME
-    ).use { oldConnection ->
+    )
+    .use { oldConnection ->
       database.createSchema(oldConnection)
       oldConnection.execSQL("INSERT INTO letter_author VALUES (1, 'Frank')")
       oldConnection.execSQL(
@@ -116,14 +128,26 @@ internal class SchemaDowngradeRuntimeTest {
       application = application,
       databaseName = FULL_TEXT_DOWNGRADE_DATABASE_NAME,
       database = database
-    ).use { connection ->
+    )
+    .use { connection ->
       val tables = schemaObjectNames(
         master = SQLITE_MASTER,
         type = "table",
         connection = connection
       )
-      assertThat(tables).containsAtLeast("letter", "letter_fts", "letter_fts_content", "letter_fts_segdir")
-      assertThat(tables.filter { it.orEmpty().startsWith("obsolete_note") }).isEmpty()
+      assertThat(tables).containsAtLeast(
+        "letter",
+        "letter_fts",
+        "letter_fts_content",
+        "letter_fts_segdir"
+      )
+      assertThat(
+        tables.filter {
+          it.orEmpty()
+            .startsWith("obsolete_note")
+        }
+      )
+      .isEmpty()
 
       Letter(
         id = 2,
@@ -136,9 +160,9 @@ internal class SchemaDowngradeRuntimeTest {
           name = "Frank"
         )
       )
-        .insert()
-        .usingConnection(connection)
-        .execute()
+      .insert()
+      .usingConnection(connection)
+      .execute()
       assertThat(
         SELECT
           .COLUMN(LETTER.ID)
@@ -149,7 +173,8 @@ internal class SchemaDowngradeRuntimeTest {
           .integrityCheck()
           .usingConnection(connection)
           .execute()
-      ).isEqualTo(listOf(2L) to 1)
+      )
+      .isEqualTo(listOf(2L) to 1)
     }
   }
 }

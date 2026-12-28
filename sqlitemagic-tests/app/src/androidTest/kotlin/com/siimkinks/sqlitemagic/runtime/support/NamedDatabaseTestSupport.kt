@@ -21,10 +21,15 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import io.reactivex.rxjava3.schedulers.Schedulers as RxJava3Schedulers
 
-internal inline fun <T> DbConnection.withWriter(block: (SQLiteConnection) -> T) =
-  (this as DbConnectionImpl).write { block(it.connection) }
+internal inline fun <T> DbConnection.withWriter(
+  block: (SQLiteConnection) -> T
+) = (this as DbConnectionImpl).write {
+  block(it.connection)
+}
 
-internal inline fun <T> withDefaultWriter(block: (SQLiteConnection) -> T) = SqliteMagic
+internal inline fun <T> withDefaultWriter(
+  block: (SQLiteConnection) -> T
+) = SqliteMagic
   .getDefaultConnection()
   .withWriter(block)
 
@@ -33,7 +38,8 @@ internal fun testApplication() = InstrumentationRegistry
   .targetContext
   .applicationContext as TestApp
 
-internal fun reopenDefaultConnection() = testApplication().initDb()
+internal fun reopenDefaultConnection() = testApplication()
+  .initDb()
 
 internal fun openNamedConnection(
   application: Application,
@@ -71,13 +77,18 @@ internal fun withEmptyDatabase(
   openDatabaseFile(
     application = it,
     databaseName = databaseName
-  ).use(block)
+  )
+  .use(block)
 }
 
 internal fun openDatabaseFile(
   application: Application,
   databaseName: String
-) = testDriver().open(application.getDatabasePath(databaseName).path)
+) = testDriver().open(
+  application
+    .getDatabasePath(databaseName)
+    .path
+)
 
 internal fun seedDatabaseFile(
   application: Application,
@@ -87,18 +98,24 @@ internal fun seedDatabaseFile(
 ) = openDatabaseFile(
   application = application,
   databaseName = databaseName
-).use { connection ->
+)
+.use { connection ->
   statements.forEach(connection::execSQL)
   connection.execSQL("PRAGMA user_version = $version")
 }
 
-internal fun freshDatabasePath(name: String): String = InstrumentationRegistry
+internal fun freshDatabasePath(
+  name: String
+): String = InstrumentationRegistry
   .getInstrumentation()
   .targetContext
   .getDatabasePath(name)
   .also { file ->
     file.parentFile?.mkdirs()
-    listOf("", "-journal", "-wal", "-shm").forEach { File("${file.path}$it").delete() }
+    listOf("", "-journal", "-wal", "-shm").forEach {
+      File("${file.path}$it")
+        .delete()
+    }
   }
   .path
 
@@ -139,18 +156,27 @@ internal fun schemaObjectSql(
   connection: DbConnection = SqliteMagic.getDefaultConnection()
 ) = connection.withWriter {
   it
-    .readStrings("SELECT sql FROM $master WHERE type = ? AND name = ?", type, name)
+    .readStrings(
+      "SELECT sql FROM $master WHERE type = ? AND name = ?",
+      type,
+      name
+    )
     .singleOrNull()
 }
 
-internal fun SQLiteConnection.long(sql: String) = prepare(sql).use { statement ->
+internal fun SQLiteConnection.long(
+  sql: String
+) = prepare(sql).use { statement ->
   statement.step()
   statement.getLong(0)
 }
 
-internal fun SQLiteConnection.userVersion() = long("PRAGMA user_version").toInt()
+internal fun SQLiteConnection.userVersion() = long("PRAGMA user_version")
+  .toInt()
 
-internal fun SQLiteConnection.text(sql: String) = prepare(sql).use { statement ->
+internal fun SQLiteConnection.text(
+  sql: String
+) = prepare(sql).use { statement ->
   statement.step()
   statement.getText(0)
 }
@@ -177,7 +203,9 @@ internal fun queryRows(
   connection: DbConnection = SqliteMagic.getDefaultConnection()
 ) = connection.withWriter { it.readRows(sql) }
 
-internal fun SQLiteConnection.readRows(sql: String) = prepare(sql).use { statement ->
+internal fun SQLiteConnection.readRows(
+  sql: String
+) = prepare(sql).use { statement ->
   buildList {
     while (statement.step()) {
       add(

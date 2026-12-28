@@ -6,15 +6,21 @@ import com.siimkinks.sqlitemagic.SimpleMutableEntityTable.Companion.SIMPLE_MUTAB
 import com.siimkinks.sqlitemagic.fixture.model.SimpleMutableEntity
 import com.siimkinks.sqlitemagic.insert
 
-internal fun insertSimpleRow(value: SimpleMutableEntity) = insertedResult(
+internal fun insertSimpleRow(
+  value: SimpleMutableEntity
+) = insertedResult(
   result = value
     .insert()
     .execute(),
   modelName = "simple-row"
 )
 
-internal fun assertSimpleRows(vararg expected: SimpleMutableEntity) = assertThat(
-  SELECT.FROM(SIMPLE_MUTABLE_ENTITY)
+internal fun assertSimpleRows(
+  vararg expected: SimpleMutableEntity
+) = assertThat(
+  SELECT
+    .FROM(SIMPLE_MUTABLE_ENTITY)
     .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
     .execute()
-).isEqualTo(expected.toList())
+)
+.isEqualTo(expected.toList())

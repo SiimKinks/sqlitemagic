@@ -12,6 +12,7 @@ interface ViewReadCase<T> : ViewIntegrationCase {
   val sourceModelName: String
   val table: Table<T>
   val expected: T
+
   fun insertSource(connection: DbConnection): EntityInsertResult
 }
 
@@ -21,6 +22,8 @@ interface ViewObservationCase<T> : ViewIntegrationCase {
   val updatedExpected: List<T>
 
   fun insertSource(): EntityInsertResult
+
   fun updateSource(): Boolean
+
   fun insertAfterDisposal(): EntityInsertResult
 }

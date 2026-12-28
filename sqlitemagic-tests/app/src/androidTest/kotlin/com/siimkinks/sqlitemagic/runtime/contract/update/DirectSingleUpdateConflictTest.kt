@@ -87,7 +87,8 @@ internal class DirectSingleUpdateConflictTest(
     when (terminal) {
       EXECUTE -> when (conflictAlgorithm) {
         null -> assertConstraintFailure(builder::execute)
-        else -> assertThat(builder.execute()).isFalse()
+        else -> assertThat(builder.execute())
+          .isFalse()
       }
       OBSERVE -> when (conflictAlgorithm) {
         null -> builder

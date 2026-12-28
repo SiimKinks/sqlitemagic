@@ -45,20 +45,29 @@ internal class SelectPredicateSqlTest {
         between to "$count BETWEEN ? AND ?",
         notBetween to "$count NOT BETWEEN ? AND ?",
         `in` to "$count IN (?, ?, ?)",
-        ((((((((titleIsNot AND titleIsNotNull) AND titleIsNull) AND titleGlob) AND titleLike) AND lessThan)
-            AND greaterThan) AND between) AND notBetween) to
-            "(((((((($value != ?) AND ($value IS NOT NULL)) AND ($value IS NULL)) AND ($value GLOB ?)) " +
+        (
+          (
+            (
+              (((((titleIsNot AND titleIsNotNull) AND titleIsNull) AND titleGlob) AND titleLike) AND lessThan) AND
+                  greaterThan
+            ) AND between
+          ) AND notBetween
+        ) to "(((((((($value != ?) AND ($value IS NOT NULL)) AND ($value IS NULL)) AND ($value GLOB ?)) " +
             "AND ($value LIKE ?)) AND ($count < ?)) AND ($count > ?)) AND ($count BETWEEN ? AND ?)) " +
             "AND ($count NOT BETWEEN ? AND ?)",
-        (((`in` AND notIn) AND oneIn) AND oneNotIn) to
-            "((($count IN (?, ?, ?)) AND ($count NOT IN (?, ?, ?))) AND ($count IN (?))) AND ($count NOT IN (?))",
+        (
+          ((`in` AND notIn) AND oneIn) AND oneNotIn
+        ) to "((($count IN (?, ?, ?)) AND ($count NOT IN (?, ?, ?))) AND ($count IN (?))) AND ($count NOT IN (?))",
         (`in` OR titleIsNot) to "($count IN (?, ?, ?)) OR ($value != ?)",
-        (`in` AND (titleIsNot AND titleIsNotNull)) to
-            "($count IN (?, ?, ?)) AND (($value != ?) AND ($value IS NOT NULL))",
-        (`in` OR (between AND titleIsNotNull)) to
-            "($count IN (?, ?, ?)) OR (($count BETWEEN ? AND ?) AND ($value IS NOT NULL))",
-        (`in` AND ((titleIsNot OR titleIsNotNull) OR titleIsNull)) to
-            "($count IN (?, ?, ?)) AND ((($value != ?) OR ($value IS NOT NULL)) OR ($value IS NULL))"
+        (
+          `in` AND (titleIsNot AND titleIsNotNull)
+        ) to "($count IN (?, ?, ?)) AND (($value != ?) AND ($value IS NOT NULL))",
+        (
+          `in` OR (between AND titleIsNotNull)
+        ) to "($count IN (?, ?, ?)) OR (($count BETWEEN ? AND ?) AND ($value IS NOT NULL))",
+        (
+          `in` AND ((titleIsNot OR titleIsNotNull) OR titleIsNull)
+        ) to "($count IN (?, ?, ?)) AND ((($value != ?) OR ($value IS NOT NULL)) OR ($value IS NULL))"
       )
     )
   }
@@ -81,8 +90,11 @@ internal class SelectPredicateSqlTest {
   fun `column is not redefined when aliased`() {
     val value = """"entity_with_relationship"."value""""
     val search = """($value || ?) || "entity_with_relationship"."count""""
-    val searchColumn =
-      (ENTITY_WITH_RELATIONSHIP.VALUE CONCAT " " CONCAT ENTITY_WITH_RELATIONSHIP.COUNT) AS "search_column"
+    val searchColumn = (
+      ENTITY_WITH_RELATIONSHIP.VALUE
+          CONCAT " "
+          CONCAT ENTITY_WITH_RELATIONSHIP.COUNT
+    ) AS "search_column"
     SELECT
       .COLUMNS(ENTITY_WITH_RELATIONSHIP.all(), searchColumn)
       .FROM(ENTITY_WITH_RELATIONSHIP)
@@ -94,14 +106,16 @@ internal class SelectPredicateSqlTest {
       )
 
     val trimmedTitle = TRIM(ENTITY_WITH_RELATIONSHIP.VALUE) AS "trimmed_title"
-    (SELECT
-        COLUMN trimmedTitle
-        FROM ENTITY_WITH_RELATIONSHIP
-        WHERE (TRIM(ENTITY_WITH_RELATIONSHIP.VALUE) IS trimmedTitle))
-      .assertSql(
-        """SELECT TRIM($value) AS "trimmed_title" FROM "main"."entity_with_relationship" """ +
-            "WHERE TRIM($value) = TRIM($value)"
-      )
+    (
+      SELECT
+          COLUMN trimmedTitle
+          FROM ENTITY_WITH_RELATIONSHIP
+          WHERE (TRIM(ENTITY_WITH_RELATIONSHIP.VALUE) IS trimmedTitle)
+    )
+    .assertSql(
+      """SELECT TRIM($value) AS "trimmed_title" FROM "main"."entity_with_relationship" """ +
+          "WHERE TRIM($value) = TRIM($value)"
+    )
   }
 
   @Test
@@ -125,13 +139,25 @@ internal class SelectPredicateSqlTest {
       )
     )
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP INNER_JOIN SIMPLE_MUTABLE_ENTITY WHERE it },
-      expected = { """$select INNER JOIN "main"."simple_mutable_entity" WHERE $it""" },
+      query = {
+        (
+          SELECT
+              FROM ENTITY_WITH_RELATIONSHIP
+              INNER_JOIN SIMPLE_MUTABLE_ENTITY
+              WHERE it
+        )
+      },
+      expected = {
+        """$select INNER JOIN "main"."simple_mutable_entity" WHERE $it"""
+      },
       cases = listOf(
         (related BETWEEN relatedId AND SIMPLE_MUTABLE_ENTITY.ID) to "$relatedSql BETWEEN ? AND $simpleIdSql",
         (related BETWEEN SIMPLE_MUTABLE_ENTITY.ID AND relatedId) to "$relatedSql BETWEEN $simpleIdSql AND ?",
-        (related BETWEEN SIMPLE_MUTABLE_ENTITY.ID AND ENTITY_WITH_RELATIONSHIP.ID) to
-            "$relatedSql BETWEEN $simpleIdSql AND $idSql"
+        (
+          related
+              BETWEEN SIMPLE_MUTABLE_ENTITY.ID
+              AND ENTITY_WITH_RELATIONSHIP.ID
+        ) to "$relatedSql BETWEEN $simpleIdSql AND $idSql"
       )
     )
   }
@@ -156,20 +182,37 @@ internal class SelectPredicateSqlTest {
       )
     )
     assertEachSql(
-      query = { SELECT FROM m INNER_JOIN SIMPLE_MUTABLE_ENTITY WHERE it },
-      expected = { """$select INNER JOIN "main"."simple_mutable_entity" WHERE $it""" },
+      query = {
+        SELECT FROM m INNER_JOIN SIMPLE_MUTABLE_ENTITY WHERE it
+      },
+      expected = {
+        """$select INNER JOIN "main"."simple_mutable_entity" WHERE $it"""
+      },
       cases = listOf(
-        (related BETWEEN relatedId AND SIMPLE_MUTABLE_ENTITY.ID) to
-            """$relatedSql BETWEEN ? AND "simple_mutable_entity"."id"""",
-        (related BETWEEN SIMPLE_MUTABLE_ENTITY.ID AND relatedId) to
-            """$relatedSql BETWEEN "simple_mutable_entity"."id" AND ?""",
-        (related BETWEEN SIMPLE_MUTABLE_ENTITY.ID AND m.ID) to
-            """$relatedSql BETWEEN "simple_mutable_entity"."id" AND "m"."id""""
+        (
+          related
+              BETWEEN relatedId
+              AND SIMPLE_MUTABLE_ENTITY.ID
+        ) to """$relatedSql BETWEEN ? AND "simple_mutable_entity"."id"""",
+        (
+          related
+              BETWEEN SIMPLE_MUTABLE_ENTITY.ID
+              AND relatedId
+        ) to """$relatedSql BETWEEN "simple_mutable_entity"."id" AND ?""",
+        (
+          related
+              BETWEEN SIMPLE_MUTABLE_ENTITY.ID
+              AND m.ID
+        ) to """$relatedSql BETWEEN "simple_mutable_entity"."id" AND "m"."id""""
       )
     )
     assertEachSql(
-      query = { SELECT FROM m INNER_JOIN a WHERE it },
-      expected = { """$select INNER JOIN "main"."simple_mutable_entity" AS "a" WHERE $it""" },
+      query = {
+        SELECT FROM m INNER_JOIN a WHERE it
+      },
+      expected = {
+        """$select INNER JOIN "main"."simple_mutable_entity" AS "a" WHERE $it"""
+      },
       cases = listOf(
         (related BETWEEN relatedId AND a.ID) to """$relatedSql BETWEEN ? AND "a"."id"""",
         (related BETWEEN a.ID AND relatedId) to """$relatedSql BETWEEN "a"."id" AND ?""",
@@ -177,13 +220,23 @@ internal class SelectPredicateSqlTest {
       )
     )
     assertEachSql(
-      query = { SELECT FROM m INNER_JOIN ENTITY_WITH_RELATIONSHIP WHERE it },
-      expected = { """$select INNER JOIN "main"."entity_with_relationship" WHERE $it""" },
+      query = {
+        SELECT FROM m INNER_JOIN ENTITY_WITH_RELATIONSHIP WHERE it
+      },
+      expected = {
+        """$select INNER JOIN "main"."entity_with_relationship" WHERE $it"""
+      },
       cases = listOf(
-        (related BETWEEN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY AND related) to
-            """$relatedSql BETWEEN "entity_with_relationship"."related_entity" AND $relatedSql""",
-        (related BETWEEN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY AND relatedId) to
-            """$relatedSql BETWEEN "entity_with_relationship"."related_entity" AND ?"""
+        (
+          related
+              BETWEEN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY
+              AND related
+        ) to """$relatedSql BETWEEN "entity_with_relationship"."related_entity" AND $relatedSql""",
+        (
+          related
+              BETWEEN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY
+              AND relatedId
+        ) to """$relatedSql BETWEEN "entity_with_relationship"."related_entity" AND ?"""
       )
     )
   }
@@ -215,14 +268,14 @@ internal class SelectPredicateSqlTest {
       query = { SELECT FROM SIMPLE_MUTABLE_ENTITY WHERE it },
       expected = { "$SIMPLE_MUTABLE_ENTITY_SELECT WHERE $it" },
       cases = listOf(
-        ((SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "dsa") AND bound.expr(BOOLEAN, "asd")) to
-            "($value != ?) AND ($bound)",
-        (bound.expr(BOOLEAN, "asd") AND (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "dsa")) to
-            "($bound) AND ($value != ?)",
-        (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "asd" AND notNull.expr(BOOLEAN)) to
-            "($value != ?) AND ($notNull)",
-        (notNull.expr(BOOLEAN) AND (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "asd")) to
-            "($notNull) AND ($value != ?)"
+        ((SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "dsa") AND bound.expr(BOOLEAN, "asd")) to "($value != ?) AND ($bound)",
+        (bound.expr(BOOLEAN, "asd") AND (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "dsa")) to "($bound) AND ($value != ?)",
+        (
+          SIMPLE_MUTABLE_ENTITY.VALUE
+              IS_NOT "asd"
+              AND notNull.expr(BOOLEAN)
+        ) to "($value != ?) AND ($notNull)",
+        (notNull.expr(BOOLEAN) AND (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT "asd")) to "($notNull) AND ($value != ?)"
       )
     )
   }

@@ -31,36 +31,32 @@ internal class RecursiveBulkUpdateConflictTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun executeWithParentConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = PARENT,
-      terminal = EXECUTE
-    )
+  fun executeWithParentConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackBatch() = assertDefaultConflict(
+    modelCase = modelCase,
+    conflict = PARENT,
+    terminal = EXECUTE
+  )
 
   @Test
-  fun observeWithParentConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = PARENT,
-      terminal = OBSERVE
-    )
+  fun observeWithParentConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackBatch() = assertDefaultConflict(
+    modelCase = modelCase,
+    conflict = PARENT,
+    terminal = OBSERVE
+  )
 
   @Test
-  fun executeWithChildConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = CHILD,
-      terminal = EXECUTE
-    )
+  fun executeWithChildConflictAndDefaultAlgorithmThrowsConstraintFailureAndRollsBackBatch() = assertDefaultConflict(
+    modelCase = modelCase,
+    conflict = CHILD,
+    terminal = EXECUTE
+  )
 
   @Test
-  fun observeWithChildConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackBatch() =
-    assertDefaultConflict(
-      modelCase = modelCase,
-      conflict = CHILD,
-      terminal = OBSERVE
-    )
+  fun observeWithChildConflictAndDefaultAlgorithmEmitsConstraintFailureAndRollsBackBatch() = assertDefaultConflict(
+    modelCase = modelCase,
+    conflict = CHILD,
+    terminal = OBSERVE
+  )
 
   @Test
   fun executeWithParentConflictAndConflictIgnoreCommitsNonConflictingGraphs() = assertConflictIgnoreMixed(
@@ -148,7 +144,8 @@ internal class RecursiveBulkUpdateConflictTest(
           .bulkUpdate(values = scenario.values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isTrue()
+      )
+      .isTrue()
       OBSERVE -> modelCase
         .bulkUpdate(values = scenario.values)
         .conflictAlgorithm(CONFLICT_IGNORE)
@@ -190,7 +187,8 @@ internal class RecursiveBulkUpdateConflictTest(
           .bulkUpdate(values = values)
           .conflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> modelCase
         .bulkUpdate(values = values)
         .conflictAlgorithm(CONFLICT_IGNORE)

@@ -16,6 +16,7 @@ junit4 = "4.13.2"
 junit-runner = "1.3.0"
 kotlin = "2.4.21"
 kotlin-poet = "2.4.0"
+kotlinformat = "1.0.0-SNAPSHOT"
 serialization = "1.12.0"
 ksp = "2.3.13"
 ksp-compile-testing = "0.14.0"
@@ -74,5 +75,6 @@ dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlinformat = { id = "com.siimkinks.kotlinformat", version.ref = "kotlinformat" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 sqlitemagic = { id = "com.siimkinks.sqlitemagic", version.ref = "sqlitemagic" }

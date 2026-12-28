@@ -13,11 +13,21 @@ internal class SelectConditionalSqlTest {
   @Test
   fun `generated value descriptor composes only with its transformed column`() {
     SELECT
-      .COLUMN(COALESCE(ACCOUNT.ID, AccountId("guest").asValue()))
+      .COLUMN(
+        COALESCE(
+          ACCOUNT.ID,
+          AccountId("guest")
+            .asValue()
+        )
+      )
       .FROM(ACCOUNT)
       .assertSql("""SELECT COALESCE("account"."id", ?) FROM "main"."account"""")
-    assertThat(assertThrows<IllegalArgumentException> { COALESCE(ACCOUNT.ID, ACCOUNT.LABEL) })
-      .hasMessageThat()
-      .isEqualTo("COALESCE values must decode alike: one type with one transformer, or native numbers read as Number")
+    assertThat(
+      assertThrows<IllegalArgumentException> {
+        COALESCE(ACCOUNT.ID, ACCOUNT.LABEL)
+      }
+    )
+    .hasMessageThat()
+    .isEqualTo("COALESCE values must decode alike: one type with one transformer, or native numbers read as Number")
   }
 }

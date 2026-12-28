@@ -59,7 +59,8 @@ internal class GeneratedViewReaderTest {
           startIndex = 0
         )
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderAllNullableInnerView(
           code = "code",
@@ -88,7 +89,8 @@ internal class GeneratedViewReaderTest {
           related = blocksOf(READER_REQUIRED_NULLABLE_NESTED_VIEW)
         )
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderRequiredNullableTableView(
           row = ReaderAllNullableNoIdProjection(
@@ -126,7 +128,8 @@ internal class GeneratedViewReaderTest {
           related = blocksOf(READER_NULLABLE_RELATIONSHIP_TRAILING_SCALAR_VIEW)
         )
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderReorderedNullableNestedView(
           inner = ReaderAllNullableInnerView(
@@ -165,7 +168,8 @@ internal class GeneratedViewReaderTest {
           related = blocksOf(READER_EMBEDDED_NESTED_VIEW)
         )
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         ReaderEmbeddedViewLeafView(
           details = ReaderEmbeddedNestedName(
@@ -211,9 +215,17 @@ internal class GeneratedViewReaderTest {
       startIndex = 2
     )
 
-    assertThat(view).isEqualTo(ReaderTransformedScalarView(email = ReaderEmail(value = "ada@example.com")))
-    verify(statement).isNull(2)
-    verify(statement).getText(2)
+    assertThat(view).isEqualTo(
+      ReaderTransformedScalarView(
+        email = ReaderEmail(
+          value = "ada@example.com"
+        )
+      )
+    )
+    verify(statement)
+      .isNull(2)
+    verify(statement)
+      .getText(2)
   }
 
   /** Android's stubbed `SQLException` carries no message on the JVM; the generated text names the column. */
@@ -227,7 +239,8 @@ internal class GeneratedViewReaderTest {
         startIndex = 0
       )
     }
-    verify(statement, never()).getText(0)
+    verify(statement, never())
+      .getText(0)
   }
 
   private fun blocksOf(view: Table<*>) = RelatedEntities(

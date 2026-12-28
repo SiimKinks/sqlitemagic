@@ -32,22 +32,28 @@ internal class BulkInsertReactiveLifecycleTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() =
-    assertDisposedBulkInsert(conflictAlgorithm = CONFLICT_NONE)
+  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() = assertDisposedBulkInsert(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() =
-    assertDisposedBulkInsert(conflictAlgorithm = CONFLICT_IGNORE)
+  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() = assertDisposedBulkInsert(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
   @Test
-  fun chainedObserveBulkInsertsWithDefaultConflictCommitBothBatches() =
-    assertChainedBulkInsert(conflictAlgorithm = CONFLICT_NONE)
+  fun chainedObserveBulkInsertsWithDefaultConflictCommitBothBatches() = assertChainedBulkInsert(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun chainedObserveBulkInsertsWithConflictIgnoreCommitBothBatches() =
-    assertChainedBulkInsert(conflictAlgorithm = CONFLICT_IGNORE)
+  fun chainedObserveBulkInsertsWithConflictIgnoreCommitBothBatches() = assertChainedBulkInsert(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
-  private fun assertDisposedBulkInsert(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertDisposedBulkInsert(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkInsertModelCase<*> -> assertRecursiveDisposedBulkInsert(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -145,23 +151,26 @@ internal class BulkInsertReactiveLifecycleTest(
             related = modelCase.relatedValues(values.first())
           )
         )
-        assertThat(queryObserver.values).hasSize(2)
-        assertThat(queryObserver.values.first()).isEmpty()
+        assertThat(queryObserver.values)
+          .hasSize(2)
+        assertThat(queryObserver.values.first())
+          .isEmpty()
         val observedParents = queryObserver.values[1]
-        assertThat(observedParents)
-          .containsExactlyElementsIn(
-            modelCase.expectedAfterBulkInsert(
-              values = values.take(1),
-              actual = observedParents
-            )
+        assertThat(observedParents).containsExactlyElementsIn(
+          modelCase.expectedAfterBulkInsert(
+            values = values.take(1),
+            actual = observedParents
           )
+        )
       }
       else -> error("Unsupported conflict algorithm: $conflictAlgorithm")
     }
     queryObserver.dispose()
   }
 
-  private fun assertChainedBulkInsert(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertChainedBulkInsert(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkInsertModelCase<*> -> assertRecursiveChainedBulkInsert(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -191,24 +200,22 @@ internal class BulkInsertReactiveLifecycleTest(
           .conflictAlgorithm(conflictAlgorithm)
       )
       .andThen(
-        adapter
-          .observe(
-            modelCase
-              .bulkInsert(values = secondBatch)
-              .conflictAlgorithm(conflictAlgorithm)
-          )
+        adapter.observe(
+          modelCase
+            .bulkInsert(values = secondBatch)
+            .conflictAlgorithm(conflictAlgorithm)
+        )
       )
       .record()
       .assertResult()
 
     val actual = captureRows(table = modelCase.table)
-    assertThat(actual)
-      .containsExactlyElementsIn(
-        modelCase.expectedAfterBulkInsert(
-          values = firstBatch + secondBatch,
-          actual = actual
-        )
+    assertThat(actual).containsExactlyElementsIn(
+      modelCase.expectedAfterBulkInsert(
+        values = firstBatch + secondBatch,
+        actual = actual
       )
+    )
   }
 
   private fun <T> assertRecursiveChainedBulkInsert(
@@ -230,12 +237,11 @@ internal class BulkInsertReactiveLifecycleTest(
           .conflictAlgorithm(conflictAlgorithm)
       )
       .andThen(
-        adapter
-          .observe(
-            modelCase
-              .bulkInsert(values = secondBatch)
-              .conflictAlgorithm(conflictAlgorithm)
-          )
+        adapter.observe(
+          modelCase
+            .bulkInsert(values = secondBatch)
+            .conflictAlgorithm(conflictAlgorithm)
+        )
       )
       .record()
       .assertResult()

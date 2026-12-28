@@ -93,7 +93,10 @@ internal class RequiredViewReadRuntimeTest {
         .execute()
 
       assertWithMessage(label)
-        .that(read(source.id).storedValues())
+        .that(
+          read(source.id)
+            .storedValues()
+        )
         .isEqualTo(expected)
     }
   }
@@ -103,47 +106,80 @@ internal class RequiredViewReadRuntimeTest {
     val cases = listOf(
       NullCase(
         column = "long_value",
-        source = ZEROS.copy(id = 1L, longValue = null)
+        source = ZEROS.copy(
+          id = 1L,
+          longValue = null
+        )
       ),
       NullCase(
         column = "int_value",
-        source = ZEROS.copy(id = 2L, intValue = null)
+        source = ZEROS.copy(
+          id = 2L,
+          intValue = null
+        )
       ),
       NullCase(
         column = "short_value",
-        source = ZEROS.copy(id = 3L, shortValue = null)
+        source = ZEROS.copy(
+          id = 3L,
+          shortValue = null
+        )
       ),
       NullCase(
         column = "double_value",
-        source = ZEROS.copy(id = 4L, doubleValue = null)
+        source = ZEROS.copy(
+          id = 4L,
+          doubleValue = null
+        )
       ),
       NullCase(
         column = "float_value",
-        source = ZEROS.copy(id = 5L, floatValue = null)
+        source = ZEROS.copy(
+          id = 5L,
+          floatValue = null
+        )
       ),
       NullCase(
         column = "boolean_value",
-        source = ZEROS.copy(id = 6L, booleanValue = null)
+        source = ZEROS.copy(
+          id = 6L,
+          booleanValue = null
+        )
       ),
       NullCase(
         column = "text_value",
-        source = ZEROS.copy(id = 7L, textValue = null)
+        source = ZEROS.copy(
+          id = 7L,
+          textValue = null
+        )
       ),
       NullCase(
         column = "byte_value",
-        source = ZEROS.copy(id = 8L, byteValue = null)
+        source = ZEROS.copy(
+          id = 8L,
+          byteValue = null
+        )
       ),
       NullCase(
         column = "byte_array_value",
-        source = ZEROS.copy(id = 9L, byteArrayValue = null)
+        source = ZEROS.copy(
+          id = 9L,
+          byteArrayValue = null
+        )
       ),
       NullCase(
         column = "boxed_byte_array_value",
-        source = ZEROS.copy(id = 10L, boxedByteArrayValue = null)
+        source = ZEROS.copy(
+          id = 10L,
+          boxedByteArrayValue = null
+        )
       ),
       NullCase(
         column = "sequence_value",
-        source = ZEROS.copy(id = 11L, sequenceValue = null)
+        source = ZEROS.copy(
+          id = 11L,
+          sequenceValue = null
+        )
       )
     )
 

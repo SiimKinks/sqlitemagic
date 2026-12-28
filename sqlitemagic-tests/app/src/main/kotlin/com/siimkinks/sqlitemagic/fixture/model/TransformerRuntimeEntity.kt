@@ -10,11 +10,16 @@ import com.siimkinks.sqlitemagic.runtime.fixture.submodule.ExternalToken
 data class NullableToken(val value: String)
 
 @ObjectToDbValue
-fun nullableTokenToDb(value: NullableToken?): String? = value?.value
+fun nullableTokenToDb(
+  value: NullableToken?
+): String? = value?.value
 
 @DbValueToObject
-fun dbToNullableToken(value: String?): NullableToken? = when (value) {
-  null, "reject" -> null
+fun dbToNullableToken(
+  value: String?
+): NullableToken? = when (value) {
+  null,
+  "reject" -> null
   else -> NullableToken(value)
 }
 
@@ -37,17 +42,21 @@ fun dbToBlobToken(value: ByteArray): BlobToken = BlobToken(value)
 data class ParameterizedToken(val value: String)
 
 @ObjectToDbValue
-fun parameterizedTokensToDb(value: List<ParameterizedToken>): String =
-  value
-    .joinToString(
-      separator = "|",
-      transform = ParameterizedToken::value
-    )
+fun parameterizedTokensToDb(
+  value: List<ParameterizedToken>
+): String = value.joinToString(
+  separator = "|",
+  transform = ParameterizedToken::value
+)
 
 @DbValueToObject
-fun dbToParameterizedTokens(value: String): List<ParameterizedToken> = when {
+fun dbToParameterizedTokens(
+  value: String
+): List<ParameterizedToken> = when {
   value.isEmpty() -> emptyList()
-  else -> value.split('|').map(::ParameterizedToken)
+  else -> value
+    .split('|')
+    .map(::ParameterizedToken)
 }
 
 data class OwnedToken(val value: String)
@@ -64,9 +73,7 @@ object TransformerRuntimeOwner {
   }
 }
 
-data class TransformerRuntimeEmbedded(
-  val ownedToken: OwnedToken
-)
+data class TransformerRuntimeEmbedded(val ownedToken: OwnedToken)
 
 @Table
 data class TransformerRuntimeEntity(

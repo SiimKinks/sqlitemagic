@@ -24,9 +24,7 @@ internal class SuccessfulBulkInsertTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun executeInsertsAndReadsBack() = assertSuccessfulBulkInsert(
-    operation = EntityBulkInsertBuilder::execute
-  )
+  fun executeInsertsAndReadsBack() = assertSuccessfulBulkInsert(operation = EntityBulkInsertBuilder::execute)
 
   @Test
   fun observeInsertsAndReadsBack() = assertSuccessfulBulkInsert { builder ->
@@ -57,22 +55,18 @@ internal class SuccessfulBulkInsertTest(
       size = 3,
       init = modelCase::newValue
     )
-    assertThat(
-      operation(
-        modelCase.bulkInsert(values = values)
-      )
-    ).isTrue()
+    assertThat(operation(modelCase.bulkInsert(values = values)))
+      .isTrue()
 
     val actual = captureRows(modelCase.table)
     assertThat(actual)
       .hasSize(values.size)
-    assertThat(actual)
-      .containsExactlyElementsIn(
-        modelCase.expectedAfterBulkInsert(
-          values = values,
-          actual = actual
-        )
+    assertThat(actual).containsExactlyElementsIn(
+      modelCase.expectedAfterBulkInsert(
+        values = values,
+        actual = actual
       )
+    )
   }
 
   private fun <T> assertRecursiveSuccessfulBulkInsert(
@@ -83,22 +77,18 @@ internal class SuccessfulBulkInsertTest(
       size = 3,
       init = modelCase::newValue
     )
-    assertThat(
-      operation(
-        modelCase.bulkInsert(values = values)
-      )
-    ).isTrue()
+    assertThat(operation(modelCase.bulkInsert(values = values)))
+      .isTrue()
 
     val actual = captureRows(modelCase.table)
     assertThat(actual)
       .hasSize(values.size)
-    assertThat(actual)
-      .containsExactlyElementsIn(
-        modelCase.expectedAfterBulkInsert(
-          values = values,
-          actual = actual
-        )
+    assertThat(actual).containsExactlyElementsIn(
+      modelCase.expectedAfterBulkInsert(
+        values = values,
+        actual = actual
       )
+    )
     assertRowsIgnoringOrder(
       table = modelCase.relatedTable,
       expected = relatedRows(

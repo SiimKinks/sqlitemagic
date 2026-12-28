@@ -20,7 +20,8 @@ internal class NullableKeyReadRuntimeTest {
       "positive" to 7L,
       "negative" to -7L,
       "largest" to Long.MAX_VALUE
-    ).forEach { (label, id) ->
+    )
+    .forEach { (label, id) ->
       val expected = NullableLongKeyEntity(
         id = id,
         name = label

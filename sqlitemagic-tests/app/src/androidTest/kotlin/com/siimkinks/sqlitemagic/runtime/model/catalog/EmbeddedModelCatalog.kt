@@ -24,13 +24,12 @@ import com.siimkinks.sqlitemagic.update
 internal object EmbeddedModelCatalog {
   val cases: List<RuntimeModelCase<*>> = listOf(
     EmbeddedValueEntityWithOptionalValueCase,
-    EmbeddedValueEntityWithoutOptionalValueCase,
+    EmbeddedValueEntityWithoutOptionalValueCase
   )
 
-  private object EmbeddedValueEntityWithOptionalValueCase :
-    StandardNullOmittingPersistModelCase<EmbeddedValueEntity>,
-    StandardBulkDeleteModelCase<EmbeddedValueEntity>,
-    SuccessfulModelProjectionCase<EmbeddedValueEntity> {
+  private object EmbeddedValueEntityWithOptionalValueCase : StandardNullOmittingPersistModelCase<EmbeddedValueEntity>,
+      StandardBulkDeleteModelCase<EmbeddedValueEntity>,
+      SuccessfulModelProjectionCase<EmbeddedValueEntity> {
     override val name = "EmbeddedValueEntityWithOptionalValue"
     override val table = EMBEDDED_VALUE_ENTITY
     override val rowIdExpectation = PRESENT
@@ -78,28 +77,33 @@ internal object EmbeddedModelCatalog {
       deleteTable = EmbeddedValueEntitys::deleteTable
     )
 
-    override fun updatedValue(value: EmbeddedValueEntity, sequence: Int) = value.copy(
-      requiredDetails = value.requiredDetails
-        .updated(
-          sequence = sequence,
-          prefix = "required"
-        ),
-      optionalDetails = value.optionalDetails
-        ?.updated(
-          sequence = sequence,
-          prefix = "optional"
-        )
+    override fun updatedValue(
+      value: EmbeddedValueEntity,
+      sequence: Int
+    ) = value.copy(
+      requiredDetails = value.requiredDetails.updated(
+        sequence = sequence,
+        prefix = "required"
+      ),
+      optionalDetails = value.optionalDetails?.updated(
+        sequence = sequence,
+        prefix = "optional"
+      )
     )
 
-    override fun partialNullValue(sequence: Int) = newValue(sequence = sequence)
+    override fun partialNullValue(
+      sequence: Int
+    ) = newValue(sequence = sequence)
       .copy(optionalDetails = null)
 
-    override fun partialNullUpdatedValue(value: EmbeddedValueEntity, sequence: Int) = value.copy(
-      requiredDetails = value.requiredDetails
-        .updated(
-          sequence = sequence,
-          prefix = "required-null-omitting"
-        ),
+    override fun partialNullUpdatedValue(
+      value: EmbeddedValueEntity,
+      sequence: Int
+    ) = value.copy(
+      requiredDetails = value.requiredDetails.updated(
+        sequence = sequence,
+        prefix = "required-null-omitting"
+      ),
       optionalDetails = null
     )
 
@@ -113,7 +117,9 @@ internal object EmbeddedModelCatalog {
       result: EntityInsertResult.Inserted
     ) = value.copy(id = checkNotNull(result.rowId))
 
-    override fun expectedAfterProjection(value: EmbeddedValueEntity) = value.copy(optionalDetails = null)
+    override fun expectedAfterProjection(
+      value: EmbeddedValueEntity
+    ) = value.copy(optionalDetails = null)
 
     override fun expectedAfterBulkInsert(
       values: List<EmbeddedValueEntity>,
@@ -127,9 +133,8 @@ internal object EmbeddedModelCatalog {
     override fun toString() = name
   }
 
-  private object EmbeddedValueEntityWithoutOptionalValueCase :
-    StandardBulkPersistModelCase<EmbeddedValueEntity>,
-    StandardBulkDeleteModelCase<EmbeddedValueEntity> {
+  private object EmbeddedValueEntityWithoutOptionalValueCase : StandardBulkPersistModelCase<EmbeddedValueEntity>,
+      StandardBulkDeleteModelCase<EmbeddedValueEntity> {
     override val name = "EmbeddedValueEntityWithoutOptionalValue"
     override val table = EMBEDDED_VALUE_ENTITY
     override val rowIdExpectation = PRESENT
@@ -162,17 +167,18 @@ internal object EmbeddedModelCatalog {
       deleteTable = EmbeddedValueEntitys::deleteTable
     )
 
-    override fun updatedValue(value: EmbeddedValueEntity, sequence: Int) = value.copy(
-      requiredDetails = value.requiredDetails
-        .updated(
-          sequence = sequence,
-          prefix = "required"
-        ),
-      optionalDetails = value.optionalDetails
-        ?.updated(
-          sequence = sequence,
-          prefix = "optional"
-        )
+    override fun updatedValue(
+      value: EmbeddedValueEntity,
+      sequence: Int
+    ) = value.copy(
+      requiredDetails = value.requiredDetails.updated(
+        sequence = sequence,
+        prefix = "required"
+      ),
+      optionalDetails = value.optionalDetails?.updated(
+        sequence = sequence,
+        prefix = "optional"
+      )
     )
 
     override fun expectedAfterInsert(
@@ -192,13 +198,15 @@ internal object EmbeddedModelCatalog {
     override fun toString() = name
   }
 
-  private fun EmbeddedDetails.updated(sequence: Int, prefix: String) = copy(
+  private fun EmbeddedDetails.updated(
+    sequence: Int,
+    prefix: String
+  ) = copy(
     label = "$prefix-label-updated-$sequence",
-    coordinates = coordinates
-      .copy(
-        latitude = coordinates.latitude + 100 + sequence,
-        longitude = coordinates.longitude + 100 + sequence
-      ),
+    coordinates = coordinates.copy(
+      latitude = coordinates.latitude + 100 + sequence,
+      longitude = coordinates.longitude + 100 + sequence
+    ),
     transformedValue = TransformableObject(value = transformedValue.value + 100 + sequence)
   )
 }

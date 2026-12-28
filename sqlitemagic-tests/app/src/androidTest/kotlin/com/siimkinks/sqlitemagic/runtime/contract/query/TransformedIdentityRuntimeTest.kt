@@ -46,14 +46,16 @@ internal class TransformedIdentityRuntimeTest {
         .FROM(reboundTable)
         .WHERE(reboundTable.ID IS expected.id)
         .execute()
-    ).containsExactly(expected)
+    )
+    .containsExactly(expected)
     assertThat(
       SELECT
         .COLUMN(reboundTable.ID)
         .FROM(reboundTable)
         .takeFirst()
         .execute()
-    ).isEqualTo(expected.id)
+    )
+    .isEqualTo(expected.id)
   }
 
   @Test
@@ -79,18 +81,31 @@ internal class TransformedIdentityRuntimeTest {
         .FROM(reboundTable)
         .WHERE(reboundTable.ID IS expected.id)
         .execute()
-    ).containsExactly(expected)
+    )
+    .containsExactly(expected)
     assertThat(
       SELECT
         .COLUMN(reboundTable.ID)
         .FROM(reboundTable)
         .takeFirst()
         .execute()
-    ).isEqualTo(expected.id)
+    )
+    .isEqualTo(expected.id)
 
     assertThat(
-      queryRows(sql = "SELECT id, typeof(id), value FROM automatic_transformed").single()
-    ).isEqualTo(listOf(expected.id.value.toString(), "integer", expected.value))
+      queryRows(sql = "SELECT id, typeof(id), value FROM automatic_transformed")
+        .single()
+    )
+    .isEqualTo(
+      listOf(
+        expected
+          .id
+          .value
+          .toString(),
+        "integer",
+        expected.value
+      )
+    )
   }
 
   @Test
@@ -123,14 +138,20 @@ internal class TransformedIdentityRuntimeTest {
         .FROM(ACCOUNT)
         .WHERE(ACCOUNT.ID IS account.id)
         .execute()
-    ).containsExactly(account)
+    )
+    .containsExactly(account)
     assertThat(
       SELECT
         .FROM(ARTICLE)
         .WHERE(ARTICLE.ACCOUNT IS account.id)
         .execute()
-    ).containsExactly(
-      article.copy(account = Account(id = account.id))
+    )
+    .containsExactly(
+      article.copy(
+        account = Account(
+          id = account.id
+        )
+      )
     )
     assertThat(
       SELECT
@@ -138,14 +159,26 @@ internal class TransformedIdentityRuntimeTest {
         .WHERE(ARTICLE.ACCOUNT IS account.id)
         .queryDeep()
         .execute()
-    ).containsExactly(
-      article.copy(account = Account(id = account.id))
+    )
+    .containsExactly(
+      article.copy(
+        account = Account(
+          id = account.id
+        )
+      )
     )
 
     assertThat(
-      listOf("SELECT id, typeof(id) FROM account", "SELECT account, typeof(account), value FROM article")
-        .map { queryRows(sql = it).single() }
-    ).isEqualTo(
+      listOf(
+        "SELECT id, typeof(id) FROM account",
+        "SELECT account, typeof(account), value FROM article"
+      )
+      .map {
+        queryRows(sql = it)
+          .single()
+      }
+    )
+    .isEqualTo(
       listOf(
         listOf(account.id.value, "text"),
         listOf(account.id.value, "text", article.value)
@@ -189,19 +222,26 @@ internal class TransformedIdentityRuntimeTest {
       updatedArticle
         .update()
         .execute()
-    ).isTrue()
+    )
+    .isTrue()
     assertThat(
       SELECT
         .FROM(ARTICLE)
         .execute()
-    ).containsExactly(
-      updatedArticle.copy(account = Account(id = account.id))
+    )
+    .containsExactly(
+      updatedArticle.copy(
+        account = Account(
+          id = account.id
+        )
+      )
     )
     assertThat(
       SELECT
         .FROM(ACCOUNT)
         .execute()
-    ).containsExactly(account)
+    )
+    .containsExactly(account)
 
     val persistedArticle = updatedArticle.copy(
       account = Account(
@@ -214,34 +254,44 @@ internal class TransformedIdentityRuntimeTest {
       persistedArticle
         .persist()
         .execute()
-    ).isEqualTo(EntityPersistResult.Updated)
+    )
+    .isEqualTo(EntityPersistResult.Updated)
     assertThat(
       SELECT
         .FROM(ARTICLE)
         .execute()
-    ).containsExactly(
-      persistedArticle.copy(account = Account(id = account.id))
+    )
+    .containsExactly(
+      persistedArticle.copy(
+        account = Account(
+          id = account.id
+        )
+      )
     )
     assertThat(
       SELECT
         .FROM(ACCOUNT)
         .execute()
-    ).containsExactly(account)
+    )
+    .containsExactly(account)
 
     assertThat(
       persistedArticle
         .delete()
         .execute()
-    ).isEqualTo(1)
+    )
+    .isEqualTo(1)
     assertThat(
       SELECT
         .FROM(ARTICLE)
         .execute()
-    ).isEmpty()
+    )
+    .isEmpty()
     assertThat(
       SELECT
         .FROM(ACCOUNT)
         .execute()
-    ).containsExactly(account)
+    )
+    .containsExactly(account)
   }
 }

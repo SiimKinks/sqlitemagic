@@ -1,12 +1,9 @@
 package com.siimkinks.sqlitemagic.runtime.model
 
-interface RecursivePersistConflictModelCase<T> :
-  PersistConflictModelCase<T>,
-  RecursiveInsertConflictModelCase<T>
+interface RecursivePersistConflictModelCase<T> : PersistConflictModelCase<T>, RecursiveInsertConflictModelCase<T>
 
-interface RecursivePersistUpdateConflictModelCase<T> :
-  RecursivePersistConflictModelCase<T>,
-  RecursiveUpdateConflictModelCase<T> {
+interface RecursivePersistUpdateConflictModelCase<T> : RecursivePersistConflictModelCase<T>,
+    RecursiveUpdateConflictModelCase<T> {
   fun valueWithUpdateConflict(
     existing: T,
     conflicting: T,

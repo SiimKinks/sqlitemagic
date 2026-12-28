@@ -56,7 +56,9 @@ internal object RxJava2Adapter : ReactiveAdapter {
     .toObservable()
     .stream()
 
-  override fun <T : Any> runQueryOnce(query: CompiledFirst<T>) = query
+  override fun <T : Any> runQueryOnce(
+    query: CompiledFirst<T>
+  ) = query
     .observe()
     .runQueryOnce()
     .toObservable()
@@ -178,7 +180,9 @@ private fun <R : Any> Single<R>.operation(): ReactiveOperation<R> = RxJava2Opera
 
 private fun Completable.completion(): ReactiveCompletion = RxJava2Completion(this)
 
-private class RxJava2Stream<T : Any>(private val source: Observable<T>) : ReactiveStream<T> {
+private class RxJava2Stream<T : Any>(
+  private val source: Observable<T>
+) : ReactiveStream<T> {
   override fun <R : Any> map(transform: (T) -> R) = source
     .map(transform)
     .stream()
@@ -211,14 +215,22 @@ private class RxJava2Stream<T : Any>(private val source: Observable<T>) : Reacti
   }
 }
 
-private class RxJava2Operation<R : Any>(private val source: Single<R>) : ReactiveOperation<R> {
-  override fun subscribe(recording: Recording<R>) = source.subscribe(RxJava2Recorder(recording))
+private class RxJava2Operation<R : Any>(
+  private val source: Single<R>
+) : ReactiveOperation<R> {
+  override fun subscribe(
+    recording: Recording<R>
+  ) = source.subscribe(RxJava2Recorder(recording))
 
   override fun await(): R = source.blockingGet()
 }
 
-private class RxJava2Completion(private val source: Completable) : ReactiveCompletion {
-  override fun subscribe(recording: Recording<Unit>) = source.subscribe(RxJava2Recorder(recording))
+private class RxJava2Completion(
+  private val source: Completable
+) : ReactiveCompletion {
+  override fun subscribe(
+    recording: Recording<Unit>
+  ) = source.subscribe(RxJava2Recorder(recording))
 
   override fun await() = source.blockingAwait()
 
@@ -229,7 +241,9 @@ private class RxJava2Completion(private val source: Completable) : ReactiveCompl
 
 private class RxJava2Recorder<T : Any>(
   private val recording: Recording<T>
-) : Observer<T>, SingleObserver<T>, CompletableObserver {
+) : Observer<T>,
+    SingleObserver<T>,
+    CompletableObserver {
   override fun onSubscribe(d: Disposable) = recording.onSubscribe(
     object : RecordedSubscription {
       override fun request(count: Long) = Unit

@@ -28,44 +28,62 @@ internal class SelectComparisonSqlTest {
       )
     )
     assertEachSql(
-      query = { SELECT FROM SIMPLE_MUTABLE_ENTITY INNER_JOIN ENTITY_WITH_RELATIONSHIP WHERE it },
-      expected = { """$SIMPLE_MUTABLE_ENTITY_SELECT INNER JOIN "main"."entity_with_relationship" WHERE $it""" },
+      query = {
+        (
+          SELECT
+              FROM SIMPLE_MUTABLE_ENTITY
+              INNER_JOIN ENTITY_WITH_RELATIONSHIP
+              WHERE it
+        )
+      },
+      expected = {
+        """$SIMPLE_MUTABLE_ENTITY_SELECT INNER JOIN "main"."entity_with_relationship" WHERE $it"""
+      },
       cases = listOf(
-        (SIMPLE_MUTABLE_ENTITY.VALUE IS ENTITY_WITH_RELATIONSHIP.VALUE) to
-            """"simple_mutable_entity"."value" = "entity_with_relationship"."value"""",
-        (SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT ENTITY_WITH_RELATIONSHIP.VALUE) to
-            """"simple_mutable_entity"."value" != "entity_with_relationship"."value""""
+        (
+          SIMPLE_MUTABLE_ENTITY.VALUE IS ENTITY_WITH_RELATIONSHIP.VALUE
+        ) to """"simple_mutable_entity"."value" = "entity_with_relationship"."value"""",
+        (
+          SIMPLE_MUTABLE_ENTITY.VALUE IS_NOT ENTITY_WITH_RELATIONSHIP.VALUE
+        ) to """"simple_mutable_entity"."value" != "entity_with_relationship"."value""""
       )
     )
   }
 
   @Test
   fun `unary expressions render SQL`() {
-    (SELECT
-        FROM SIMPLE_MUTABLE_ENTITY
-        WHERE !(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN.IS_NOT_NULL()))
-      .assertSql(
-        """$SIMPLE_MUTABLE_ENTITY_SELECT WHERE NOT ("simple_mutable_entity"."primitive_boolean" IS NOT NULL)"""
-      )
+    (
+      SELECT
+          FROM SIMPLE_MUTABLE_ENTITY
+          WHERE !(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN.IS_NOT_NULL())
+    )
+    .assertSql("""$SIMPLE_MUTABLE_ENTITY_SELECT WHERE NOT ("simple_mutable_entity"."primitive_boolean" IS NOT NULL)""")
 
-    (SELECT
-        FROM SIMPLE_MUTABLE_ENTITY
-        WHERE !((SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN GREATER_THAN SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN) AND
-        SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN.IS_NOT_NULL()))
-      .assertSql(
-        """$SIMPLE_MUTABLE_ENTITY_SELECT WHERE NOT (("simple_mutable_entity"."primitive_boolean" > """ +
-            """"simple_mutable_entity"."boxed_boolean") AND ("simple_mutable_entity"."boxed_boolean" IS NOT NULL))"""
-      )
+    (
+      SELECT
+          FROM SIMPLE_MUTABLE_ENTITY
+          WHERE !(
+            (SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN GREATER_THAN SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN) AND
+                SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN.IS_NOT_NULL()
+          )
+    )
+    .assertSql(
+      """$SIMPLE_MUTABLE_ENTITY_SELECT WHERE NOT (("simple_mutable_entity"."primitive_boolean" > """ +
+          """"simple_mutable_entity"."boxed_boolean") AND ("simple_mutable_entity"."boxed_boolean" IS NOT NULL))"""
+    )
   }
 
   @Test
   fun `numeric expressions with the same type render SQL`() {
     val select = selectAll("entity_with_relationship")
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it },
+      query = {
+        SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it
+      },
       expected = { operator ->
         when (operator) {
-          "IN", "NOT IN" -> """$select WHERE "entity_with_relationship"."count" $operator (?)"""
+          "IN",
+          "NOT IN" -> """$select WHERE "entity_with_relationship"."count" $operator (?)"""
           else -> """$select WHERE "entity_with_relationship"."count" $operator ?"""
         }
       },
@@ -87,8 +105,17 @@ internal class SelectComparisonSqlTest {
     val count = ENTITY_WITH_RELATIONSHIP.COUNT
     val select = """${selectAll("entity_with_relationship")} INNER JOIN "main"."immutable_value_with_fields""""
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP INNER_JOIN IMMUTABLE_VALUE_WITH_FIELDS WHERE it },
-      expected = { """$select WHERE "entity_with_relationship"."count" $it""" },
+      query = {
+        (
+          SELECT
+              FROM ENTITY_WITH_RELATIONSHIP
+              INNER_JOIN IMMUTABLE_VALUE_WITH_FIELDS
+              WHERE it
+        )
+      },
+      expected = {
+        """$select WHERE "entity_with_relationship"."count" $it"""
+      },
       cases = listOf(
         (count IS IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) to """= "immutable_value_with_fields"."integer"""",
         (count IS_NOT IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) to """!= "immutable_value_with_fields"."integer"""",
@@ -108,8 +135,12 @@ internal class SelectComparisonSqlTest {
     val relatedId = 101L
     val select = selectAll("entity_with_relationship")
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it },
-      expected = { """$select WHERE "entity_with_relationship"."related_entity" $it""" },
+      query = {
+        SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it
+      },
+      expected = {
+        """$select WHERE "entity_with_relationship"."related_entity" $it"""
+      },
       cases = listOf(
         (related IS relatedId) to "= ?",
         (related IS_NOT relatedId) to "!= ?",
@@ -137,27 +168,37 @@ internal class SelectComparisonSqlTest {
     val select = """${selectAll("m")} AS "m""""
     val joined = """$select INNER JOIN "main"."entity_with_relationship""""
 
-    (SELECT
-        FROM m
-        WHERE (m.RELATED_ENTITY IS 101L))
-      .assertSql("""$select WHERE "m"."related_entity" = ?""")
-    (SELECT
-        FROM m
-        INNER_JOIN ENTITY_WITH_RELATIONSHIP
-        WHERE (m.RELATED_ENTITY IS ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY))
-      .assertSql("""$joined WHERE "m"."related_entity" = "entity_with_relationship"."related_entity"""")
-    (SELECT
-        FROM m
-        WHERE (m.RELATED_ENTITY IS m.RELATED_ENTITY))
-      .assertSql("""$select WHERE "m"."related_entity" = "m"."related_entity"""")
-    (SELECT
-        FROM m
-        INNER_JOIN ENTITY_WITH_RELATIONSHIP
-        WHERE (m.RELATED_ENTITY IS ENTITY_WITH_RELATIONSHIP.ID))
-      .assertSql("""$joined WHERE "m"."related_entity" = "entity_with_relationship"."id"""")
-    (SELECT
-        FROM m
-        WHERE (m.RELATED_ENTITY IS m.ID))
-      .assertSql("""$select WHERE "m"."related_entity" = "m"."id"""")
+    (
+      SELECT
+          FROM m
+          WHERE (m.RELATED_ENTITY IS 101L)
+    )
+    .assertSql("""$select WHERE "m"."related_entity" = ?""")
+    (
+      SELECT
+          FROM m
+          INNER_JOIN ENTITY_WITH_RELATIONSHIP
+          WHERE (m.RELATED_ENTITY IS ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY)
+    )
+    .assertSql("""$joined WHERE "m"."related_entity" = "entity_with_relationship"."related_entity"""")
+    (
+      SELECT
+          FROM m
+          WHERE (m.RELATED_ENTITY IS m.RELATED_ENTITY)
+    )
+    .assertSql("""$select WHERE "m"."related_entity" = "m"."related_entity"""")
+    (
+      SELECT
+          FROM m
+          INNER_JOIN ENTITY_WITH_RELATIONSHIP
+          WHERE (m.RELATED_ENTITY IS ENTITY_WITH_RELATIONSHIP.ID)
+    )
+    .assertSql("""$joined WHERE "m"."related_entity" = "entity_with_relationship"."id"""")
+    (
+      SELECT
+          FROM m
+          WHERE (m.RELATED_ENTITY IS m.ID)
+    )
+    .assertSql("""$select WHERE "m"."related_entity" = "m"."id"""")
   }
 }

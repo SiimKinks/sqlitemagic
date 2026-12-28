@@ -72,15 +72,20 @@ internal class TransactionQuerySubscriptionTest(
     try {
       val transactionSimple = TransactionObservationCatalog.simple.insert(sequence = 2)
       TransactionObservationCatalog.string.insert(sequence = 2)
-      assertThat(TransactionObservationCatalog.matchingValues())
-        .isEqualTo(listOf(initialSimple.value, transactionSimple.value))
+      assertThat(TransactionObservationCatalog.matchingValues()).isEqualTo(
+        listOf(initialSimple.value, transactionSimple.value)
+      )
 
       executor.execute {
         try {
           TransactionObservationCatalog
             .observeMatchingQueries(adapter)
-            .map { checkNotNull(it.runBlocking()) }
-            .onEach { firstReadEmitted.countDown() }
+            .map {
+              checkNotNull(it.runBlocking())
+            }
+            .onEach {
+              firstReadEmitted.countDown()
+            }
             .subscribe(observer)
         } catch (error: Throwable) {
           workerError.set(error)
@@ -89,13 +94,16 @@ internal class TransactionQuerySubscriptionTest(
         }
       }
 
-      assertThat(firstReadEmitted.await(TIMEOUT_SECONDS, SECONDS)).isTrue()
+      assertThat(firstReadEmitted.await(TIMEOUT_SECONDS, SECONDS))
+        .isTrue()
       transaction.markSuccessful()
       transaction.end()
       ownerTransactionOpen = false
 
-      assertThat(queryFinished.await(TIMEOUT_SECONDS, SECONDS)).isTrue()
-      assertThat(workerError.get()).isNull()
+      assertThat(queryFinished.await(TIMEOUT_SECONDS, SECONDS))
+        .isTrue()
+      assertThat(workerError.get())
+        .isNull()
       observer.assertValuesOnly(
         listOf(initialSimple.value),
         listOf(initialSimple.value, transactionSimple.value)
@@ -109,7 +117,11 @@ internal class TransactionQuerySubscriptionTest(
       observer.assertValuesOnly(
         listOf(initialSimple.value),
         listOf(initialSimple.value, transactionSimple.value),
-        listOf(initialSimple.value, transactionSimple.value, nextSimple.value)
+        listOf(
+          initialSimple.value,
+          transactionSimple.value,
+          nextSimple.value
+        )
       )
     } finally {
       if (ownerTransactionOpen) {
@@ -117,12 +129,16 @@ internal class TransactionQuerySubscriptionTest(
       }
       observer.dispose()
       executor.shutdownNow()
-      assertThat(executor.awaitTermination(TIMEOUT_SECONDS, SECONDS)).isTrue()
+      assertThat(
+        executor.awaitTermination(TIMEOUT_SECONDS, SECONDS)
+      )
+      .isTrue()
     }
   }
 
   private fun isTransactionSubscriptionError(error: Throwable) =
-    error is IllegalStateException && error.message == TRANSACTION_SUBSCRIPTION_ERROR
+    error is IllegalStateException &&
+        error.message == TRANSACTION_SUBSCRIPTION_ERROR
 
   companion object {
     private const val TRANSACTION_SUBSCRIPTION_ERROR = "Cannot subscribe to observable query in a transaction."

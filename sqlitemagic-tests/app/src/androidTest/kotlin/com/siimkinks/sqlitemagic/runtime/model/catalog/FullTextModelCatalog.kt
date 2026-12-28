@@ -25,15 +25,11 @@ import com.siimkinks.sqlitemagic.runtime.support.ReactiveAdapter
 import com.siimkinks.sqlitemagic.update
 
 internal object FullTextModelCatalog {
-  val cases: List<RuntimeModelCase<*>> = listOf(
-    LetterCase,
-    MemoCase,
-  )
+  val cases: List<RuntimeModelCase<*>> = listOf(LetterCase, MemoCase)
 
-  private object LetterCase :
-    RecursiveBulkPersistModelCase<Letter>,
-    StandardBulkDeleteModelCase<Letter>,
-    ReferencedDeleteModelCase<Letter, LetterAuthor> {
+  private object LetterCase : RecursiveBulkPersistModelCase<Letter>,
+      StandardBulkDeleteModelCase<Letter>,
+      ReferencedDeleteModelCase<Letter, LetterAuthor> {
     override val name = "Letter"
     override val table = LETTER
     override val relatedTable = LETTER_AUTHOR
@@ -66,7 +62,9 @@ internal object FullTextModelCatalog {
       deleteTable = Letters::deleteTable
     )
 
-    override fun relatedDeleteValues(value: Letter) = listOf(value.author)
+    override fun relatedDeleteValues(
+      value: Letter
+    ) = listOf(value.author)
 
     override fun executeRelatedDelete(value: LetterAuthor) = value
       .delete()
@@ -77,7 +75,9 @@ internal object FullTextModelCatalog {
       value: LetterAuthor
     ) = adapter.observe(value.delete())
 
-    override fun executeRelatedBulkDelete(values: Collection<LetterAuthor>) = LetterAuthors
+    override fun executeRelatedBulkDelete(
+      values: Collection<LetterAuthor>
+    ) = LetterAuthors
       .delete(o = values)
       .execute()
 
@@ -90,11 +90,19 @@ internal object FullTextModelCatalog {
       .deleteTable()
       .execute()
 
-    override fun observeRelatedTableDelete(adapter: ReactiveAdapter) = adapter.observe(LetterAuthors.deleteTable())
+    override fun observeRelatedTableDelete(
+      adapter: ReactiveAdapter
+    ) = adapter.observe(LetterAuthors.deleteTable())
 
-    override fun expectedAfterInsert(value: Letter, result: EntityInsertResult.Inserted) = value
+    override fun expectedAfterInsert(
+      value: Letter,
+      result: EntityInsertResult.Inserted
+    ) = value
 
-    override fun updatedValue(value: Letter, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: Letter,
+      sequence: Int
+    ) = value.copy(
       subject = "letter-subject-updated-$sequence",
       body = null,
       tag = "letter-tag-updated-$sequence",
@@ -105,9 +113,7 @@ internal object FullTextModelCatalog {
     override fun toString() = name
   }
 
-  private object MemoCase :
-    StandardBulkPersistModelCase<Memo>,
-    StandardBulkDeleteModelCase<Memo> {
+  private object MemoCase : StandardBulkPersistModelCase<Memo>, StandardBulkDeleteModelCase<Memo> {
     override val name = "Memo"
     override val table = MEMO
     override val rowIdExpectation = InsertRowIdExpectation.PRESENT
@@ -133,9 +139,10 @@ internal object FullTextModelCatalog {
       deleteTable = Memos::deleteTable
     )
 
-    override fun expectedAfterInsert(value: Memo, result: EntityInsertResult.Inserted) = value.copy(
-      rowId = checkNotNull(result.rowId)
-    )
+    override fun expectedAfterInsert(
+      value: Memo,
+      result: EntityInsertResult.Inserted
+    ) = value.copy(rowId = checkNotNull(result.rowId))
 
     override fun expectedAfterBulkInsert(
       values: List<Memo>,
@@ -146,7 +153,10 @@ internal object FullTextModelCatalog {
         .copy(rowId = persisted.rowId)
     }
 
-    override fun updatedValue(value: Memo, sequence: Int) = value.copy(
+    override fun updatedValue(
+      value: Memo,
+      sequence: Int
+    ) = value.copy(
       title = "memo-title-updated-$sequence",
       text = "memo-text-updated-$sequence"
     )

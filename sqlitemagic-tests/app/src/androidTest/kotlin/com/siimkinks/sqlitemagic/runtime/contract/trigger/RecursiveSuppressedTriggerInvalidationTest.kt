@@ -170,7 +170,8 @@ internal class RecursiveSuppressedTriggerInvalidationTest(
           value = candidate,
           terminal = terminal
         )
-      ).isEqualTo(EntityPersistResult.Ignored)
+      )
+      .isEqualTo(EntityPersistResult.Ignored)
       assertNoRefresh(
         observer = parentObserver,
         expected = before.parents
@@ -200,7 +201,8 @@ internal class RecursiveSuppressedTriggerInvalidationTest(
           .update(value = value)
           .withConflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> adapter
         .observe(
           modelCase
@@ -223,12 +225,11 @@ internal class RecursiveSuppressedTriggerInvalidationTest(
         .execute()
     },
     observe = {
-      adapter
-        .observe(
-          modelCase
-            .persist(value = value)
-            .withConflictAlgorithm(CONFLICT_IGNORE)
-        )
+      adapter.observe(
+        modelCase
+          .persist(value = value)
+          .withConflictAlgorithm(CONFLICT_IGNORE)
+      )
     }
   )
 

@@ -66,7 +66,8 @@ internal class MissingSingleUpdateTest(
           value = value,
           conflictAlgorithm = conflictAlgorithm
         )
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> {
         val observer = modelCase
           .observeUpdate(
@@ -95,9 +96,11 @@ internal class MissingSingleUpdateTest(
   }
 
   private fun <T> assertEmptyState(modelCase: UpdateModelCase<T>) {
-    assertThat(captureRows(table = modelCase.table)).isEmpty()
+    assertThat(captureRows(table = modelCase.table))
+      .isEmpty()
     if (modelCase is RecursiveBulkUpdateModelCase<*>) {
-      assertThat(captureRows(table = modelCase.relatedTable)).isEmpty()
+      assertThat(captureRows(table = modelCase.relatedTable))
+        .isEmpty()
     }
   }
 

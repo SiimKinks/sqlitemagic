@@ -95,7 +95,8 @@ internal class RepeatedRelationshipAliasQueryTest(
             .persist()
             .execute(),
           modelName = "ComplexObjectWithSameLeafs"
-        ).rowId
+        )
+        .rowId
       )
     )
 
@@ -103,7 +104,8 @@ internal class RepeatedRelationshipAliasQueryTest(
       queryCase
         .query()
         .execute()
-    ).containsExactly(expected)
+    )
+    .containsExactly(expected)
   }
 
   class AliasQueryCase(

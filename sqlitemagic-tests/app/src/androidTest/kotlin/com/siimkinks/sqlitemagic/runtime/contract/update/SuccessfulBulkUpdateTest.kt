@@ -45,7 +45,8 @@ internal class SuccessfulBulkUpdateTest(
       modelCase = modelCase,
       count = 3
     )
-    assertThat(persistedValues).hasSize(3)
+    assertThat(persistedValues)
+      .hasSize(3)
     val updatedValues = persistedValues.mapIndexed { index, value ->
       modelCase.updatedValue(
         value = value,
@@ -53,9 +54,8 @@ internal class SuccessfulBulkUpdateTest(
       )
     }
     when (terminal) {
-      EXECUTE -> assertThat(
-        modelCase.executeBulkUpdate(values = updatedValues)
-      ).isTrue()
+      EXECUTE -> assertThat(modelCase.executeBulkUpdate(values = updatedValues))
+        .isTrue()
       OBSERVE -> modelCase
         .observeBulkUpdate(
           adapter = RxJava2Adapter,
@@ -64,7 +64,8 @@ internal class SuccessfulBulkUpdateTest(
         .await()
     }
     val actual = captureRows(table = modelCase.table)
-    assertThat(actual).hasSize(persistedValues.size)
+    assertThat(actual)
+      .hasSize(persistedValues.size)
     val expectedValues = updatedValues.map(modelCase::expectedAfterUpdate)
     assertThat(actual)
       .containsExactlyElementsIn(expectedValues)

@@ -29,31 +29,31 @@ internal class DirectBulkPersistConflictTest(
 
   @Test
   fun executeWithInsertFallbackConflictAndDefaultAlgorithmThrowsConstraintFailureAndRestoresSnapshot() =
-    assertInsertConflict(
-      modelCase = modelCase,
-      terminal = EXECUTE
-    )
+      assertInsertConflict(
+        modelCase = modelCase,
+        terminal = EXECUTE
+      )
 
   @Test
   fun observeWithInsertFallbackConflictAndDefaultAlgorithmEmitsConstraintFailureAndRestoresSnapshot() =
-    assertInsertConflict(
-      modelCase = modelCase,
-      terminal = OBSERVE
-    )
+      assertInsertConflict(
+        modelCase = modelCase,
+        terminal = OBSERVE
+      )
 
   @Test
   fun executeWithUpdatePathConflictAndDefaultAlgorithmThrowsConstraintFailureAndRestoresSnapshot() =
-    assertUpdateConflict(
-      modelCase = modelCase,
-      terminal = EXECUTE
-    )
+      assertUpdateConflict(
+        modelCase = modelCase,
+        terminal = EXECUTE
+      )
 
   @Test
   fun observeWithUpdatePathConflictAndDefaultAlgorithmEmitsConstraintFailureAndRestoresSnapshot() =
-    assertUpdateConflict(
-      modelCase = modelCase,
-      terminal = OBSERVE
-    )
+      assertUpdateConflict(
+        modelCase = modelCase,
+        terminal = OBSERVE
+      )
 
   @Test
   fun executeWithMixedConflictsAndConflictIgnoreReturnsTrueAndCommitsSuccessfulOperations() = assertMixedConflict(
@@ -101,15 +101,16 @@ internal class DirectBulkPersistConflictTest(
         bulkPersist(
           modelCase = modelCase,
           values = values
-        ).execute()
+        )
+        .execute()
       }
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values
       )
-        .observe()
-        .test()
-        .assertFailure(Throwable::isConstraintFailure)
+      .observe()
+      .test()
+      .assertFailure(Throwable::isConstraintFailure)
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
@@ -144,15 +145,16 @@ internal class DirectBulkPersistConflictTest(
         bulkPersist(
           modelCase = modelCase,
           values = values
-        ).execute()
+        )
+        .execute()
       }
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values
       )
-        .observe()
-        .test()
-        .assertFailure(Throwable::isConstraintFailure)
+      .observe()
+      .test()
+      .assertFailure(Throwable::isConstraintFailure)
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
@@ -194,24 +196,22 @@ internal class DirectBulkPersistConflictTest(
           modelCase = modelCase,
           values = values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isTrue()
+        )
+        .execute()
+      )
+      .isTrue()
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
-      expected = listOf(
-        successfulUpdate,
-        before[1],
-        successfulInsert
-      )
+      expected = listOf(successfulUpdate, before[1], successfulInsert)
     )
   }
 
@@ -241,16 +241,18 @@ internal class DirectBulkPersistConflictTest(
           modelCase = modelCase,
           values = values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isFalse()
+        )
+        .execute()
+      )
+      .isFalse()
       OBSERVE -> bulkPersist(
         modelCase = modelCase,
         values = values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,

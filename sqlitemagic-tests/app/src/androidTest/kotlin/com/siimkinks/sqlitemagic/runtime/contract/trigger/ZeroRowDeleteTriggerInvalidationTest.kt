@@ -47,7 +47,8 @@ internal class ZeroRowDeleteTriggerInvalidationTest(
       modelCase = modelCase,
       count = 2
     )
-    assertThat(modelCase.executeDelete(value = seeded.first())).isEqualTo(1)
+    assertThat(modelCase.executeDelete(value = seeded.first()))
+      .isEqualTo(1)
     val before = captureDatabaseSnapshot(modelCase = modelCase)
     val observer = observeRows(
       adapter = adapter,
@@ -55,7 +56,9 @@ internal class ZeroRowDeleteTriggerInvalidationTest(
     )
     try {
       val deletedCount = terminal.select(
-        execute = { modelCase.executeDelete(value = seeded.first()) },
+        execute = {
+          modelCase.executeDelete(value = seeded.first())
+        },
         observe = {
           modelCase.observeDelete(
             adapter = adapter,
@@ -64,7 +67,8 @@ internal class ZeroRowDeleteTriggerInvalidationTest(
         }
       )
 
-      assertThat(deletedCount).isEqualTo(0)
+      assertThat(deletedCount)
+        .isEqualTo(0)
       assertNoRefresh(
         observer = observer,
         expected = before.parents

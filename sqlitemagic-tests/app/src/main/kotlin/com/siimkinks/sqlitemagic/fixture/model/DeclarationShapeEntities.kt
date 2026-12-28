@@ -13,6 +13,4 @@ class NestedModelContainer {
 
 @JvmInline
 @Table
-value class ValueClassEntity(
-  @Id val value: String
-)
+value class ValueClassEntity(@Id val value: String)

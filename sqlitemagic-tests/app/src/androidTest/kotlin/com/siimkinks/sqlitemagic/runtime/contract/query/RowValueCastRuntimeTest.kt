@@ -26,25 +26,32 @@ internal class RowValueCastRuntimeTest {
     NonNullQueryFixture.seed()
     val table = IMMUTABLE_VALUE_WITH_FIELDS
     val casts = SELECT
-      .COLUMNS(CAST(table.INTEGER AS TEXT), CAST(table.A_DOUBLE AS INTEGER))
+      .COLUMNS(
+        CAST(table.INTEGER AS TEXT),
+        CAST(table.A_DOUBLE AS INTEGER)
+      )
       .FROM(table)
       .WHERE(CAST(table.INTEGER AS TEXT) IS "202")
     val keyset = SELECT
       .COLUMN(table.INTEGER)
       .FROM(table)
-      .WHERE(row(table.STRING_VALUE, table.INTEGER) GREATER_THAN row("non-null-string-2", 202))
+      .WHERE(
+        row(table.STRING_VALUE, table.INTEGER) GREATER_THAN row("non-null-string-2", 202)
+      )
       .ORDER_BY(table.INTEGER.ASC())
     val version = sqliteVersion()
 
-    assertThat(casts.execute()).isEqualTo(
-      listOf(Row2("202", 2L))
-    )
+    assertThat(casts.execute())
+      .isEqualTo(listOf(Row2("202", 2L)))
     when {
       supportsSqlite(
         version = version,
         minor = 15
-      ) -> assertThat(keyset.execute()).isEqualTo(listOf(303))
-      else -> assertSqliteRejects(containing = "syntax error") { keyset.execute() }
+      ) -> assertThat(keyset.execute())
+        .isEqualTo(listOf(303))
+      else -> assertSqliteRejects(containing = "syntax error") {
+        keyset.execute()
+      }
     }
   }
 }

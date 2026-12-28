@@ -30,9 +30,7 @@ internal class TransitiveRelationshipTriggerTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun recursiveInsertRefreshesEveryDistinctTableOnce() = assertRecursiveInsert(
-    modelCase = modelCase
-  )
+  fun recursiveInsertRefreshesEveryDistinctTableOnce() = assertRecursiveInsert(modelCase = modelCase)
 
   private fun <T> assertRecursiveInsert(
     modelCase: TransitiveRelationshipModelCase<T>
@@ -76,9 +74,7 @@ internal class TransitiveRelationshipTriggerTest(
 
   @Test
   fun recursiveUpdateWithConflictIgnoreAndMissingImmutableLeafReturnsFalseWithoutRefresh() =
-    assertMissingImmutableLeafUpdate(
-      modelCase = modelCase
-    )
+      assertMissingImmutableLeafUpdate(modelCase = modelCase)
 
   @Test
   fun recursiveInsertInRolledBackTransactionDoesNotRefreshOrPersistRows() = assertRolledBackRecursiveInsert(
@@ -120,7 +116,8 @@ internal class TransitiveRelationshipTriggerTest(
           .update(value = candidate)
           .withConflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       assertNoRefresh(
         observers = observers,
         expected = expected
@@ -137,7 +134,8 @@ internal class TransitiveRelationshipTriggerTest(
     val expected = expectedRows(
       modelCase = modelCase,
       value = value
-    ).map { it.copy(rows = emptyList<Any?>()) }
+    )
+    .map { it.copy(rows = emptyList<Any?>()) }
     val observers = observeAllTables(
       modelCase = modelCase,
       value = value
@@ -174,11 +172,12 @@ internal class TransitiveRelationshipTriggerTest(
     modelCase: TransitiveRelationshipModelCase<T>,
     value: T
   ) = listOf(
-    TransitiveRelationshipTableRows(
-      table = modelCase.table,
-      rows = listOf(value)
-    )
-  ) + modelCase.transitiveRelatedTableRows(value)
+        TransitiveRelationshipTableRows(
+          table = modelCase.table,
+          rows = listOf(value)
+        )
+      ) +
+      modelCase.transitiveRelatedTableRows(value)
 
   private fun <T> observeAllTables(
     modelCase: TransitiveRelationshipModelCase<T>,
@@ -188,8 +187,12 @@ internal class TransitiveRelationshipTriggerTest(
       modelCase = modelCase,
       value = value
     )
-    assertThat(expectedRows.map(TransitiveRelationshipTableRows::table).toSet())
-      .hasSize(expectedRows.size)
+    assertThat(
+      expectedRows
+        .map(TransitiveRelationshipTableRows::table)
+        .toSet()
+    )
+    .hasSize(expectedRows.size)
     return expectedRows.map {
       ObservedRows(
         table = it.table,
@@ -205,22 +208,34 @@ internal class TransitiveRelationshipTriggerTest(
     observers: List<ObservedRows>,
     before: List<TransitiveRelationshipTableRows>,
     after: List<TransitiveRelationshipTableRows>
-  ) = observers.zip(before.zip(after))
+  ) = observers
+    .zip(before.zip(after))
     .forEach { (observed, expected) ->
       val (beforeRows, afterRows) = expected
-      assertThat(observed.observer.values).hasSize(2)
-      assertThat(observed.observer.values[0]).containsExactlyElementsIn(beforeRows.rows)
-      assertThat(observed.observer.values[1]).containsExactlyElementsIn(afterRows.rows)
+      assertThat(observed.observer.values)
+        .hasSize(2)
+      assertThat(observed.observer.values[0])
+        .containsExactlyElementsIn(beforeRows.rows)
+      assertThat(observed.observer.values[1])
+        .containsExactlyElementsIn(afterRows.rows)
       observed.observer.assertNoErrors()
     }
 
   private fun assertNoRefresh(
     observers: List<ObservedRows>,
     expected: List<TransitiveRelationshipTableRows>
-  ) = observers.zip(expected)
+  ) = observers
+    .zip(expected)
     .forEach { (observed, expectedRows) ->
-      assertThat(observed.observer.values).hasSize(1)
-      assertThat(observed.observer.values.single()).containsExactlyElementsIn(expectedRows.rows)
+      assertThat(observed.observer.values)
+        .hasSize(1)
+      assertThat(
+        observed
+          .observer
+          .values
+          .single()
+      )
+      .containsExactlyElementsIn(expectedRows.rows)
       observed.observer.assertNoErrors()
       assertRowsIgnoringOrder(
         table = observed.table,

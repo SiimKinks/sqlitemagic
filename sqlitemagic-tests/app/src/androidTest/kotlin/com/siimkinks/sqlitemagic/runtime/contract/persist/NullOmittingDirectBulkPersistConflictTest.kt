@@ -68,12 +68,11 @@ internal class NullOmittingDirectBulkPersistConflictTest(
     )
     val actual = captureDatabaseSnapshot(modelCase = modelCase)
     val inserted = actual.parents.filterNot(before.parents::contains)
-    assertThat(inserted).hasSize(1)
+    assertThat(inserted)
+      .hasSize(1)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
-      expected = DatabaseSnapshot(
-        parents = before.parents + inserted
-      )
+      expected = DatabaseSnapshot(parents = before.parents + inserted)
     )
   }
 

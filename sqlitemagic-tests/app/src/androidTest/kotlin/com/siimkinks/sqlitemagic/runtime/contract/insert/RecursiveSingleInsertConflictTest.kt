@@ -113,7 +113,8 @@ internal class RecursiveSingleInsertConflictTest(
     when (terminal) {
       EXECUTE -> when (conflictAlgorithm) {
         null -> assertConstraintFailure(builder::execute)
-        else -> assertThat(builder.execute()).isEqualTo(Ignored)
+        else -> assertThat(builder.execute())
+          .isEqualTo(Ignored)
       }
       OBSERVE -> when (conflictAlgorithm) {
         null -> builder

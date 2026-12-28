@@ -33,7 +33,10 @@ internal class TransitiveRelationshipOperationTest(
   @Test
   fun observeSingleInsertPersistsAllTransitiveRows() = assertSingleInsert(
     modelCase = modelCase,
-    operation = { it.observe().blockingGet() }
+    operation = {
+      it.observe()
+        .blockingGet()
+    }
   )
 
   @Test
@@ -88,11 +91,8 @@ internal class TransitiveRelationshipOperationTest(
       size = 3,
       init = modelCase::newValue
     )
-    assertThat(
-      operation(
-        modelCase.bulkInsert(values = values)
-      )
-    ).isTrue()
+    assertThat(operation(modelCase.bulkInsert(values = values)))
+      .isTrue()
 
     val actual = captureRows(table = modelCase.table)
     val expected = modelCase.expectedAfterBulkInsert(
@@ -115,7 +115,8 @@ internal class TransitiveRelationshipOperationTest(
       .flatMap(modelCase::transitiveRelatedTableRows)
       .groupBy(TransitiveRelationshipTableRows::table)
 
-    assertThat(expectedRowsByTable).hasSize(3)
+    assertThat(expectedRowsByTable)
+      .hasSize(3)
     expectedRowsByTable.forEach { (table, descriptors) ->
       assertThat(captureRows(table = table))
         .containsExactlyElementsIn(descriptors.flatMap(TransitiveRelationshipTableRows::rows))

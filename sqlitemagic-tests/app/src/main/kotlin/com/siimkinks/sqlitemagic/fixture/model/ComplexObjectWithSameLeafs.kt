@@ -8,8 +8,7 @@ import com.siimkinks.sqlitemagic.annotation.Table
 data class ComplexObjectWithSameLeafs(
   @Id val id: Long,
   val name: String,
-  @Column
-  val simpleValue: ImmutableValueWithFields,
+  @Column val simpleValue: ImmutableValueWithFields,
   val entityWithRelationship: EntityWithRelationship,
   val simpleValueDuplicate: ImmutableValueWithFields
 )

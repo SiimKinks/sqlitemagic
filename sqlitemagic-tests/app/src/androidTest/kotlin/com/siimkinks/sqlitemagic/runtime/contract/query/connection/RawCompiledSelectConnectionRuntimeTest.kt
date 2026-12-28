@@ -25,7 +25,8 @@ internal class RawCompiledSelectConnectionRuntimeTest {
   fun defaultSynchronousRawSelect() {
     val compiled = compileRaw(connection = null)
     val expected = insertCompiledSelectEntity(value = "default")
-    assertThat(compiled.execute()).containsExactly(expected.value)
+    assertThat(compiled.execute())
+      .containsExactly(expected.value)
   }
 
   @Test
@@ -41,7 +42,8 @@ internal class RawCompiledSelectConnectionRuntimeTest {
 
   @Test
   fun explicitSynchronousRawSelect() = withAlternateRaw { compiled, expected ->
-    assertThat(compiled.execute()).containsExactly(expected)
+    assertThat(compiled.execute())
+      .containsExactly(expected)
   }
 
   @Test
@@ -53,27 +55,32 @@ internal class RawCompiledSelectConnectionRuntimeTest {
       .assertResult(listOf(expected))
   }
 
-  private fun withAlternateRaw(assertion: (CompiledRawSelect<String, DeclaredTables>, String) -> Unit) =
-    withNamedDatabase(databaseName = ALTERNATE_DATABASE_NAME) { application ->
-      openNamedConnection(
-        application = application,
-        databaseName = ALTERNATE_DATABASE_NAME
+  private fun withAlternateRaw(
+    assertion: (CompiledRawSelect<String, DeclaredTables>, String) -> Unit
+  ) = withNamedDatabase(databaseName = ALTERNATE_DATABASE_NAME) { application ->
+    openNamedConnection(
+      application = application,
+      databaseName = ALTERNATE_DATABASE_NAME
+    )
+    .use { alternate ->
+      val expected = insertCompiledSelectEntity(
+        value = "alternate",
+        connection = alternate
       )
-        .use { alternate ->
-          val expected = insertCompiledSelectEntity(
-            value = "alternate",
-            connection = alternate
-          )
-          val compiled = compileRaw(connection = alternate)
-          insertCompiledSelectEntity(value = "default")
-          assertion(compiled, checkNotNull(expected.value))
-        }
+      val compiled = compileRaw(connection = alternate)
+      insertCompiledSelectEntity(value = "default")
+      assertion(compiled, checkNotNull(expected.value))
     }
+  }
 
   private fun compileRaw(connection: DbConnection?) = SELECT
     .RAW("SELECT value FROM simple_mutable_entity ORDER BY id")
     .observes(SIMPLE_MUTABLE_ENTITY)
-    .let { select -> connection?.let(select::usingConnection) ?: select }
+    .let { select ->
+      connection
+        ?.let(select::usingConnection)
+        ?: select
+    }
     .readAs(STRING)
     .compile()
 }

@@ -8,8 +8,10 @@ import com.siimkinks.sqlitemagic.annotation.Table
 class SelectiveColumnsEntity {
   @Id
   var id: Long? = null
+
   @Column
   var persistedValue: String = ""
+
   var transientValue: String = "selective-default"
 
   override fun equals(other: Any?) = when {

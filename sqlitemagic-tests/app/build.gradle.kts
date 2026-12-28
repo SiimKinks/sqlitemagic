@@ -14,14 +14,20 @@ sqlitemagic {
   }
 }
 
-val javaVersion = JavaVersion.toVersion(libs.versions.java.version.get())
-val sqliteEngine = providers.gradleProperty("sqliteEngine").getOrElse("framework")
+val javaVersion = JavaVersion.toVersion(
+  libs.versions.java.version.get()
+)
+val sqliteEngine = providers
+  .gradleProperty("sqliteEngine")
+  .getOrElse("framework")
 val mockitoAgent = configurations.create("mockitoAgent")
-val sqliteMagicRuntimeFriend = configurations.create("sqliteMagicRuntimeFriend").apply {
-  isCanBeConsumed = false
-  isCanBeResolved = true
-  isTransitive = false
-}
+val sqliteMagicRuntimeFriend = configurations
+  .create("sqliteMagicRuntimeFriend")
+  .apply {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+  }
 
 android {
   namespace = "com.siimkinks.sqlitemagic"
@@ -133,7 +139,8 @@ tasks.withType<Test>().configureEach {
 tasks
   .withType<KotlinJvmCompile>()
   .matching {
-    it.name.endsWith("UnitTestKotlin") || it.name.endsWith("AndroidTestKotlin")
+    it.name.endsWith("UnitTestKotlin") ||
+        it.name.endsWith("AndroidTestKotlin")
   }
   .configureEach {
     friendPaths.from(sqliteMagicRuntimeFriend)

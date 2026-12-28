@@ -98,11 +98,14 @@ internal class CoroutineTransactionTest {
           committed = committedValues(),
           ranOnSeveralThreads = threads.size > 1
         )
-      ).isEqualTo(
+      )
+      .isEqualTo(
         Outcome(
           readInside = listOf("first", "second", "third"),
           readOnAnotherThread = emptyList(),
-          observedDuring = observers.mapValues { listOf(emptyList()) },
+          observedDuring = observers.mapValues {
+            listOf(emptyList())
+          },
           committed = listOf("first", "second", "third"),
           ranOnSeveralThreads = true
         )
@@ -110,7 +113,10 @@ internal class CoroutineTransactionTest {
       observers.forEach { (adapter, observer) ->
         observer
           .withTag(adapter)
-          .assertValuesOnly(emptyList(), listOf("first", "second", "third"))
+          .assertValuesOnly(
+            emptyList(),
+            listOf("first", "second", "third")
+          )
       }
     } finally {
       observers.values.forEach(Recording<*>::dispose)
@@ -155,7 +161,12 @@ internal class CoroutineTransactionTest {
         .runQuery(valuesQuery())
         .record()
       try {
-        val failure = runCatching { runBlocking { run() } }.exceptionOrNull()
+        val failure = runCatching {
+          runBlocking {
+            run()
+          }
+        }
+        .exceptionOrNull()
         val committed = committedValues()
         val observed = observer.values.toList()
         entity("next")
@@ -198,11 +209,17 @@ internal class CoroutineTransactionTest {
             .first()
         }
       }
-    }.exceptionOrNull()
+    }
+    .exceptionOrNull()
 
-    assertThat(listOf(failure is IllegalStateException, failure?.message))
-      .containsExactly(true, "Cannot subscribe to observable query in a transaction.")
-      .inOrder()
+    assertThat(
+      listOf(failure is IllegalStateException, failure?.message)
+    )
+    .containsExactly(
+      true,
+      "Cannot subscribe to observable query in a transaction."
+    )
+    .inOrder()
   }
 
   @Test
@@ -232,13 +249,19 @@ internal class CoroutineTransactionTest {
     }
 
     assertThat(listOf(yielded, committedValues()))
-      .containsExactly(true, listOf("first", "concurrent", "second"))
+      .containsExactly(
+        true,
+        listOf("first", "concurrent", "second")
+      )
       .inOrder()
   }
 
-  private fun entity(value: String) = SimpleMutableEntity(value = value)
+  private fun entity(
+    value: String
+  ) = SimpleMutableEntity(value = value)
 
-  private fun valuesQuery() = SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
+  private fun valuesQuery() = SELECT
+    .COLUMN(SIMPLE_MUTABLE_ENTITY.VALUE)
     .FROM(SIMPLE_MUTABLE_ENTITY)
     .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
 

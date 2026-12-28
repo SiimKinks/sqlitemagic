@@ -53,8 +53,8 @@ internal class IndexRuntimeTest {
       queryRows(sql = "PRAGMA main.index_info('mutable_nullable_details_index')")
         .map { it[2] }
     )
-      .containsExactly("label", "count")
-      .inOrder()
+    .containsExactly("label", "count")
+    .inOrder()
   }
 
   @Test
@@ -64,7 +64,8 @@ internal class IndexRuntimeTest {
         tableName = "no_id_entity",
         indexName = "no_id_value_unique_index"
       )
-    ).isTrue()
+    )
+    .isTrue()
 
     val existing = NoIdEntity(value = "indexed-duplicate")
     insertedResult(
@@ -87,14 +88,16 @@ internal class IndexRuntimeTest {
         master = SQLITE_MASTER,
         tableName = "submodule_persistent_value"
       )
-    ).contains("submodule_persistent_value_index")
+    )
+    .contains("submodule_persistent_value_index")
   }
 
   @Test
   fun temporaryIndexesRecreateAfterConnectionReopen() = listOf(
     "main_session_value" to "main_session_value_index",
     "submodule_session_value" to "submodule_session_value_index"
-  ).forEach { (tableName, indexName) ->
+  )
+  .forEach { (tableName, indexName) ->
     assertWithMessage(tableName)
       .that(
         indexNames(
@@ -139,41 +142,47 @@ internal class IndexRuntimeTest {
       application = application,
       databaseName = INDEX_MIGRATION_DATABASE_NAME,
       database = IndexMigrationDatabase(dbVersion = INDEX_MIGRATION_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(
         indexNames(
           connection = connection,
           master = SQLITE_MASTER,
           tableName = "index_add_drop_change"
         )
-      ).containsAtLeast("added_index", "changed_index")
+      )
+      .containsAtLeast("added_index", "changed_index")
       assertThat(
         indexNames(
           connection = connection,
           master = SQLITE_MASTER,
           tableName = "index_add_drop_change"
         )
-      ).doesNotContain("removed_index")
+      )
+      .doesNotContain("removed_index")
       assertThat(
         indexIsUnique(
           connection = connection,
           tableName = "index_add_drop_change",
           indexName = "changed_index"
         )
-      ).isTrue()
+      )
+      .isTrue()
       assertThat(
         indexNames(
           connection = connection,
           master = SQLITE_MASTER,
           tableName = "index_rebuild"
         )
-      ).containsExactly("unchanged_rebuild_index", "rebuilt_new_index")
+      )
+      .containsExactly("unchanged_rebuild_index", "rebuilt_new_index")
       assertThat(
         queryRows(
           sql = "SELECT id, value, rebuilt_value FROM index_rebuild ORDER BY id",
           connection = connection
         )
-      ).containsExactly(listOf("1", "preserved", ""))
+      )
+      .containsExactly(listOf("1", "preserved", ""))
     }
   }
 
@@ -207,7 +216,8 @@ internal class IndexRuntimeTest {
       application = application,
       databaseName = FULL_TEXT_MIGRATION_DATABASE_NAME,
       database = IndexMigrationDatabase(dbVersion = FULL_TEXT_MIGRATION_VERSION)
-    ).use { connection ->
+    )
+    .use { connection ->
       connection.withWriter {
         it.execSQL("UPDATE changed_note SET body = 'An ice planet' WHERE id = 1")
         it.execSQL("INSERT INTO added_note (id, body) VALUES (2, 'Sail the ocean')")
@@ -229,7 +239,8 @@ internal class IndexRuntimeTest {
             connection = connection
           )
         }
-      ).isEqualTo(
+      )
+      .isEqualTo(
         mapOf(
           "changed table rows" to listOf(
             listOf("1", "Dune", "An ice planet"),
@@ -248,7 +259,8 @@ internal class IndexRuntimeTest {
           type = "trigger",
           connection = connection
         )
-      ).containsExactly(
+      )
+      .containsExactly(
         "changed_note_fts_ai",
         "changed_note_fts_ad",
         "changed_note_fts_au",
@@ -279,7 +291,8 @@ internal class IndexRuntimeTest {
         application = application,
         databaseName = INDEX_FAILURE_DATABASE_NAME,
         database = IndexMigrationDatabase(dbVersion = INDEX_FAILURE_VERSION)
-      ).use { connection ->
+      )
+      .use { connection ->
         SELECT
           .RAW("SELECT 1")
           .readAs(LONG)
@@ -294,7 +307,8 @@ internal class IndexRuntimeTest {
     openDatabaseFile(
       application = application,
       databaseName = INDEX_FAILURE_DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       assertThat(connection.userVersion())
         .isEqualTo(INDEX_MIGRATION_VERSION)
       assertThat(
@@ -302,7 +316,8 @@ internal class IndexRuntimeTest {
           "SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?",
           "rollback_added_index"
         )
-      ).isEmpty()
+      )
+      .isEmpty()
       assertThat(connection.readStrings("SELECT value FROM index_migration_failure ORDER BY id"))
         .containsExactly("duplicate", "duplicate")
         .inOrder()
@@ -331,7 +346,8 @@ private fun indexIsUnique(
 ) = queryRows(
   sql = "PRAGMA index_list('$tableName')",
   connection = connection
-).any { it[1] == indexName && it[2] == "1" }
+)
+.any { it[1] == indexName && it[2] == "1" }
 
 private class IndexMigrationDatabase(
   override val dbVersion: Int

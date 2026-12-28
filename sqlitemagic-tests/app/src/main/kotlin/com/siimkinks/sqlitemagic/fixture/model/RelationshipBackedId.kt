@@ -6,9 +6,7 @@ import com.siimkinks.sqlitemagic.annotation.Table
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
 
 @Table
-data class LeafId(
-  @Id val value: String?
-)
+data class LeafId(@Id val value: String?)
 
 @Table
 data class RelationshipId(
@@ -20,20 +18,15 @@ data class RelationshipId(
 @Table
 data class RelationshipOwner(
   @Id val ownerId: String,
-  @Column(handleRecursively = false)
-  val relationshipId: RelationshipId,
+  @Column(handleRecursively = false) val relationshipId: RelationshipId,
   val value: String
 )
 
 @Table
-data class GeneratedLeafId(
-  @Id val value: Long
-)
+data class GeneratedLeafId(@Id val value: Long)
 
 @Table
-data class GeneratedRelationshipId(
-  @Id val id: GeneratedLeafId
-)
+data class GeneratedRelationshipId(@Id val id: GeneratedLeafId)
 
 @Table(options = [WITHOUT_ROWID])
 data class GeneratedWithoutRowIdRelationshipId(
@@ -48,9 +41,7 @@ data class GeneratedRelationshipIdOwner(
 )
 
 @Table
-data class GeneratedNullableLeafId(
-  @Id val value: Long? = null
-)
+data class GeneratedNullableLeafId(@Id val value: Long? = null)
 
 @Table
 data class GeneratedNullableRelationshipId(

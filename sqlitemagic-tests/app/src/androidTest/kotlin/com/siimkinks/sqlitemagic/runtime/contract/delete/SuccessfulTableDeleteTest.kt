@@ -54,7 +54,8 @@ internal class SuccessfulTableDeleteTest(
       execute = { modelCase.executeTableDelete() },
       observe = { modelCase.observeTableDelete(RxJava2Adapter) }
     )
-    assertThat(deletedCount).isEqualTo(3)
+    assertThat(deletedCount)
+      .isEqualTo(3)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected

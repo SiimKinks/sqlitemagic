@@ -46,10 +46,13 @@ internal class MissingSingleDeleteTest(
     )
     val snapshotBefore = captureDatabaseSnapshot(modelCase = modelCase)
     val deletedValue = snapshotBefore.parents.first()
-    assertThat(modelCase.executeDelete(value = deletedValue)).isEqualTo(1)
+    assertThat(modelCase.executeDelete(value = deletedValue))
+      .isEqualTo(1)
     val expected = captureDatabaseSnapshot(modelCase = modelCase)
     val deletedCount = terminal.select(
-      execute = { modelCase.executeDelete(value = deletedValue) },
+      execute = {
+        modelCase.executeDelete(value = deletedValue)
+      },
       observe = {
         modelCase.observeDelete(
           adapter = RxJava2Adapter,
@@ -57,7 +60,8 @@ internal class MissingSingleDeleteTest(
         )
       }
     )
-    assertThat(deletedCount).isEqualTo(0)
+    assertThat(deletedCount)
+      .isEqualTo(0)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected

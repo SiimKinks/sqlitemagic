@@ -29,18 +29,21 @@ internal class Fts5SearchTest {
     id = 1,
     name = "Frank"
   )
+
   private val dune = SearchBook(
     id = 1,
     title = "Dune",
     summary = "A desert planet and its dune seas",
     author = frank
   )
+
   private val sands = SearchBook(
     id = 2,
     title = "Sands",
     summary = "Crossing the desert",
     author = frank
   )
+
   private val emma = SearchBook(
     id = 3,
     title = "Emma",
@@ -61,7 +64,8 @@ internal class Fts5SearchTest {
         .WHERE(SEARCH_BOOK_FTS MATCH "dune OR desert")
         .ORDER_BY(SEARCH_BOOK_FTS.RANK.ASC())
         .execute()
-    ).isEqualTo(listOf(dune, sands))
+    )
+    .isEqualTo(listOf(dune, sands))
   }
 
   @Test
@@ -90,7 +94,8 @@ internal class Fts5SearchTest {
           .count()
           .execute()
       }
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "old title" to 0L,
         "new title" to 1L,
@@ -104,7 +109,8 @@ internal class Fts5SearchTest {
         .FROM(SEARCH_BOOK_FTS)
         .WHERE(SEARCH_BOOK_FTS MATCH "desert")
         .execute()
-    ).isEqualTo(listOf(Row2(1L, "Arrakis")))
+    )
+    .isEqualTo(listOf(Row2(1L, "Arrakis")))
   }
 
   @Test
@@ -159,7 +165,8 @@ internal class Fts5SearchTest {
           .WHERE(SEARCH_NOTE_FTS MATCH "night")
           .execute()
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "automatic join" to listOf("b", "a"),
         "explicit join" to listOf("b", "a"),
@@ -185,17 +192,19 @@ internal class Fts5SearchTest {
       .sql
 
     val plan = withDefaultWriter { connection ->
-      connection.prepare("EXPLAIN QUERY PLAN $sql").use { statement ->
-        statement.bindText(
-          index = 1,
-          value = "dune"
-        )
-        buildList {
-          while (statement.step()) {
-            add(statement.getText(3))
+      connection
+        .prepare("EXPLAIN QUERY PLAN $sql")
+        .use { statement ->
+          statement.bindText(
+            index = 1,
+            value = "dune"
+          )
+          buildList {
+            while (statement.step()) {
+              add(statement.getText(3))
+            }
           }
         }
-      }
     }
 
     assertThat(plan).isEqualTo(
@@ -208,8 +217,7 @@ internal class Fts5SearchTest {
   }
 
   private fun seed() = listOf(dune, sands, emma).forEach { book ->
-    book
-      .persist()
+    book.persist()
       .execute()
   }
 }

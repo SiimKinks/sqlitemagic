@@ -52,7 +52,8 @@ internal fun insertedRowId(
   insertedResult(
     result = result,
     modelName = modelName
-  ).rowId
+  )
+  .rowId
 )
 
 internal fun <T> InsertModelCase<T>.seed() = newValue(sequence = 1).also {
@@ -71,7 +72,8 @@ internal fun <T> relatedRows(
 internal fun <T> captureRows(
   table: Table<T>,
   connection: DbConnection = SqliteMagic.getDefaultConnection()
-) = SELECT.FROM(table)
+) = SELECT
+  .FROM(table)
   .queryDeep()
   .usingConnection(connection)
   .execute()
@@ -102,15 +104,17 @@ internal fun <T> seedRows(
   count: Int,
   firstSequence: Int = 0
 ): List<T> {
-  List(size = count) { modelCase.newValue(sequence = firstSequence + it) }
-    .forEach { value ->
-      insertedResult(
-        result = modelCase
-          .insert(value = value)
-          .execute(),
-        modelName = modelCase.name
-      )
-    }
+  List(size = count) {
+    modelCase.newValue(sequence = firstSequence + it)
+  }
+  .forEach { value ->
+    insertedResult(
+      result = modelCase
+        .insert(value = value)
+        .execute(),
+      modelName = modelCase.name
+    )
+  }
   return captureRows(table = modelCase.table)
 }
 
@@ -123,7 +127,8 @@ internal fun assertRowsIgnoringOrder(
     table = table,
     connection = connection
   )
-).containsExactlyElementsIn(expected)
+)
+.containsExactlyElementsIn(expected)
 
 internal fun <T> assertDatabaseSnapshotIgnoringOrder(
   modelCase: RuntimeModelCase<T>,
@@ -139,9 +144,7 @@ internal fun <T> assertDatabaseSnapshotIgnoringOrder(
       table = modelCase.relatedTable,
       expected = expectedRelated
     )
-    else -> throw AssertionError(
-      "Expected related rows for non-recursive model case ${modelCase.name}"
-    )
+    else -> throw AssertionError("Expected related rows for non-recursive model case ${modelCase.name}")
   }
 }
 
@@ -150,14 +153,21 @@ internal fun sqliteVersion() = SELECT
   .execute()
   .single()
 
-internal fun supportsSqlite(version: String, minor: Int) = version
+internal fun supportsSqlite(
+  version: String,
+  minor: Int
+) = version
   .split('.')
   .map(String::toInt)
   .let { (major, versionMinor) ->
-    major > 3 || major == 3 && versionMinor >= minor
+    major > 3 || (major == 3 && versionMinor >= minor)
   }
 
-internal fun assertSqliteRejects(containing: String, query: () -> Any?) =
-  assertThat(assertThrows(SQLException::class.java, query::invoke))
-    .hasMessageThat()
-    .contains(containing)
+internal fun assertSqliteRejects(
+  containing: String,
+  query: () -> Any?
+) = assertThat(
+  assertThrows(SQLException::class.java, query::invoke)
+)
+.hasMessageThat()
+.contains(containing)

@@ -35,30 +35,38 @@ internal class BulkUpdateReactiveLifecycleTest(
   val clearDatabase = ClearDatabaseRule()
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() =
-    assertDisposedBulkUpdate(conflictAlgorithm = CONFLICT_NONE)
+  fun disposeAfterFirstEntityOrGraphWithDefaultConflictRollsBack() = assertDisposedBulkUpdate(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() =
-    assertDisposedBulkUpdate(conflictAlgorithm = CONFLICT_IGNORE)
+  fun disposeAfterFirstEntityOrGraphWithConflictIgnoreStopsFurtherWork() = assertDisposedBulkUpdate(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
   @Test
-  fun repeatedSubscriptionToBulkUpdateWithDefaultConflictReexecutesIterable() =
-    assertRepeatedSubscriptions(conflictAlgorithm = CONFLICT_NONE)
+  fun repeatedSubscriptionToBulkUpdateWithDefaultConflictReexecutesIterable() = assertRepeatedSubscriptions(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun repeatedSubscriptionToBulkUpdateWithConflictIgnoreReexecutesIterable() =
-    assertRepeatedSubscriptions(conflictAlgorithm = CONFLICT_IGNORE)
+  fun repeatedSubscriptionToBulkUpdateWithConflictIgnoreReexecutesIterable() = assertRepeatedSubscriptions(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
   @Test
-  fun chainedObserveBulkUpdatesWithDefaultConflictCommitBothBatches() =
-    assertChainedBulkUpdates(conflictAlgorithm = CONFLICT_NONE)
+  fun chainedObserveBulkUpdatesWithDefaultConflictCommitBothBatches() = assertChainedBulkUpdates(
+    conflictAlgorithm = CONFLICT_NONE
+  )
 
   @Test
-  fun chainedObserveBulkUpdatesWithConflictIgnoreCommitBothBatches() =
-    assertChainedBulkUpdates(conflictAlgorithm = CONFLICT_IGNORE)
+  fun chainedObserveBulkUpdatesWithConflictIgnoreCommitBothBatches() = assertChainedBulkUpdates(
+    conflictAlgorithm = CONFLICT_IGNORE
+  )
 
-  private fun assertDisposedBulkUpdate(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertDisposedBulkUpdate(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkUpdateModelCase<*> -> assertRecursiveDisposedBulkUpdate(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -156,7 +164,9 @@ internal class BulkUpdateReactiveLifecycleTest(
     }
   }
 
-  private fun assertRepeatedSubscriptions(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertRepeatedSubscriptions(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkUpdateModelCase<*> -> assertRecursiveRepeatedSubscriptions(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm
@@ -197,7 +207,8 @@ internal class BulkUpdateReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(1)
+    assertThat(values.traversalCount)
+      .isEqualTo(1)
     assertRowsIgnoringOrder(
       table = modelCase.table,
       expected = firstValues.map(modelCase::expectedAfterUpdate)
@@ -206,7 +217,8 @@ internal class BulkUpdateReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(2)
+    assertThat(values.traversalCount)
+      .isEqualTo(2)
     assertRowsIgnoringOrder(
       table = modelCase.table,
       expected = secondValues.map(modelCase::expectedAfterUpdate)
@@ -243,7 +255,8 @@ internal class BulkUpdateReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(1)
+    assertThat(values.traversalCount)
+      .isEqualTo(1)
     val firstExpectedValues = firstValues.map(modelCase::expectedAfterUpdate)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
@@ -259,7 +272,8 @@ internal class BulkUpdateReactiveLifecycleTest(
     operation
       .record()
       .assertResult()
-    assertThat(values.traversalCount).isEqualTo(2)
+    assertThat(values.traversalCount)
+      .isEqualTo(2)
     val secondExpectedValues = secondValues.map(modelCase::expectedAfterUpdate)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
@@ -273,7 +287,9 @@ internal class BulkUpdateReactiveLifecycleTest(
     )
   }
 
-  private fun assertChainedBulkUpdates(conflictAlgorithm: Int) = when (modelCase) {
+  private fun assertChainedBulkUpdates(
+    conflictAlgorithm: Int
+  ) = when (modelCase) {
     is RecursiveBulkUpdateModelCase<*> -> assertRecursiveChainedBulkUpdates(
       modelCase = modelCase,
       conflictAlgorithm = conflictAlgorithm

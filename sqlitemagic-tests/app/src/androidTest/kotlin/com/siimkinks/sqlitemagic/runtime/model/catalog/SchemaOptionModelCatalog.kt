@@ -11,6 +11,7 @@ internal object SchemaOptionModelCatalog {
 
   const val temporaryWithoutRowIdTableName = "temporary_without_row_id_entity"
   const val temporaryAccountEntryTableName = "temporary_account_entry"
+
   val temporaryTableNames = listOf(
     temporaryWithoutRowIdTableName,
     temporaryAccountEntryTableName

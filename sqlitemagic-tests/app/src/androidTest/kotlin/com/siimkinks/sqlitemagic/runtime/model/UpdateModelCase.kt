@@ -4,7 +4,10 @@ import com.siimkinks.sqlitemagic.runtime.support.ReactiveAdapter
 import com.siimkinks.sqlitemagic.runtime.support.ReactiveCompletion
 
 interface UpdateModelCase<T> : InsertModelCase<T> {
-  fun updatedValue(value: T, sequence: Int): T
+  fun updatedValue(
+    value: T,
+    sequence: Int
+  ): T
 
   fun executeUpdate(
     value: T,
@@ -17,5 +20,7 @@ interface UpdateModelCase<T> : InsertModelCase<T> {
     conflictAlgorithm: Int? = null
   ): ReactiveCompletion
 
-  fun expectedAfterUpdate(value: T): T = value
+  fun expectedAfterUpdate(
+    value: T
+  ): T = value
 }

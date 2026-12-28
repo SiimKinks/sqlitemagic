@@ -29,8 +29,13 @@ internal class RelationshipBackedIdRuntimeTest {
         "SELECT value, typeof(value) FROM leaf_id",
         "SELECT id, typeof(id) FROM relationship_id",
         "SELECT owner_id, relationship_id, typeof(relationship_id) FROM relationship_owner"
-      ).map { queryRows(sql = it).single() }
-    ).isEqualTo(
+      )
+      .map {
+        queryRows(sql = it)
+          .single()
+      }
+    )
+    .isEqualTo(
       listOf(
         listOf(leafValue, "text"),
         listOf(leafValue, "text"),
@@ -48,20 +53,26 @@ internal class RelationshipBackedIdRuntimeTest {
         .FROM(RELATIONSHIP_OWNER)
         .WHERE(RELATIONSHIP_OWNER.OWNER_ID IS owner.ownerId)
         .execute()
-    ).containsExactly(owner)
+    )
+    .containsExactly(owner)
     assertThat(
       SELECT
         .FROM(RELATIONSHIP_OWNER)
         .WHERE(RELATIONSHIP_OWNER.RELATIONSHIP_ID IS owner.relationshipId.id)
         .execute()
-    ).containsExactly(owner)
+    )
+    .containsExactly(owner)
   }
 
   @Test
   fun nullLeafValueFailsOwnerInsertWithFocusedRelationshipMessage() {
     val owner = RelationshipOwner(
       ownerId = "owner-null-leaf",
-      relationshipId = RelationshipId(id = LeafId(value = null)),
+      relationshipId = RelationshipId(
+        id = LeafId(
+          value = null
+        )
+      ),
       value = "owner-value"
     )
 
@@ -78,7 +89,8 @@ internal class RelationshipBackedIdRuntimeTest {
       SELECT
         .FROM(RELATIONSHIP_OWNER)
         .execute()
-    ).isEmpty()
+    )
+    .isEmpty()
   }
 
   private fun seedOwner(): RelationshipOwner {

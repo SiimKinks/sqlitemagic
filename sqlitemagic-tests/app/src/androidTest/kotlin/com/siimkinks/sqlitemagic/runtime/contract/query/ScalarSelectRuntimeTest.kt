@@ -54,7 +54,8 @@ internal class ScalarSelectRuntimeTest {
       )
     }
     val storage = SCALAR_STORAGE_ENTITY AS "grouped storage"
-    val grouped = SELECT.COLUMN(storage.LONG_VALUE)
+    val grouped = SELECT
+      .COLUMN(storage.LONG_VALUE)
       .FROM(storage)
       .WHERE(
         """"grouped storage"."long_value" > ?"""
@@ -68,26 +69,37 @@ internal class ScalarSelectRuntimeTest {
           .observes(storage)
       )
       .ORDER_BY(storage.LONG_VALUE.DESC())
-    assertThat(grouped.execute()).isEqualTo(listOf(9007199254740993L, 7L, 5L))
+    assertThat(grouped.execute())
+      .isEqualTo(listOf(9007199254740993L, 7L, 5L))
     assertThat(
-      grouped.takeFirst()
+      grouped
+        .takeFirst()
         .execute()
-    ).isEqualTo(9007199254740993L)
+    )
+    .isEqualTo(9007199254740993L)
     assertThat(
-      grouped.count()
+      grouped
+        .count()
         .execute()
-    ).isEqualTo(3L)
-    val paginated = grouped.LIMIT(2)
+    )
+    .isEqualTo(3L)
+    val paginated = grouped
+      .LIMIT(2)
       .OFFSET(1)
-    assertThat(paginated.execute()).isEqualTo(listOf(7L, 5L))
+    assertThat(paginated.execute())
+      .isEqualTo(listOf(7L, 5L))
     assertThat(
-      paginated.count()
+      paginated
+        .count()
         .execute()
-    ).isEqualTo(2L)
+    )
+    .isEqualTo(2L)
     assertThat(
-      paginated.takeFirst()
+      paginated
+        .takeFirst()
         .execute()
-    ).isEqualTo(7L)
+    )
+    .isEqualTo(7L)
   }
 
   @Test
@@ -102,20 +114,28 @@ internal class ScalarSelectRuntimeTest {
 
     assertThat(
       listOf(
-        SELECT.COLUMN(SCALAR_STORAGE_ENTITY.LONG_VALUE)
+        SELECT
+          .COLUMN(SCALAR_STORAGE_ENTITY.LONG_VALUE)
           .FROM(SCALAR_STORAGE_ENTITY),
-        SELECT.COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_LONG)
+        SELECT
+          .COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_LONG)
           .FROM(SCALAR_STORAGE_ENTITY),
-        SELECT.COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_BYTE_ARRAY)
+        SELECT
+          .COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_BYTE_ARRAY)
           .FROM(SCALAR_STORAGE_ENTITY),
-        SELECT.COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_BOXED_BYTE_ARRAY)
+        SELECT
+          .COLUMN(SCALAR_STORAGE_ENTITY.NULLABLE_BOXED_BYTE_ARRAY)
           .FROM(SCALAR_STORAGE_ENTITY),
-        SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN)
+        SELECT
+          .COLUMN(SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN)
           .FROM(SIMPLE_MUTABLE_ENTITY),
-        SELECT.COLUMN(SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN)
+        SELECT
+          .COLUMN(SIMPLE_MUTABLE_ENTITY.BOXED_BOOLEAN)
           .FROM(SIMPLE_MUTABLE_ENTITY)
-      ).map(SelectQuery<*, *>::execute)
-    ).isEqualTo(
+      )
+      .map(SelectQuery<*, *>::execute)
+    )
+    .isEqualTo(
       listOf(
         listOf(7L),
         listOf(null),
@@ -152,28 +172,37 @@ internal class ScalarSelectRuntimeTest {
       nullableBoxedByteArray = null
     )
     insertedResult(
-      result = row.insert()
+      result = row
+        .insert()
         .execute(),
       modelName = "ScalarStorageEntity"
     )
     val alias = SCALAR_STORAGE_ENTITY AS "storage alias"
     assertThat(
-      SELECT.COLUMN(alias.LONG_VALUE)
+      SELECT
+        .COLUMN(alias.LONG_VALUE)
         .FROM(alias)
         .execute()
-    ).isEqualTo(listOf(9007199254740993L))
+    )
+    .isEqualTo(listOf(9007199254740993L))
     assertThat(
       SELECT
-        .COLUMNS(SCALAR_STORAGE_ENTITY.LONG_VALUE, SCALAR_STORAGE_ENTITY.NULLABLE_LONG)
+        .COLUMNS(
+          SCALAR_STORAGE_ENTITY.LONG_VALUE,
+          SCALAR_STORAGE_ENTITY.NULLABLE_LONG
+        )
         .FROM(SCALAR_STORAGE_ENTITY)
         .execute()
-    ).isEqualTo(listOf(Row2(9007199254740993L, null)))
+    )
+    .isEqualTo(listOf(Row2(9007199254740993L, null)))
     assertThat(
-      SELECT.COLUMN(SCALAR_STORAGE_ENTITY.ID)
+      SELECT
+        .COLUMN(SCALAR_STORAGE_ENTITY.ID)
         .FROM(SCALAR_STORAGE_ENTITY)
         .execute()
         .single()
-    ).isEqualTo(row.id)
+    )
+    .isEqualTo(row.id)
     val cases = listOf(
       StorageCase(
         label = "generated exact integer",
@@ -202,7 +231,8 @@ internal class ScalarSelectRuntimeTest {
     )
     for (case in cases) {
       val actual = storageCell(
-        SELECT.COLUMN(case.expression)
+        SELECT
+          .COLUMN(case.expression)
           .FROM(SCALAR_STORAGE_ENTITY)
       )
       assertWithMessage(case.label)
@@ -215,26 +245,43 @@ internal class ScalarSelectRuntimeTest {
   fun generatedCustomFieldsReadDecoderNullsByPropertyNullability() {
     val modelCase = runtimeCase
     insertedResult(
-      result = modelCase.insert(modelCase.newValue(1))
+      result = modelCase
+        .insert(modelCase.newValue(1))
         .execute(),
       modelName = modelCase.name
     )
-    val owned = SELECT.COLUMN(TRANSFORMER_RUNTIME_ENTITY.OWNED_TOKEN)
+    val owned = SELECT
+      .COLUMN(TRANSFORMER_RUNTIME_ENTITY.OWNED_TOKEN)
       .FROM(TRANSFORMER_RUNTIME_ENTITY)
-    val nullable = SELECT.COLUMN(TRANSFORMER_RUNTIME_ENTITY.NULLABLE_TOKEN)
+    val nullable = SELECT
+      .COLUMN(TRANSFORMER_RUNTIME_ENTITY.NULLABLE_TOKEN)
       .FROM(TRANSFORMER_RUNTIME_ENTITY)
-    assertThat(owned.execute()).isEqualTo(listOf(OwnedToken("owned-1")))
+    assertThat(owned.execute())
+      .isEqualTo(listOf(OwnedToken("owned-1")))
     assertThat(
-      owned.readAs(STRING)
+      owned
+        .readAs(STRING)
         .execute()
-    ).isEqualTo(listOf("owned-1"))
+    )
+    .isEqualTo(listOf("owned-1"))
     assertThat(
-      SELECT.COLUMN(TRANSFORMER_RUNTIME_ENTITY.EXTERNAL_TOKEN)
+      SELECT
+        .COLUMN(TRANSFORMER_RUNTIME_ENTITY.EXTERNAL_TOKEN)
         .FROM(TRANSFORMER_RUNTIME_ENTITY)
         .execute()
-    ).isEqualTo(listOf(modelCase.newValue(1).externalToken))
-    withDefaultWriter { it.execSQL("UPDATE transformer_runtime_entity SET nullable_token=NULL") }
-    assertThat(nullable.execute()).isEqualTo(listOf(null))
+    )
+    .isEqualTo(
+      listOf(
+        modelCase
+          .newValue(1)
+          .externalToken
+      )
+    )
+    withDefaultWriter {
+      it.execSQL("UPDATE transformer_runtime_entity SET nullable_token=NULL")
+    }
+    assertThat(nullable.execute())
+      .isEqualTo(listOf(null))
     withDefaultWriter {
       it.execSQL("UPDATE transformer_runtime_entity SET owned_token='reject', nullable_token='reject'")
     }
@@ -246,10 +293,13 @@ internal class ScalarSelectRuntimeTest {
             "returned null for required property ownedToken"
       )
     assertThat(
-      owned.readAs(STRING)
+      owned
+        .readAs(STRING)
         .execute()
-    ).isEqualTo(listOf("reject"))
-    assertThat(nullable.execute()).isEqualTo(listOf(null))
+    )
+    .isEqualTo(listOf("reject"))
+    assertThat(nullable.execute())
+      .isEqualTo(listOf(null))
   }
 
   @Test
@@ -289,7 +339,8 @@ internal class ScalarSelectRuntimeTest {
       ),
       StorageCase(
         label = "blob",
-        expression = byteArrayOf(0, 1, -1).asValue(),
+        expression = byteArrayOf(0, 1, -1)
+          .asValue(),
         expected = StorageCell(
           kind = SQLITE_DATA_BLOB,
           value = listOf<Byte>(0, 1, -1)
@@ -297,7 +348,8 @@ internal class ScalarSelectRuntimeTest {
       ),
       StorageCase(
         label = "byte is blob",
-        expression = 42.toByte()
+        expression = 42
+          .toByte()
           .asValue(),
         expected = StorageCell(
           kind = SQLITE_DATA_BLOB,
@@ -312,54 +364,70 @@ internal class ScalarSelectRuntimeTest {
         .isEqualTo(case.expected)
     }
     assertThat(
-      SELECT.COLUMN(9007199254740993L.asValue())
+      SELECT
+        .COLUMN(9007199254740993L.asValue())
         .execute()
-    ).isEqualTo(listOf(9007199254740993L))
+    )
+    .isEqualTo(listOf(9007199254740993L))
     assertThat(
-      SELECT.COLUMN(9007199254740993L.asValue())
+      SELECT
+        .COLUMN(9007199254740993L.asValue())
         .readAs(NUMBER)
         .execute()
-    ).isEqualTo(listOf(9007199254740993L))
+    )
+    .isEqualTo(listOf(9007199254740993L))
     assertThat(
-      SELECT.COLUMN(1.25.asValue())
+      SELECT
+        .COLUMN(1.25.asValue())
         .readAs(NUMBER)
         .execute()
-    ).isEqualTo(listOf(1.25))
+    )
+    .isEqualTo(listOf(1.25))
     assertThat(
-      SELECT.COLUMN(NULL)
+      SELECT
+        .COLUMN(NULL)
         .readAs(LONG)
         .execute()
-    ).isEqualTo(listOf(null))
+    )
+    .isEqualTo(listOf(null))
   }
 
   @Test
   fun generatedCodecOwnsEncodingAndDirectNullDecoding() {
     val value = listOf(ParameterizedToken("a"), ParameterizedToken("b"))
     val query = SELECT.COLUMN(value.asValue())
-    assertThat(storageCell(query))
-      .isEqualTo(
-        StorageCell(
-          kind = SQLITE_DATA_TEXT,
-          value = "a|b"
-        )
+    assertThat(storageCell(query)).isEqualTo(
+      StorageCell(
+        kind = SQLITE_DATA_TEXT,
+        value = "a|b"
       )
-    assertThat(query.execute()).isEqualTo(listOf(value))
+    )
+    assertThat(query.execute())
+      .isEqualTo(listOf(value))
     assertThat(
-      SELECT.COLUMN("'a|b'".expr(SqlType.LIST_PARAMETERIZED_TOKEN))
+      SELECT
+        .COLUMN("'a|b'".expr(SqlType.LIST_PARAMETERIZED_TOKEN))
         .execute()
-    ).isEqualTo(listOf(value))
+    )
+    .isEqualTo(listOf(value))
     assertThat(
-      SELECT.COLUMN("NULL".expr(SqlType.OWNED_TOKEN))
+      SELECT
+        .COLUMN("NULL".expr(SqlType.OWNED_TOKEN))
         .execute()
-    ).isEqualTo(listOf(OwnedToken("sentinel")))
+    )
+    .isEqualTo(listOf(OwnedToken("sentinel")))
     assertThat(
-      SELECT.COLUMN("NULL".expr(SqlType.OWNED_TOKEN.nullable))
+      SELECT
+        .COLUMN("NULL".expr(SqlType.OWNED_TOKEN.nullable))
         .execute()
-    ).isEqualTo(listOf(null))
+    )
+    .isEqualTo(listOf(null))
     assertThat(
-      SELECT.COLUMN("'reject'".expr(SqlType.OWNED_TOKEN))
+      SELECT
+        .COLUMN("'reject'".expr(SqlType.OWNED_TOKEN))
         .execute()
-    ).isEqualTo(listOf(null))
+    )
+    .isEqualTo(listOf(null))
   }
 
   private class StorageCase(
@@ -368,7 +436,10 @@ internal class ScalarSelectRuntimeTest {
     val expected: StorageCell
   )
 
-  private data class StorageCell(val kind: Int, val value: Any?)
+  private data class StorageCell(
+    val kind: Int,
+    val value: Any?
+  )
 
   private fun storageCell(query: SelectQuery<*, *>): StorageCell {
     val compiled = query.compile()
@@ -389,7 +460,9 @@ internal class ScalarSelectRuntimeTest {
               SQLITE_DATA_INTEGER -> statement.getLong(0)
               SQLITE_DATA_FLOAT -> statement.getDouble(0)
               SQLITE_DATA_TEXT -> statement.getText(0)
-              else -> statement.getBlob(0).toList()
+              else -> statement
+                .getBlob(0)
+                .toList()
             }
           )
         }

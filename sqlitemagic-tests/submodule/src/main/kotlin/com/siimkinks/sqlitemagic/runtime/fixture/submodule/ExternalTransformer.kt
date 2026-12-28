@@ -10,5 +10,7 @@ object ExternalTransformer {
   fun externalTokenToDb(value: ExternalToken): String = value.value
 
   @DbValueToObject
-  fun dbToExternalToken(value: String): ExternalToken = ExternalToken(value)
+  fun dbToExternalToken(
+    value: String
+  ): ExternalToken = ExternalToken(value)
 }

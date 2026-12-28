@@ -86,7 +86,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
     terminal: OperationTerminal
   ) {
     modelCase.seed()
-    val persisted = captureRows(table = modelCase.table).single()
+    val persisted = captureRows(table = modelCase.table)
+      .single()
     val before = captureDatabaseSnapshot(modelCase = modelCase)
     val observer = observeRows(
       adapter = adapter,
@@ -104,7 +105,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
           value = candidate,
           terminal = terminal
         )
-      ).isEqualTo(EntityInsertResult.Ignored)
+      )
+      .isEqualTo(EntityInsertResult.Ignored)
       assertNoRefresh(
         observer = observer,
         expected = before.parents
@@ -162,7 +164,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
     terminal: OperationTerminal
   ) {
     modelCase.seed()
-    val persisted = captureRows(table = modelCase.table).single()
+    val persisted = captureRows(table = modelCase.table)
+      .single()
     val before = captureDatabaseSnapshot(modelCase = modelCase)
     val observer = observeRows(
       adapter = adapter,
@@ -180,7 +183,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
           value = candidate,
           terminal = terminal
         )
-      ).isEqualTo(EntityPersistResult.Ignored)
+      )
+      .isEqualTo(EntityPersistResult.Ignored)
       assertNoRefresh(
         observer = observer,
         expected = before.parents
@@ -221,7 +225,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
           value = candidate,
           terminal = terminal
         )
-      ).isEqualTo(EntityPersistResult.Ignored)
+      )
+      .isEqualTo(EntityPersistResult.Ignored)
       assertNoRefresh(
         observer = observer,
         expected = before.parents
@@ -247,12 +252,11 @@ internal class DirectSuppressedTriggerInvalidationTest(
         .execute()
     },
     observe = {
-      adapter
-        .observe(
-          modelCase
-            .insert(value = value)
-            .withConflictAlgorithm(CONFLICT_IGNORE)
-        )
+      adapter.observe(
+        modelCase
+          .insert(value = value)
+          .withConflictAlgorithm(CONFLICT_IGNORE)
+      )
     }
   )
 
@@ -267,7 +271,8 @@ internal class DirectSuppressedTriggerInvalidationTest(
           .update(value = value)
           .withConflictAlgorithm(CONFLICT_IGNORE)
           .execute()
-      ).isFalse()
+      )
+      .isFalse()
       OBSERVE -> adapter
         .observe(
           modelCase
@@ -290,12 +295,11 @@ internal class DirectSuppressedTriggerInvalidationTest(
         .execute()
     },
     observe = {
-      adapter
-        .observe(
-          modelCase
-            .persist(value = value)
-            .withConflictAlgorithm(CONFLICT_IGNORE)
-        )
+      adapter.observe(
+        modelCase
+          .persist(value = value)
+          .withConflictAlgorithm(CONFLICT_IGNORE)
+      )
     }
   )
 

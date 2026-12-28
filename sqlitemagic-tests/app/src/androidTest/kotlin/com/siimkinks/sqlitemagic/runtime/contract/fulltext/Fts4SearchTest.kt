@@ -42,6 +42,7 @@ internal class Fts4SearchTest {
     id = 1,
     name = "Frank"
   )
+
   private val dune = Letter(
     id = 1,
     subject = "Dune",
@@ -50,6 +51,7 @@ internal class Fts4SearchTest {
     language = 0,
     author = frank
   )
+
   private val sands = Letter(
     id = 2,
     subject = "Sands",
@@ -58,6 +60,7 @@ internal class Fts4SearchTest {
     language = 0,
     author = frank
   )
+
   private val duna = Letter(
     id = 3,
     subject = "Duna",
@@ -75,7 +78,11 @@ internal class Fts4SearchTest {
     seed()
 
     val hits = SELECT
-      .COLUMNS(LETTER, SNIPPET(LETTER_FTS.BODY, "[", "]", "…", 4), OFFSETS(LETTER_FTS))
+      .COLUMNS(
+        LETTER,
+        SNIPPET(LETTER_FTS.BODY, "[", "]", "…", 4),
+        OFFSETS(LETTER_FTS)
+      )
       .FROM(LETTER)
       .WHERE(LETTER_FTS MATCH "run* OR sands")
       .ORDER_BY(LETTER.ID.ASC())
@@ -103,10 +110,12 @@ internal class Fts4SearchTest {
       "language 0" to (LETTER_FTS MATCH "dune"),
       "language 1" to ((LETTER_FTS MATCH "dune") AND (LETTER_FTS.LANGUAGE IS 1)),
       "unindexed column" to (LETTER_FTS MATCH "melange"),
-      "stemmed prefix of free text" to (LETTER_FTS MATCH LETTER_FTS.terms(
-        text = "deserts plan",
-        prefix = true
-      )),
+      "stemmed prefix of free text" to (
+        LETTER_FTS MATCH LETTER_FTS.terms(
+          text = "deserts plan",
+          prefix = true
+        )
+      ),
       "syntax in free text" to (LETTER_FTS MATCH LETTER_FTS.terms("""dune OR "sands" -""")),
       "quoted free text" to (LETTER_FTS MATCH LETTER_FTS.terms(""""Sands"""")),
       "column filter" to (LETTER_FTS.SUBJECT MATCH "desert")
@@ -121,7 +130,8 @@ internal class Fts4SearchTest {
           .ORDER_BY(LETTER.ID.ASC())
           .execute()
       }
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "language 0" to listOf(1L),
         "language 1" to listOf(3L),
@@ -144,8 +154,7 @@ internal class Fts4SearchTest {
       )
       .update()
       .execute()
-    duna
-      .copy(language = 0)
+    duna.copy(language = 0)
       .update()
       .execute()
     sands
@@ -167,7 +176,8 @@ internal class Fts4SearchTest {
           .count()
           .execute()
       }
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "old subject" to 0L,
         "new subject" to 1L,
@@ -181,10 +191,17 @@ internal class Fts4SearchTest {
         .FROM(LETTER_FTS)
         .WHERE(LETTER_FTS MATCH "arrakis")
         .execute()
-    ).isEqualTo(listOf(Row2(1L, "spice")))
+    )
+    .isEqualTo(listOf(Row2(1L, "spice")))
     assertThat(
-      listOf(LETTER_FTS.integrityCheck(), LETTER_FTS.rebuild(), LETTER_FTS.optimize()).map { it.execute() }
-    ).isEqualTo(listOf(1, 2, 1))
+      listOf(
+        LETTER_FTS.integrityCheck(),
+        LETTER_FTS.rebuild(),
+        LETTER_FTS.optimize()
+      )
+      .map { it.execute() }
+    )
+    .isEqualTo(listOf(1, 2, 1))
   }
 
   @Test
@@ -218,11 +235,16 @@ internal class Fts4SearchTest {
         title = "Groceries",
         text = "Sail the sea"
       )
-        .update()
-        .conflictAlgorithm(CONFLICT_IGNORE)
+      .update()
+      .conflictAlgorithm(CONFLICT_IGNORE)
+      .execute(),
+      renamed(CONFLICT_IGNORE)
         .execute(),
-      renamed(CONFLICT_IGNORE).execute(),
-      runCatching { renamed(CONFLICT_FAIL).execute() }.isFailure
+      runCatching {
+        renamed(CONFLICT_FAIL)
+          .execute()
+      }
+      .isFailure
     )
 
     assertThat(
@@ -239,7 +261,8 @@ internal class Fts4SearchTest {
           .integrityCheck()
           .execute()
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       Triple(
         listOf(false, 0, true),
         listOf(listOf(1L), emptyList()),
@@ -285,17 +308,17 @@ internal class Fts4SearchTest {
         title = "Trip",
         text = "Sail the sea"
       )
-        .insert()
-        .conflictAlgorithm(CONFLICT_REPLACE)
-        .execute(),
+      .insert()
+      .conflictAlgorithm(CONFLICT_REPLACE)
+      .execute(),
       Memo(
         code = "b",
         title = "Trip",
         text = "Buy figs"
       )
-        .update()
-        .conflictAlgorithm(CONFLICT_REPLACE)
-        .execute()
+      .update()
+      .conflictAlgorithm(CONFLICT_REPLACE)
+      .execute()
     )
     val memoSearches = mapOf(
       "memo replaced by an insert" to "desert",
@@ -318,9 +341,11 @@ internal class Fts4SearchTest {
             .WHERE(MEMO_FTS MATCH query)
             .execute()
         },
-        listOf(LETTER_FTS.integrityCheck(), MEMO_FTS.integrityCheck()).map { it.execute() }
+        listOf(LETTER_FTS.integrityCheck(), MEMO_FTS.integrityCheck())
+          .map { it.execute() }
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         listOf(
           EntityInsertResult.Inserted(1),
@@ -360,7 +385,8 @@ internal class Fts4SearchTest {
       } to LETTER_FTS
         .integrityCheck()
         .execute()
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "letters of the deleted author" to emptyList(),
         "letter of another author" to listOf(3L)
@@ -423,7 +449,8 @@ internal class Fts4SearchTest {
           .WHERE(MEMO_FTS MATCH "night")
           .execute()
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       mapOf(
         "automatic join" to listOf("b", "a"),
         "explicit join" to listOf("b", "a"),
@@ -461,12 +488,15 @@ internal class Fts4SearchTest {
         language = 0,
         author = frank
       )
-        .persist()
-        .execute()
+      .persist()
+      .execute()
 
       subjects
         .assertNoErrors()
-        .assertValuesOnly(listOf("Dune"), listOf("Dune", "Dune Messiah"))
+        .assertValuesOnly(
+          listOf("Dune"),
+          listOf("Dune", "Dune Messiah")
+        )
     } finally {
       subjects.dispose()
     }
@@ -482,17 +512,19 @@ internal class Fts4SearchTest {
       .sql
 
     val plan = withDefaultWriter { connection ->
-      connection.prepare("EXPLAIN QUERY PLAN $sql").use { statement ->
-        statement.bindText(
-          index = 1,
-          value = "dune"
-        )
-        buildList {
-          while (statement.step()) {
-            add(statement.getText(3))
+      connection
+        .prepare("EXPLAIN QUERY PLAN $sql")
+        .use { statement ->
+          statement.bindText(
+            index = 1,
+            value = "dune"
+          )
+          buildList {
+            while (statement.step()) {
+              add(statement.getText(3))
+            }
           }
         }
-      }
     }
 
     assertThat(plan).isEqualTo(

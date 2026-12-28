@@ -31,11 +31,38 @@ internal class RowIdRuntimeTest {
   @Test
   fun insertsAssignRowIdsThatUpdatesAndPersistsKeep() {
     val results = listOf(
-      RowIdEntity(id = "a", value = "a").insert().execute(),
-      RowIdEntity(id = "b", value = "b").insert().execute(),
-      RowIdEntity(id = "a", value = "a2").update().execute(),
-      RowIdEntity(id = "b", rowId = 99, value = "b2").persist().execute(),
-      RowIdEntity(id = "c", rowId = 99, value = "c").persist().execute()
+      RowIdEntity(
+        id = "a",
+        value = "a"
+      )
+      .insert()
+      .execute(),
+      RowIdEntity(
+        id = "b",
+        value = "b"
+      )
+      .insert()
+      .execute(),
+      RowIdEntity(
+        id = "a",
+        value = "a2"
+      )
+      .update()
+      .execute(),
+      RowIdEntity(
+        id = "b",
+        rowId = 99,
+        value = "b2"
+      )
+      .persist()
+      .execute(),
+      RowIdEntity(
+        id = "c",
+        rowId = 99,
+        value = "c"
+      )
+      .persist()
+      .execute()
     )
 
     assertThat(results to rows()).isEqualTo(
@@ -46,40 +73,88 @@ internal class RowIdRuntimeTest {
         EntityPersistResult.Updated,
         EntityPersistResult.Inserted(3)
       ) to listOf(
-        RowIdEntity(id = "a", rowId = 1, value = "a2"),
-        RowIdEntity(id = "b", rowId = 2, value = "b2"),
-        RowIdEntity(id = "c", rowId = 3, value = "c")
+        RowIdEntity(
+          id = "a",
+          rowId = 1,
+          value = "a2"
+        ),
+        RowIdEntity(
+          id = "b",
+          rowId = 2,
+          value = "b2"
+        ),
+        RowIdEntity(
+          id = "c",
+          rowId = 3,
+          value = "c"
+        )
       )
     )
   }
 
   @Test
   fun aMutableEntityGetsItsRowIdAssigned() {
-    val single = MutableRowIdEntity(id = "a", value = "a")
-    val bulk = listOf(
-      MutableRowIdEntity(id = "b", value = "b"),
-      MutableRowIdEntity(id = "c", value = "c")
+    val single = MutableRowIdEntity(
+      id = "a",
+      value = "a"
     )
-    single.insert().execute()
-    MutableRowIdEntitys.insert(bulk).execute()
+    val bulk = listOf(
+      MutableRowIdEntity(
+        id = "b",
+        value = "b"
+      ),
+      MutableRowIdEntity(
+        id = "c",
+        value = "c"
+      )
+    )
+    single
+      .insert()
+      .execute()
+    MutableRowIdEntitys
+      .insert(bulk)
+      .execute()
 
-    assertThat((listOf(single) + bulk).map(MutableRowIdEntity::rowId)).containsExactly(1L, 2L, 3L).inOrder()
+    assertThat((listOf(single) + bulk).map(MutableRowIdEntity::rowId))
+      .containsExactly(1L, 2L, 3L)
+      .inOrder()
   }
 
   @Test
   fun replacingARowGivesItANewRowId() {
-    RowIdEntity(id = "a", value = "a").insert().execute()
-    RowIdEntity(id = "b", value = "b").insert().execute()
+    RowIdEntity(
+      id = "a",
+      value = "a"
+    )
+    .insert()
+    .execute()
+    RowIdEntity(
+      id = "b",
+      value = "b"
+    )
+    .insert()
+    .execute()
 
-    val result = RowIdEntity(id = "a", value = "a2")
-      .insert()
-      .conflictAlgorithm(CONFLICT_REPLACE)
-      .execute()
+    val result = RowIdEntity(
+      id = "a",
+      value = "a2"
+    )
+    .insert()
+    .conflictAlgorithm(CONFLICT_REPLACE)
+    .execute()
 
     assertThat(result to rows()).isEqualTo(
       EntityInsertResult.Inserted(3) to listOf(
-        RowIdEntity(id = "a", rowId = 3, value = "a2"),
-        RowIdEntity(id = "b", rowId = 2, value = "b")
+        RowIdEntity(
+          id = "a",
+          rowId = 3,
+          value = "a2"
+        ),
+        RowIdEntity(
+          id = "b",
+          rowId = 2,
+          value = "b"
+        )
       )
     )
   }
@@ -87,11 +162,14 @@ internal class RowIdRuntimeTest {
   @Test
   fun childrenReferenceTheIdAndCascadeWithIt() {
     RowIdChild(
-      parent = RowIdEntity(id = "p", value = "parent"),
+      parent = RowIdEntity(
+        id = "p",
+        value = "parent"
+      ),
       label = "child"
     )
-      .insert()
-      .execute()
+    .insert()
+    .execute()
     val children = SELECT
       .FROM(ROW_ID_CHILD)
       .execute()
@@ -99,7 +177,12 @@ internal class RowIdRuntimeTest {
       .COLUMN(ROW_ID_CHILD.PARENT)
       .FROM(ROW_ID_CHILD)
       .execute()
-    RowIdEntity(id = "p", value = "parent").delete().execute()
+    RowIdEntity(
+      id = "p",
+      value = "parent"
+    )
+    .delete()
+    .execute()
 
     assertThat(
       listOf(
@@ -109,12 +192,17 @@ internal class RowIdRuntimeTest {
           .FROM(ROW_ID_CHILD)
           .execute()
       )
-    ).isEqualTo(
+    )
+    .isEqualTo(
       listOf(
         listOf(
           RowIdChild(
             id = 1,
-            parent = RowIdEntity(id = "p", rowId = 1, value = "parent"),
+            parent = RowIdEntity(
+              id = "p",
+              rowId = 1,
+              value = "parent"
+            ),
             label = "child"
           )
         ),
@@ -126,8 +214,18 @@ internal class RowIdRuntimeTest {
 
   @Test
   fun selectsAndFiltersByTheRowId() {
-    RowIdEntity(id = "a", value = "a").insert().execute()
-    RowIdEntity(id = "b", value = "b").insert().execute()
+    RowIdEntity(
+      id = "a",
+      value = "a"
+    )
+    .insert()
+    .execute()
+    RowIdEntity(
+      id = "b",
+      value = "b"
+    )
+    .insert()
+    .execute()
 
     val rowIds = SELECT
       .COLUMN(ROW_ID_ENTITY.ROW_ID)
@@ -140,14 +238,30 @@ internal class RowIdRuntimeTest {
       .execute()
 
     assertThat(rowIds to byRowId).isEqualTo(
-      listOf(2L, 1L) to listOf(RowIdEntity(id = "b", rowId = 2, value = "b"))
+      listOf(2L, 1L) to listOf(
+        RowIdEntity(
+          id = "b",
+          rowId = 2,
+          value = "b"
+        )
+      )
     )
   }
 
   @Test
   fun anUpsertOnTheIdKeepsTheRowId() {
-    RowIdEntity(id = "a", value = "a").insert().execute()
-    RowIdEntity(id = "b", value = "b").insert().execute()
+    RowIdEntity(
+      id = "a",
+      value = "a"
+    )
+    .insert()
+    .execute()
+    RowIdEntity(
+      id = "b",
+      value = "b"
+    )
+    .insert()
+    .execute()
     val upsert = INSERT
       .INTO(ROW_ID_ENTITY)
       .COLUMNS(ROW_ID_ENTITY.ID, ROW_ID_ENTITY.VALUE)
@@ -164,12 +278,22 @@ internal class RowIdRuntimeTest {
         upsert.execute()
         assertThat(rows()).isEqualTo(
           listOf(
-            RowIdEntity(id = "a", rowId = 1, value = "a2"),
-            RowIdEntity(id = "b", rowId = 2, value = "b")
+            RowIdEntity(
+              id = "a",
+              rowId = 1,
+              value = "a2"
+            ),
+            RowIdEntity(
+              id = "b",
+              rowId = 2,
+              value = "b"
+            )
           )
         )
       }
-      else -> assertSqliteRejects(containing = "syntax error") { upsert.execute() }
+      else -> assertSqliteRejects(containing = "syntax error") {
+        upsert.execute()
+      }
     }
   }
 

@@ -26,7 +26,8 @@ internal class OngoingQueryObservationTest(
   fun onlyRelevantInsertRefreshesTheList() {
     val observer = adapter
       .runQuery(
-        SELECT.FROM(SIMPLE_MUTABLE_ENTITY)
+        SELECT
+          .FROM(SIMPLE_MUTABLE_ENTITY)
           .ORDER_BY(SIMPLE_MUTABLE_ENTITY.ID.ASC())
       )
       .record()
@@ -37,10 +38,7 @@ internal class OngoingQueryObservationTest(
 
       val expected = insertQueryOperatorLifecycleEntity(sequence = 1)
 
-      observer.assertValuesOnly(
-        emptyList(),
-        listOf(expected)
-      )
+      observer.assertValuesOnly(emptyList(), listOf(expected))
     } finally {
       observer.dispose()
     }
@@ -50,9 +48,11 @@ internal class OngoingQueryObservationTest(
   fun sqlExecutionErrorIsDelivered() {
     adapter
       .runQuery(
-        SELECT.FROM(SIMPLE_MUTABLE_ENTITY)
+        SELECT
+          .FROM(SIMPLE_MUTABLE_ENTITY)
           .WHERE(
-            "EXISTS (SELECT 1 FROM missing)".expr(BOOLEAN)
+            "EXISTS (SELECT 1 FROM missing)"
+              .expr(BOOLEAN)
               .observes(SIMPLE_MUTABLE_ENTITY)
           )
       )
@@ -60,7 +60,9 @@ internal class OngoingQueryObservationTest(
       .assertFailure(::isMissingTableError)
   }
 
-  private fun isMissingTableError(error: Throwable) = error.message?.contains("no such table: missing") == true
+  private fun isMissingTableError(
+    error: Throwable
+  ) = error.message?.contains("no such table: missing") == true
 
   companion object {
     @JvmStatic

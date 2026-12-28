@@ -19,7 +19,9 @@ data class StandardOperationBuilders<T>(
 )
 
 interface StandardUpdateModelCase<T> : UpdateModelCase<T> {
-  fun update(value: T): EntityUpdateBuilder
+  fun update(
+    value: T
+  ): EntityUpdateBuilder
 
   override fun executeUpdate(
     value: T,
@@ -39,7 +41,9 @@ interface StandardUpdateModelCase<T> : UpdateModelCase<T> {
 }
 
 interface StandardBulkUpdateModelCase<T> : BulkUpdateModelCase<T>, StandardUpdateModelCase<T> {
-  fun bulkUpdate(values: Iterable<T>): EntityBulkUpdateBuilder
+  fun bulkUpdate(
+    values: Iterable<T>
+  ): EntityBulkUpdateBuilder
 
   override fun executeBulkUpdate(
     values: Iterable<T>,
@@ -59,10 +63,13 @@ interface StandardBulkUpdateModelCase<T> : BulkUpdateModelCase<T>, StandardUpdat
 }
 
 interface StandardPersistModelCase<T> : PersistModelCase<T>, StandardUpdateModelCase<T> {
-  fun persist(value: T): EntityPersistBuilder
+  fun persist(
+    value: T
+  ): EntityPersistBuilder
 
-  override fun executePersist(value: T) = persist(value)
-    .execute()
+  override fun executePersist(
+    value: T
+  ) = persist(value).execute()
 
   override fun observePersist(
     adapter: ReactiveAdapter,
@@ -70,23 +77,34 @@ interface StandardPersistModelCase<T> : PersistModelCase<T>, StandardUpdateModel
   ) = adapter.observe(persist(value))
 }
 
-interface StandardBulkPersistModelCase<T> :
-  BulkPersistModelCase<T>,
-  StandardPersistModelCase<T>,
-  StandardBulkUpdateModelCase<T> {
+interface StandardBulkPersistModelCase<T> : BulkPersistModelCase<T>,
+    StandardPersistModelCase<T>,
+    StandardBulkUpdateModelCase<T> {
   val operationBuilders: StandardOperationBuilders<T>
 
-  override fun insert(value: T): EntityInsertBuilder = operationBuilders.insert(value)
+  override fun insert(
+    value: T
+  ): EntityInsertBuilder = operationBuilders.insert(value)
 
-  override fun bulkInsert(values: List<T>): EntityBulkInsertBuilder = operationBuilders.bulkInsert(values)
+  override fun bulkInsert(
+    values: List<T>
+  ): EntityBulkInsertBuilder = operationBuilders.bulkInsert(values)
 
-  override fun update(value: T): EntityUpdateBuilder = operationBuilders.update(value)
+  override fun update(
+    value: T
+  ): EntityUpdateBuilder = operationBuilders.update(value)
 
-  override fun bulkUpdate(values: Iterable<T>): EntityBulkUpdateBuilder = operationBuilders.bulkUpdate(values)
+  override fun bulkUpdate(
+    values: Iterable<T>
+  ): EntityBulkUpdateBuilder = operationBuilders.bulkUpdate(values)
 
-  override fun persist(value: T): EntityPersistBuilder = operationBuilders.persist(value)
+  override fun persist(
+    value: T
+  ): EntityPersistBuilder = operationBuilders.persist(value)
 
-  fun bulkPersist(values: Iterable<T>): EntityBulkPersistBuilder = operationBuilders.bulkPersist(values)
+  fun bulkPersist(
+    values: Iterable<T>
+  ): EntityBulkPersistBuilder = operationBuilders.bulkPersist(values)
 
   override fun executeBulkPersist(
     values: Iterable<T>,

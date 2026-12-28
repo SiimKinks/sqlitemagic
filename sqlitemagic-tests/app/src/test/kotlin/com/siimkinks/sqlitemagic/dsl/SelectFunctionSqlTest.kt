@@ -23,8 +23,12 @@ internal class SelectFunctionSqlTest {
   fun `unary minus renders SQL`() {
     val count = ENTITY_WITH_RELATIONSHIP.COUNT
     assertEachSql(
-      query = { SELECT COLUMN it FROM ENTITY_WITH_RELATIONSHIP },
-      expected = { """SELECT -("entity_with_relationship"."count" - ?) FROM "main"."entity_with_relationship"""" },
+      query = {
+        SELECT COLUMN it FROM ENTITY_WITH_RELATIONSHIP
+      },
+      expected = {
+        """SELECT -("entity_with_relationship"."count" - ?) FROM "main"."entity_with_relationship""""
+      },
       cases = listOf(
         -(count - 42) to "host value",
         -(count - 42.asValue()) to "value"
@@ -34,15 +38,20 @@ internal class SelectFunctionSqlTest {
 
   @Test
   fun `AVG function renders SQL`() {
-    (SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.ID)
-        FROM IMMUTABLE_VALUE_WITH_FIELDS
-        WHERE ((AVG(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) GREATER_THAN 5555.0)
-        AND (AVG(IMMUTABLE_VALUE_WITH_FIELDS.A_DOUBLE) LESS_THAN 8888.8)))
-      .assertSql(
-        """SELECT "immutable_value_with_fields"."id" FROM "main"."immutable_value_with_fields" WHERE """ +
-            """(AVG("immutable_value_with_fields"."integer") > ?) AND """ +
-            """(AVG("immutable_value_with_fields"."a_double") < ?)"""
-      )
+    (
+      SELECT
+          .COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.ID)
+          FROM IMMUTABLE_VALUE_WITH_FIELDS
+          WHERE (
+            (AVG(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) GREATER_THAN 5555.0) AND
+                (AVG(IMMUTABLE_VALUE_WITH_FIELDS.A_DOUBLE) LESS_THAN 8888.8)
+          )
+    )
+    .assertSql(
+      """SELECT "immutable_value_with_fields"."id" FROM "main"."immutable_value_with_fields" WHERE """ +
+          """(AVG("immutable_value_with_fields"."integer") > ?) AND """ +
+          """(AVG("immutable_value_with_fields"."a_double") < ?)"""
+    )
   }
 
   @Test
@@ -51,16 +60,20 @@ internal class SelectFunctionSqlTest {
     val value = SIMPLE_MUTABLE_ENTITY.VALUE
     val primitiveBoolean = SIMPLE_MUTABLE_ENTITY.PRIMITIVE_BOOLEAN
 
-    (SELECT
-        COLUMN (id CONCAT value)
-        FROM SIMPLE_MUTABLE_ENTITY)
-      .assertSql(
-        """SELECT "simple_mutable_entity"."id" || "simple_mutable_entity"."value" """ +
-            """FROM "main"."simple_mutable_entity""""
-      )
+    (
+      SELECT
+          COLUMN (id CONCAT value)
+          FROM SIMPLE_MUTABLE_ENTITY
+    )
+    .assertSql(
+      """SELECT "simple_mutable_entity"."id" || "simple_mutable_entity"."value" """ +
+          """FROM "main"."simple_mutable_entity""""
+    )
 
     assertEachSql(
-      query = { SELECT COLUMN it FROM SIMPLE_MUTABLE_ENTITY },
+      query = {
+        SELECT COLUMN it FROM SIMPLE_MUTABLE_ENTITY
+      },
       expected = {
         """SELECT ("simple_mutable_entity"."id" || "simple_mutable_entity"."value") || """ +
             """"simple_mutable_entity"."primitive_boolean" FROM "main"."simple_mutable_entity""""
@@ -76,28 +89,36 @@ internal class SelectFunctionSqlTest {
   fun `REPLACE function renders SQL`() {
     val replaced = REPLACE(SIMPLE_MUTABLE_ENTITY.VALUE, "a", "____")
 
-    (SELECT
-        COLUMN replaced
-        FROM SIMPLE_MUTABLE_ENTITY)
-      .assertSql("""SELECT REPLACE("simple_mutable_entity"."value", ?, ?) FROM "main"."simple_mutable_entity"""")
+    (
+      SELECT
+          COLUMN replaced
+          FROM SIMPLE_MUTABLE_ENTITY
+    )
+    .assertSql("""SELECT REPLACE("simple_mutable_entity"."value", ?, ?) FROM "main"."simple_mutable_entity"""")
 
-    (SELECT
-        COLUMN (replaced AS "asd")
-        FROM SIMPLE_MUTABLE_ENTITY)
-      .assertSql(
-        """SELECT REPLACE("simple_mutable_entity"."value", ?, ?) AS "asd" FROM "main"."simple_mutable_entity""""
-      )
+    (
+      SELECT
+          COLUMN (replaced AS "asd")
+          FROM SIMPLE_MUTABLE_ENTITY
+    )
+    .assertSql("""SELECT REPLACE("simple_mutable_entity"."value", ?, ?) AS "asd" FROM "main"."simple_mutable_entity"""")
   }
 
   @Test
   fun `value column renders SQL`() {
-    (SELECT
-        COLUMN (SIMPLE_MUTABLE_ENTITY.ID CONCAT " ".asValue() CONCAT SIMPLE_MUTABLE_ENTITY.VALUE)
-        FROM SIMPLE_MUTABLE_ENTITY)
-      .assertSql(
-        """SELECT ("simple_mutable_entity"."id" || ?) || "simple_mutable_entity"."value" """ +
-            """FROM "main"."simple_mutable_entity""""
-      )
+    (
+      SELECT
+          COLUMN (
+            SIMPLE_MUTABLE_ENTITY.ID
+                CONCAT " ".asValue()
+                CONCAT SIMPLE_MUTABLE_ENTITY.VALUE
+          )
+          FROM SIMPLE_MUTABLE_ENTITY
+    )
+    .assertSql(
+      """SELECT ("simple_mutable_entity"."id" || ?) || "simple_mutable_entity"."value" """ +
+          """FROM "main"."simple_mutable_entity""""
+    )
   }
 
   @Test
@@ -105,13 +126,17 @@ internal class SelectFunctionSqlTest {
     val integer = IMMUTABLE_VALUE_WITH_FIELDS.INTEGER
     val aShort = IMMUTABLE_VALUE_WITH_FIELDS.A_SHORT
     val value = 5L.asValue()
-    val query = { expression: SqlExpression<*, *, *> -> SELECT COLUMN expression FROM IMMUTABLE_VALUE_WITH_FIELDS }
+    val query = { expression: SqlExpression<*, *, *> ->
+      SELECT COLUMN expression FROM IMMUTABLE_VALUE_WITH_FIELDS
+    }
     val select = """SELECT "immutable_value_with_fields"."integer""""
     val from = """FROM "main"."immutable_value_with_fields""""
 
     assertEachSql(
       query = query,
-      expected = { """$select $it "immutable_value_with_fields"."a_short" $from""" },
+      expected = {
+        """$select $it "immutable_value_with_fields"."a_short" $from"""
+      },
       cases = listOf(
         (integer + aShort) to "+",
         (integer - aShort) to "-",
@@ -146,17 +171,21 @@ internal class SelectFunctionSqlTest {
 
   @Test
   fun `chained numeric arithmetic expressions render SQL`() {
-    (SELECT
-        COLUMN ((((1.asValue() + 2) * (5.asValue() - 3)) / 2.0) % 10.0)
-        FROM IMMUTABLE_VALUE_WITH_FIELDS)
-      .assertSql("""SELECT (((? + ?) * (? - ?)) / ?) % ? FROM "main"."immutable_value_with_fields"""")
+    (
+      SELECT
+          COLUMN ((((1.asValue() + 2) * (5.asValue() - 3)) / 2.0) % 10.0)
+          FROM IMMUTABLE_VALUE_WITH_FIELDS
+    )
+    .assertSql("""SELECT (((? + ?) * (? - ?)) / ?) % ? FROM "main"."immutable_value_with_fields"""")
 
-    (SELECT
-        COLUMN ((((IMMUTABLE_VALUE_WITH_FIELDS.INTEGER + 2) * (5.asValue() - 3)) / 2.0) % 10.0)
-        FROM IMMUTABLE_VALUE_WITH_FIELDS)
-      .assertSql(
-        """SELECT ((("immutable_value_with_fields"."integer" + ?) * (? - ?)) / ?) % ? """ +
-            """FROM "main"."immutable_value_with_fields""""
-      )
+    (
+      SELECT
+          COLUMN ((((IMMUTABLE_VALUE_WITH_FIELDS.INTEGER + 2) * (5.asValue() - 3)) / 2.0) % 10.0)
+          FROM IMMUTABLE_VALUE_WITH_FIELDS
+    )
+    .assertSql(
+      """SELECT ((("immutable_value_with_fields"."integer" + ?) * (? - ?)) / ?) % ? """ +
+          """FROM "main"."immutable_value_with_fields""""
+    )
   }
 }

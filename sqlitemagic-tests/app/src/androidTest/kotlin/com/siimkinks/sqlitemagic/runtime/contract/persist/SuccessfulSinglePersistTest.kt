@@ -56,7 +56,9 @@ internal class SuccessfulSinglePersistTest(
   ) {
     val value = modelCase.newValue(sequence = 1)
     val result = terminal.select(
-      execute = { modelCase.executePersist(value = value) },
+      execute = {
+        modelCase.executePersist(value = value)
+      },
       observe = {
         modelCase.observePersist(
           adapter = RxJava2Adapter,
@@ -94,13 +96,16 @@ internal class SuccessfulSinglePersistTest(
         .execute(),
       modelName = modelCase.name
     )
-    val persistedValue = captureRows(table = modelCase.table).single()
+    val persistedValue = captureRows(table = modelCase.table)
+      .single()
     val updatedValue = modelCase.updatedValue(
       value = persistedValue,
       sequence = 2
     )
     val result = terminal.select(
-      execute = { modelCase.executePersist(value = updatedValue) },
+      execute = {
+        modelCase.executePersist(value = updatedValue)
+      },
       observe = {
         modelCase.observePersist(
           adapter = RxJava2Adapter,

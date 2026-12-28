@@ -74,15 +74,16 @@ internal class DirectBulkUpdateConflictTest(
         bulkUpdate(
           modelCase = modelCase,
           values = scenario.values
-        ).execute()
+        )
+        .execute()
       }
       OBSERVE -> bulkUpdate(
         modelCase = modelCase,
         values = scenario.values
       )
-        .observe()
-        .test()
-        .assertFailure(Throwable::isConstraintFailure)
+      .observe()
+      .test()
+      .assertFailure(Throwable::isConstraintFailure)
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
@@ -102,16 +103,18 @@ internal class DirectBulkUpdateConflictTest(
           modelCase = modelCase,
           values = scenario.values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isTrue()
+        )
+        .execute()
+      )
+      .isTrue()
       OBSERVE -> bulkUpdate(
         modelCase = modelCase,
         values = scenario.values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
@@ -146,16 +149,18 @@ internal class DirectBulkUpdateConflictTest(
           modelCase = modelCase,
           values = values,
           conflictAlgorithm = CONFLICT_IGNORE
-        ).execute()
-      ).isFalse()
+        )
+        .execute()
+      )
+      .isFalse()
       OBSERVE -> bulkUpdate(
         modelCase = modelCase,
         values = values,
         conflictAlgorithm = CONFLICT_IGNORE
       )
-        .observe()
-        .test()
-        .assertComplete()
+      .observe()
+      .test()
+      .assertComplete()
     }
     assertRowsIgnoringOrder(
       table = modelCase.table,
@@ -196,11 +201,7 @@ internal class DirectBulkUpdateConflictTest(
     return BulkUpdateScenario(
       before = before,
       values = values,
-      afterMixedConflict = listOf(
-        values[0],
-        before[1],
-        values[2]
-      )
+      afterMixedConflict = listOf(values[0], before[1], values[2])
     )
   }
 

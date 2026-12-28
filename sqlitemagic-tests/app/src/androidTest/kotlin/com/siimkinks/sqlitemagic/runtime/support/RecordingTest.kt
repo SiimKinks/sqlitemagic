@@ -14,7 +14,9 @@ internal class RecordingTest(
   fun assertionRejectsProtocolViolation() {
     val recording = Recording<Int>()
     violation.signal(recording)
-    assertThrows(AssertionError::class.java) { violation.assertion(recording) }
+    assertThrows(AssertionError::class.java) {
+      violation.assertion(recording)
+    }
   }
 
   class ProtocolViolation(
@@ -51,7 +53,9 @@ internal class RecordingTest(
           recording.onError(IllegalStateException("first"))
           recording.onError(IllegalStateException("second"))
         },
-        assertion = { recording -> recording.assertFailure { true } }
+        assertion = { recording ->
+          recording.assertFailure { true }
+        }
       ),
       ProtocolViolation(
         name = "missing subscription",
@@ -65,7 +69,9 @@ internal class RecordingTest(
           recording.onSubscribe(subscription)
           recording.onNext(1)
         },
-        assertion = { it.assertValuesOnly(1) }
+        assertion = {
+          it.assertValuesOnly(1)
+        }
       )
     )
   }

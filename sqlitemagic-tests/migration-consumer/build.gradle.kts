@@ -6,7 +6,9 @@ plugins {
   alias(libs.plugins.sqlitemagic)
 }
 
-val javaVersion = JavaVersion.toVersion(libs.versions.java.version.get())
+val javaVersion = JavaVersion.toVersion(
+  libs.versions.java.version.get()
+)
 
 android {
   namespace = "com.siimkinks.sqlitemagic"

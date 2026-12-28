@@ -39,7 +39,10 @@ data class ViewObservationDeep(
   companion object {
     @ViewQuery
     val query = SELECT
-      .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
+      .COLUMNS(
+        QUERY_COMPOSITION_AUTHOR.ID,
+        QUERY_COMPOSITION_AUTHOR.NAME
+      )
       .FROM(QUERY_COMPOSITION_AUTHOR)
       .WHERE(
         QUERY_COMPOSITION_AUTHOR.NAME IS SELECT
@@ -66,7 +69,10 @@ data class ViewObservationDependencies(
 
     @ViewQuery
     val query = SELECT
-      .COLUMNS(QUERY_COMPOSITION_AUTHOR.ID, QUERY_COMPOSITION_AUTHOR.NAME)
+      .COLUMNS(
+        QUERY_COMPOSITION_AUTHOR.ID,
+        QUERY_COMPOSITION_AUTHOR.NAME
+      )
       .FROM(QUERY_COMPOSITION_AUTHOR)
       .INNER_JOIN(joined)
       .ON(QUERY_COMPOSITION_AUTHOR.ID IS joined.AUTHOR_ID)

@@ -447,9 +447,13 @@ internal object ScalarColumnCatalog {
     )
   )
 
-  private fun nullableByteArrayComparable(value: ByteArray?) = value?.toList()
+  private fun nullableByteArrayComparable(
+    value: ByteArray?
+  ) = value?.toList()
 
-  private fun nullableBoxedByteArrayComparable(value: Array<Byte>?) = value?.toList()
+  private fun nullableBoxedByteArrayComparable(
+    value: Array<Byte>?
+  ) = value?.toList()
 
   private fun seedNullableRows() = check(
     ImmutableValueWithNullableFieldss

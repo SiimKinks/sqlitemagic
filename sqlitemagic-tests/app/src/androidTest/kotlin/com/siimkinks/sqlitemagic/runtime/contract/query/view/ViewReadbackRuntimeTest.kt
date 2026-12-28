@@ -49,7 +49,8 @@ internal class ViewReadbackRuntimeTest(
     openNamedConnection(
       application = application,
       databaseName = DATABASE_NAME
-    ).use { connection ->
+    )
+    .use { connection ->
       insertedResult(
         result = viewCase.insertSource(connection = connection),
         modelName = viewCase.sourceModelName
@@ -58,32 +59,44 @@ internal class ViewReadbackRuntimeTest(
     }
   }
 
-  private fun <T> assertList(viewCase: ViewReadCase<T>, connection: DbConnection) {
+  private fun <T> assertList(
+    viewCase: ViewReadCase<T>,
+    connection: DbConnection
+  ) {
     assertThat(
       SELECT
         .FROM(viewCase.table)
         .usingConnection(connection)
         .execute()
-    ).containsExactly(viewCase.expected)
+    )
+    .containsExactly(viewCase.expected)
   }
 
-  private fun <T> assertFirst(viewCase: ViewReadCase<T>, connection: DbConnection) {
+  private fun <T> assertFirst(
+    viewCase: ViewReadCase<T>,
+    connection: DbConnection
+  ) {
     assertThat(
       SELECT
         .FROM(viewCase.table)
         .usingConnection(connection)
         .takeFirst()
         .execute()
-    ).isEqualTo(viewCase.expected)
+    )
+    .isEqualTo(viewCase.expected)
   }
 
-  private fun <T> assertRows(viewCase: ViewReadCase<T>, connection: DbConnection) {
+  private fun <T> assertRows(
+    viewCase: ViewReadCase<T>,
+    connection: DbConnection
+  ) {
     assertThat(
       SELECT
         .FROM(viewCase.table)
         .usingConnection(connection)
         .useRows(Sequence<T>::toList)
-    ).containsExactly(viewCase.expected)
+    )
+    .containsExactly(viewCase.expected)
   }
 
   companion object {

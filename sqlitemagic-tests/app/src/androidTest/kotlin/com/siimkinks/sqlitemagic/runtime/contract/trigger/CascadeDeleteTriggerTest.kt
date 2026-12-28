@@ -43,17 +43,25 @@ internal class CascadeDeleteTriggerTest(
       text = "note",
       entity = child
     )
-      .insert()
-      .execute()
+    .insert()
+    .execute()
     val other = SimpleMutableEntity(value = "other")
     other
       .insert()
       .execute()
     val childValues = RxJava2Adapter
-      .runQuery(SELECT.COLUMN(ENTITY_WITH_RELATIONSHIP.VALUE).FROM(ENTITY_WITH_RELATIONSHIP))
+      .runQuery(
+        SELECT
+          .COLUMN(ENTITY_WITH_RELATIONSHIP.VALUE)
+          .FROM(ENTITY_WITH_RELATIONSHIP)
+      )
       .record()
     val noteTexts = RxJava2Adapter
-      .runQuery(SELECT.COLUMN(CASCADING_NOTE.TEXT).FROM(CASCADING_NOTE))
+      .runQuery(
+        SELECT
+          .COLUMN(CASCADING_NOTE.TEXT)
+          .FROM(CASCADING_NOTE)
+      )
       .record()
     try {
       write.execute(

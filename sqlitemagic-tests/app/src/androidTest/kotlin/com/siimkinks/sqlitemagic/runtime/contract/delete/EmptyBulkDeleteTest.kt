@@ -46,7 +46,9 @@ internal class EmptyBulkDeleteTest(
     )
     val expected = captureDatabaseSnapshot(modelCase = modelCase)
     val deletedCount = terminal.select(
-      execute = { modelCase.executeBulkDelete(values = emptyList()) },
+      execute = {
+        modelCase.executeBulkDelete(values = emptyList())
+      },
       observe = {
         modelCase.observeBulkDelete(
           adapter = RxJava2Adapter,
@@ -54,7 +56,8 @@ internal class EmptyBulkDeleteTest(
         )
       }
     )
-    assertThat(deletedCount).isEqualTo(0)
+    assertThat(deletedCount)
+      .isEqualTo(0)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = expected

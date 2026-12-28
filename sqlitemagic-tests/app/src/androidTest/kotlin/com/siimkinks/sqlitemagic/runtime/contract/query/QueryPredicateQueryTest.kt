@@ -25,12 +25,14 @@ internal class QueryPredicateQueryTest(
     NonNullQueryFixture.seed()
 
     assertThat(
-      SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE)
+      SELECT
+        .COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE)
         .FROM(IMMUTABLE_VALUE_WITH_FIELDS)
         .WHERE(queryCase.predicate())
         .ORDER_BY(IMMUTABLE_VALUE_WITH_FIELDS.ID.ASC())
         .execute()
-    ).isEqualTo(queryCase.expectedValues)
+    )
+    .isEqualTo(queryCase.expectedValues)
   }
 
   companion object {

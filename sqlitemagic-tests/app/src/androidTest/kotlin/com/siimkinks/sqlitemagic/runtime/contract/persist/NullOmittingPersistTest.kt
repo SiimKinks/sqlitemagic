@@ -114,7 +114,8 @@ internal class NullOmittingPersistTest(
     val existing = seedRows(
       modelCase = modelCase,
       count = 1
-    ).single()
+    )
+    .single()
     val value = modelCase.partialNullUpdatedValue(
       value = existing,
       sequence = 2
@@ -124,7 +125,8 @@ internal class NullOmittingPersistTest(
       value = value,
       terminal = terminal
     )
-    assertThat(result).isEqualTo(EntityPersistResult.Updated)
+    assertThat(result)
+      .isEqualTo(EntityPersistResult.Updated)
     assertDatabaseSnapshotIgnoringOrder(
       modelCase = modelCase,
       expected = nullOmittingSnapshot(
@@ -143,7 +145,9 @@ internal class NullOmittingPersistTest(
     modelCase: NullOmittingPersistModelCase<T>,
     terminal: OperationTerminal
   ) {
-    val values = List(size = 3) { modelCase.partialNullValue(sequence = it + 1) }
+    val values = List(size = 3) {
+      modelCase.partialNullValue(sequence = it + 1)
+    }
     executeBulkPersist(
       modelCase = modelCase,
       values = values,

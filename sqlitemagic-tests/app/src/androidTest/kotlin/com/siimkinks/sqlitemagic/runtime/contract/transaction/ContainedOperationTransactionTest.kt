@@ -36,7 +36,10 @@ internal class ContainedOperationTransactionTest(
   @get:Rule
   val clearDatabase = ClearDatabaseRule()
 
-  enum class TransactionKind { BLOCKING, COROUTINE }
+  enum class TransactionKind {
+    BLOCKING,
+    COROUTINE
+  }
 
   class Scenario(
     private val label: String,
@@ -57,31 +60,47 @@ internal class ContainedOperationTransactionTest(
     var expected = emptyList<List<Any?>>()
     val body = {
       steps.writeBefore()
-      expected = scenario.tables.map { table -> captureRows(table = table) }
+      expected = scenario.tables.map { table ->
+        captureRows(table = table)
+      }
       steps.operation()
     }
     when (transaction) {
-      TransactionKind.BLOCKING -> inTransaction { body() }
-      TransactionKind.COROUTINE -> runBlocking { withTransaction { body() } }
+      TransactionKind.BLOCKING -> inTransaction {
+        body()
+      }
+      TransactionKind.COROUTINE -> runBlocking {
+        withTransaction {
+          body()
+        }
+      }
     }
 
-    assertThat(expected).isNotEmpty()
-    scenario.tables.zip(expected).forEach { (table, rows) ->
-      assertRowsIgnoringOrder(
-        table = table,
-        expected = rows
-      )
-    }
+    assertThat(expected)
+      .isNotEmpty()
+    scenario
+      .tables
+      .zip(expected)
+      .forEach { (table, rows) ->
+        assertRowsIgnoringOrder(
+          table = table,
+          expected = rows
+        )
+      }
   }
 
   companion object {
     @JvmStatic
     @Parameters(name = "{0}, {1}")
     fun cases() = scenarios().flatMap { scenario ->
-      TransactionKind.entries.map { transaction -> arrayOf(scenario, transaction) }
+      TransactionKind.entries.map { transaction ->
+        arrayOf(scenario, transaction)
+      }
     }
 
-    private fun scenarios() = uniqueInsertCases.map { modelCase -> ignoredBulkInsert(modelCase) } +
+    private fun scenarios() = uniqueInsertCases.map { modelCase ->
+          ignoredBulkInsert(modelCase)
+        } +
         recursiveInsertConflictCases.flatMap { modelCase ->
           RecursiveConflictTarget.entries.flatMap { conflict ->
             listOf(
@@ -96,15 +115,21 @@ internal class ContainedOperationTransactionTest(
             )
           }
         } +
-        recursiveUpdateConflictCases.map { modelCase -> missingRecursiveUpdate(modelCase) }
+        recursiveUpdateConflictCases.map { modelCase ->
+          missingRecursiveUpdate(modelCase)
+        }
 
-    private fun <T> ignoredBulkInsert(modelCase: UniqueInsertModelCase<T>) = Scenario(
+    private fun <T> ignoredBulkInsert(
+      modelCase: UniqueInsertModelCase<T>
+    ) = Scenario(
       label = "${modelCase.name}: bulk insert whose every row is ignored",
       tables = listOf(modelCase.table),
       prepare = {
         val existing = modelCase.seed()
         Steps(
-          writeBefore = { modelCase.insertNew() },
+          writeBefore = {
+            modelCase.insertNew()
+          },
           operation = {
             assertThat(
               modelCase
@@ -118,7 +143,8 @@ internal class ContainedOperationTransactionTest(
                 )
                 .conflictAlgorithm(CONFLICT_IGNORE)
                 .execute()
-            ).isFalse()
+            )
+            .isFalse()
           }
         )
       }
@@ -133,7 +159,9 @@ internal class ContainedOperationTransactionTest(
       prepare = {
         val existing = modelCase.seed()
         Steps(
-          writeBefore = { modelCase.insertNew() },
+          writeBefore = {
+            modelCase.insertNew()
+          },
           operation = {
             assertThat(
               modelCase
@@ -146,7 +174,8 @@ internal class ContainedOperationTransactionTest(
                 )
                 .conflictAlgorithm(CONFLICT_IGNORE)
                 .execute()
-            ).isEqualTo(Ignored)
+            )
+            .isEqualTo(Ignored)
           }
         )
       }
@@ -161,7 +190,9 @@ internal class ContainedOperationTransactionTest(
       prepare = {
         val existing = modelCase.seed()
         Steps(
-          writeBefore = { modelCase.insertNew() },
+          writeBefore = {
+            modelCase.insertNew()
+          },
           operation = {
             assertConstraintFailure {
               modelCase
@@ -179,7 +210,9 @@ internal class ContainedOperationTransactionTest(
       }
     )
 
-    private fun <T> missingRecursiveUpdate(modelCase: RecursiveUpdateConflictModelCase<T>) = Scenario(
+    private fun <T> missingRecursiveUpdate(
+      modelCase: RecursiveUpdateConflictModelCase<T>
+    ) = Scenario(
       label = "${modelCase.name}: update of a missing row",
       tables = listOf(modelCase.table, modelCase.relatedTable),
       prepare = {
@@ -188,17 +221,24 @@ internal class ContainedOperationTransactionTest(
           .FROM(modelCase.table)
           .execute()
         Steps(
-          writeBefore = { modelCase.insertNew() },
+          writeBefore = {
+            modelCase.insertNew()
+          },
           operation = {
-            assertThat(modelCase.executeUpdate(value = missing)).isFalse()
+            assertThat(modelCase.executeUpdate(value = missing))
+              .isFalse()
           }
         )
       }
     )
 
     private fun <T> InsertModelCase<T>.insertNew() = insertedResult(
-      result = insert(value = newValue(sequence = 3))
-          .execute(),
+      result = insert(
+        value = newValue(
+          sequence = 3
+        )
+      )
+      .execute(),
       modelName = name
     )
   }

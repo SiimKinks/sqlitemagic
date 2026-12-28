@@ -7,7 +7,9 @@ import com.siimkinks.sqlitemagic.runtime.support.ReactiveCompletion
 import com.siimkinks.sqlitemagic.runtime.support.ReactiveOperation
 
 interface NullOmittingPersistConflictModelCase<T> : PersistConflictModelCase<T> {
-  fun withNullOmittingValues(value: T): T
+  fun withNullOmittingValues(
+    value: T
+  ): T
 
   fun valueWithNullOmittingInsertConflict(
     existing: T,
@@ -33,7 +35,9 @@ interface NullOmittingPersistConflictModelCase<T> : PersistConflictModelCase<T> 
 }
 
 interface NullOmittingPersistModelCase<T> : BulkPersistModelCase<T> {
-  fun partialNullValue(sequence: Int): T
+  fun partialNullValue(
+    sequence: Int
+  ): T
 
   fun partialNullUpdatedValue(
     value: T,
@@ -45,19 +49,24 @@ interface NullOmittingPersistModelCase<T> : BulkPersistModelCase<T> {
     value: T
   ): T
 
-  val relatedTableForNullOmittingPersist: Table<*>?
-    get() = null
+  val relatedTableForNullOmittingPersist: Table<*>? get() = null
 
-  fun expectedRelatedValues(values: List<T>): List<*>? = null
+  fun expectedRelatedValues(
+    values: List<T>
+  ): List<*>? = null
 
-  fun executePersistIgnoringNullValues(value: T): EntityPersistResult
+  fun executePersistIgnoringNullValues(
+    value: T
+  ): EntityPersistResult
 
   fun observePersistIgnoringNullValues(
     adapter: ReactiveAdapter,
     value: T
   ): ReactiveOperation<EntityPersistResult>
 
-  fun executeBulkPersistIgnoringNullValues(values: Iterable<T>): Boolean
+  fun executeBulkPersistIgnoringNullValues(
+    values: Iterable<T>
+  ): Boolean
 
   fun observeBulkPersistIgnoringNullValues(
     adapter: ReactiveAdapter,
@@ -65,10 +74,10 @@ interface NullOmittingPersistModelCase<T> : BulkPersistModelCase<T> {
   ): ReactiveCompletion
 }
 
-interface StandardNullOmittingPersistModelCase<T> :
-  NullOmittingPersistModelCase<T>,
-  StandardBulkPersistModelCase<T> {
-  override fun executePersistIgnoringNullValues(value: T) = persist(value = value)
+interface StandardNullOmittingPersistModelCase<T> : NullOmittingPersistModelCase<T>, StandardBulkPersistModelCase<T> {
+  override fun executePersistIgnoringNullValues(
+    value: T
+  ) = persist(value = value)
     .ignoreNullValues()
     .execute()
 
@@ -80,7 +89,9 @@ interface StandardNullOmittingPersistModelCase<T> :
       .ignoreNullValues()
   )
 
-  override fun executeBulkPersistIgnoringNullValues(values: Iterable<T>) = bulkPersist(values = values)
+  override fun executeBulkPersistIgnoringNullValues(
+    values: Iterable<T>
+  ) = bulkPersist(values = values)
     .ignoreNullValues()
     .execute()
 
@@ -101,9 +112,8 @@ interface NullOmittingAllNullPersistModelCase<T> : NullOmittingPersistModelCase<
   fun expectedAfterAllNullBulkInsert(actual: List<T>): List<T>
 }
 
-interface RecursiveNullOmittingPersistConflictModelCase<T> :
-  NullOmittingPersistConflictModelCase<T>,
-  RecursivePersistUpdateConflictModelCase<T> {
+interface RecursiveNullOmittingPersistConflictModelCase<T> : NullOmittingPersistConflictModelCase<T>,
+    RecursivePersistUpdateConflictModelCase<T> {
   fun valueWithNullOmittingInsertConflict(
     existing: T,
     conflict: RecursiveConflictTarget,
@@ -131,10 +141,10 @@ interface RecursiveNullOmittingPersistConflictModelCase<T> :
   )
 }
 
-interface RecursiveNullOmittingPersistModelCase<T> :
-  NullOmittingPersistModelCase<T>,
-  RecursiveModelCase<T> {
+interface RecursiveNullOmittingPersistModelCase<T> : NullOmittingPersistModelCase<T>, RecursiveModelCase<T> {
   override val relatedTableForNullOmittingPersist get() = relatedTable
 
-  override fun expectedRelatedValues(values: List<T>) = values.flatMap(::relatedValues)
+  override fun expectedRelatedValues(
+    values: List<T>
+  ) = values.flatMap(::relatedValues)
 }

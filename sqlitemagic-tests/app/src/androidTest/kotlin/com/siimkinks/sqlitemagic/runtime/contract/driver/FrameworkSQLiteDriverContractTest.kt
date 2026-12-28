@@ -33,7 +33,10 @@ import java.util.concurrent.TimeUnit.SECONDS
 
 internal class FrameworkSQLiteDriverContractTest {
   private val databasePath = freshDatabasePath("framework-driver-contract.db")
-  private val connection = FrameworkSQLiteDriver().open(databasePath)
+
+  private val connection = FrameworkSQLiteDriver()
+    .open(databasePath)
+
   private val mutations = connection as MutationResults
 
   @After
@@ -85,7 +88,9 @@ internal class FrameworkSQLiteDriverContractTest {
           number = statement.getLong(1),
           real = statement.getDouble(2),
           text = statement.getText(3),
-          blob = statement.getBlob(4).toList(),
+          blob = statement
+            .getBlob(4)
+            .toList(),
           missingIsNull = statement.isNull(5),
           hasMoreRows = statement.step()
         )
@@ -121,7 +126,9 @@ internal class FrameworkSQLiteDriverContractTest {
         statement.step()
         listOf(
           statement.getText(0),
-          statement.getBlob(0).size,
+          statement
+            .getBlob(0)
+            .size,
           statement.getLong(0),
           statement.getDouble(0)
         )
@@ -149,7 +156,8 @@ internal class FrameworkSQLiteDriverContractTest {
         columns to statement.getLong(0)
       }
 
-    assertThat(result).isEqualTo(listOf("value") to 7L)
+    assertThat(result)
+      .isEqualTo(listOf("value") to 7L)
   }
 
   @Test
@@ -193,7 +201,8 @@ internal class FrameworkSQLiteDriverContractTest {
         }
       }
 
-    assertThat(ids).isEqualTo((1L..5_000L).toList())
+    assertThat(ids)
+      .isEqualTo((1L .. 5_000L).toList())
   }
 
   @Test
@@ -242,7 +251,8 @@ internal class FrameworkSQLiteDriverContractTest {
     val readRows = mapOf(
       "the first row" to "SELECT data FROM payload WHERE id = 2",
       "a row after one that fits" to "SELECT data FROM payload ORDER BY id"
-    ).mapValues { (_, sql) ->
+    )
+    .mapValues { (_, sql) ->
       connection
         .prepare(sql)
         .use { statement ->
@@ -258,7 +268,12 @@ internal class FrameworkSQLiteDriverContractTest {
         ?.let { it is SQLException }
     }
 
-    assertThat(readRows).containsExactly("the first row", true, "a row after one that fits", true)
+    assertThat(readRows).containsExactly(
+      "the first row",
+      true,
+      "a row after one that fits",
+      true
+    )
   }
 
   @Test
@@ -281,7 +296,8 @@ internal class FrameworkSQLiteDriverContractTest {
       ids to reader.long("SELECT count(*) FROM note")
     }
 
-    assertThat(read).isEqualTo((1L..5_000L).toList() to 1L)
+    assertThat(read)
+      .isEqualTo((1L .. 5_000L).toList() to 1L)
   }
 
   @Test
@@ -310,7 +326,11 @@ internal class FrameworkSQLiteDriverContractTest {
         }
     }
 
-    assertThat(read).isEqualTo(List(2) { (1L..5_000L).toList() } to 2L)
+    assertThat(read).isEqualTo(
+      List(2) {
+        (1L .. 5_000L).toList()
+      } to 2L
+    )
   }
 
   @Test
@@ -338,8 +358,8 @@ internal class FrameworkSQLiteDriverContractTest {
 
     assertThat(read).isEqualTo(
       Triple(
-        first = (1L..4_000L).toList(),
-        second = (1L..5_000L).toList(),
+        first = (1L .. 4_000L).toList(),
+        second = (1L .. 5_000L).toList(),
         third = 1L
       )
     )
@@ -360,7 +380,8 @@ internal class FrameworkSQLiteDriverContractTest {
         }
     }
 
-    assertThat(remaining).isEqualTo(1L)
+    assertThat(remaining)
+      .isEqualTo(1L)
   }
 
   @Test
@@ -379,7 +400,8 @@ internal class FrameworkSQLiteDriverContractTest {
           }
       }
 
-    assertThat(remaining).isEqualTo(1L)
+    assertThat(remaining)
+      .isEqualTo(1L)
   }
 
   @Test
@@ -469,8 +491,11 @@ internal class FrameworkSQLiteDriverContractTest {
       supportsSqlite(
         version = connection.text("SELECT sqlite_version()"),
         minor = 35
-      ) -> assertThat(deleted()).containsExactly(1L, 2L)
-      else -> assertSqliteRejects(containing = "syntax error") { deleted() }
+      ) -> assertThat(deleted())
+        .containsExactly(1L, 2L)
+      else -> assertSqliteRejects(containing = "syntax error") {
+        deleted()
+      }
     }
   }
 
@@ -490,7 +515,8 @@ internal class FrameworkSQLiteDriverContractTest {
     assertThat(listOf(inTransaction, afterRollback))
       .containsExactly(true, false)
       .inOrder()
-    assertThat(connection.long("SELECT group_concat(x) FROM item")).isEqualTo(2L)
+    assertThat(connection.long("SELECT group_concat(x) FROM item"))
+      .isEqualTo(2L)
   }
 
   @Test
@@ -504,16 +530,24 @@ internal class FrameworkSQLiteDriverContractTest {
           connection.execSQL("INSERT INTO item VALUES (1)")
           connection
             .inTransaction()
-            .also { connection.execSQL("COMMIT") }
+            .also {
+              connection.execSQL("COMMIT")
+            }
         }
         .get(5, SECONDS)
     } finally {
       worker.shutdownNow()
     }
 
-    assertThat(listOf(inTransactionOnWorker, connection.inTransaction(), connection.long("SELECT count(*) FROM item")))
-      .containsExactly(true, false, 1L)
-      .inOrder()
+    assertThat(
+      listOf(
+        inTransactionOnWorker,
+        connection.inTransaction(),
+        connection.long("SELECT count(*) FROM item")
+      )
+    )
+    .containsExactly(true, false, 1L)
+    .inOrder()
   }
 
   @Test
@@ -547,26 +581,35 @@ internal class FrameworkSQLiteDriverContractTest {
       connection.text("SELECT group_concat(x) FROM item")
     }
 
-    assertThat(stored).containsExactly("savepoint inside BEGIN", "1,3", "savepoint as the transaction", "1,3")
+    assertThat(stored).containsExactly(
+      "savepoint inside BEGIN",
+      "1,3",
+      "savepoint as the transaction",
+      "1,3"
+    )
   }
 
   @Test
   fun commitAndRollbackEndATransactionThatASavepointStarted() {
     connection.execSQL("CREATE TABLE item(x)")
 
-    val stored = listOf("COMMIT", "ROLLBACK").associateWith { end ->
-      connection.execSQL("DELETE FROM item")
-      connection.execSQL("SAVEPOINT whole")
-      connection.execSQL("INSERT INTO item VALUES (1)")
-      connection.execSQL(end)
-      connection.execSQL("BEGIN IMMEDIATE")
-      connection.execSQL("INSERT INTO item VALUES (2)")
-      connection.execSQL("COMMIT")
-      connection.text("SELECT group_concat(x) FROM item")
-    }
+    val stored = listOf("COMMIT", "ROLLBACK")
+      .associateWith { end ->
+        connection.execSQL("DELETE FROM item")
+        connection.execSQL("SAVEPOINT whole")
+        connection.execSQL("INSERT INTO item VALUES (1)")
+        connection.execSQL(end)
+        connection.execSQL("BEGIN IMMEDIATE")
+        connection.execSQL("INSERT INTO item VALUES (2)")
+        connection.execSQL("COMMIT")
+        connection.text("SELECT group_concat(x) FROM item")
+      }
 
-    assertThat(stored).containsExactly("COMMIT", "1,2", "ROLLBACK", "2")
-    assertSqliteRejects(containing = "no transaction is active") { connection.execSQL("COMMIT") }
+    assertThat(stored)
+      .containsExactly("COMMIT", "1,2", "ROLLBACK", "2")
+    assertSqliteRejects(containing = "no transaction is active") {
+      connection.execSQL("COMMIT")
+    }
   }
 
   @Test
@@ -584,7 +627,8 @@ internal class FrameworkSQLiteDriverContractTest {
       corrupt
         .readBytes()
         .toList()
-    ).isEqualTo(garbage.toList())
+    )
+    .isEqualTo(garbage.toList())
   }
 
   @Test
@@ -593,9 +637,12 @@ internal class FrameworkSQLiteDriverContractTest {
     connection.execSQL("INSERT INTO scratch VALUES (1)")
     connection.execSQL("PRAGMA query_only = 1")
 
-    val reads = List(3) { connection.long("SELECT count(*) FROM scratch") to connection.long("PRAGMA query_only") }
+    val reads = List(3) {
+      connection.long("SELECT count(*) FROM scratch") to connection.long("PRAGMA query_only")
+    }
 
-    assertThat(reads).containsExactly(1L to 1L, 1L to 1L, 1L to 1L)
+    assertThat(reads)
+      .containsExactly(1L to 1L, 1L to 1L, 1L to 1L)
   }
 
   @Test
@@ -611,9 +658,12 @@ internal class FrameworkSQLiteDriverContractTest {
 
     val reopened = FrameworkSQLiteDriver()
       .open(path)
-      .use { it.text("PRAGMA journal_mode") to it.long("SELECT count(*) FROM item") }
+      .use {
+        it.text("PRAGMA journal_mode") to it.long("SELECT count(*) FROM item")
+      }
 
-    assertThat(reopened).isEqualTo("wal" to 1L)
+    assertThat(reopened)
+      .isEqualTo("wal" to 1L)
   }
 
   @Test
@@ -622,7 +672,8 @@ internal class FrameworkSQLiteDriverContractTest {
       .open(":memory:")
       .use { it.text("PRAGMA journal_mode") }
 
-    assertThat(journalMode).isEqualTo("memory")
+    assertThat(journalMode)
+      .isEqualTo("memory")
   }
 
   @Test
@@ -669,7 +720,9 @@ internal class FrameworkSQLiteDriverContractTest {
     insertNotes()
   }
 
-  private fun <T> withQueryOnlyReader(block: (SQLiteConnection) -> T) = FrameworkSQLiteDriver()
+  private fun <T> withQueryOnlyReader(
+    block: (SQLiteConnection) -> T
+  ) = FrameworkSQLiteDriver()
     .open(databasePath)
     .use { reader ->
       reader.execSQL("PRAGMA query_only = 1")

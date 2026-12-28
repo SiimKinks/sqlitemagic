@@ -42,16 +42,19 @@ internal class EmptyBulkPersistTest(
   ) {
     insertedResult(
       result = modelCase
-        .insert(value = modelCase.newValue(sequence = 1))
+        .insert(
+          value = modelCase.newValue(
+            sequence = 1
+          )
+        )
         .execute(),
       modelName = modelCase.name
     )
     val snapshotBefore = captureDatabaseSnapshot(modelCase = modelCase)
 
     when (terminal) {
-      EXECUTE -> assertThat(
-        modelCase.executeBulkPersist(values = emptyList())
-      ).isFalse()
+      EXECUTE -> assertThat(modelCase.executeBulkPersist(values = emptyList()))
+        .isFalse()
       OBSERVE -> modelCase
         .observeBulkPersist(
           adapter = RxJava2Adapter,

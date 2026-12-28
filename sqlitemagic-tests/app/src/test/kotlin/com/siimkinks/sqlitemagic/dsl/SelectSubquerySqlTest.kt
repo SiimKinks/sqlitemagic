@@ -22,11 +22,13 @@ internal class SelectSubquerySqlTest {
   @Test
   fun `simple subquery renders SQL`() {
     val value = SIMPLE_MUTABLE_ENTITY.VALUE
-    val subquery = (SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE) FROM IMMUTABLE_VALUE_WITH_FIELDS)
+    val subquery = SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.STRING_VALUE) FROM IMMUTABLE_VALUE_WITH_FIELDS
     val subquerySql = """SELECT "immutable_value_with_fields"."string_value" """ +
         """FROM "main"."immutable_value_with_fields""""
     assertEachSql(
-      query = { SELECT FROM SIMPLE_MUTABLE_ENTITY WHERE it },
+      query = {
+        SELECT FROM SIMPLE_MUTABLE_ENTITY WHERE it
+      },
       expected = { operator ->
         """$SIMPLE_MUTABLE_ENTITY_SELECT WHERE "simple_mutable_entity"."value" $operator ($subquerySql)"""
       },
@@ -45,9 +47,11 @@ internal class SelectSubquerySqlTest {
   fun `numeric subquery renders SQL`() {
     val count = ENTITY_WITH_RELATIONSHIP.COUNT
     val where = """${selectAll("entity_with_relationship")} WHERE "entity_with_relationship"."count""""
-    val integers = (SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) FROM IMMUTABLE_VALUE_WITH_FIELDS)
+    val integers = SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) FROM IMMUTABLE_VALUE_WITH_FIELDS
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it },
+      query = {
+        SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it
+      },
       expected = { operator ->
         """$where $operator (SELECT "immutable_value_with_fields"."integer" """ +
             """FROM "main"."immutable_value_with_fields")"""
@@ -64,9 +68,11 @@ internal class SelectSubquerySqlTest {
       )
     )
 
-    val doubles = (SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.A_DOUBLE) FROM IMMUTABLE_VALUE_WITH_FIELDS)
+    val doubles = SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.A_DOUBLE) FROM IMMUTABLE_VALUE_WITH_FIELDS
     assertEachSql(
-      query = { SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it },
+      query = {
+        SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE it
+      },
       expected = { operator ->
         """$where $operator (SELECT "immutable_value_with_fields"."a_double" """ +
             """FROM "main"."immutable_value_with_fields")"""
@@ -83,12 +89,16 @@ internal class SelectSubquerySqlTest {
   @Test
   fun `complex subquery renders SQL`() {
     val related = ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY
-    val query = { predicate: SqlExpression<Boolean, *, *> -> SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE predicate }
+    val query = { predicate: SqlExpression<Boolean, *, *> ->
+      SELECT FROM ENTITY_WITH_RELATIONSHIP WHERE predicate
+    }
     val where = """${selectAll("entity_with_relationship")} WHERE "entity_with_relationship"."related_entity""""
 
-    val relatedEntities = (SELECT
-        COLUMN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY
-        FROM ENTITY_WITH_RELATIONSHIP)
+    val relatedEntities = (
+      SELECT
+          COLUMN ENTITY_WITH_RELATIONSHIP.RELATED_ENTITY
+          FROM ENTITY_WITH_RELATIONSHIP
+    )
     assertEachSql(
       query = query,
       expected = { operator ->
@@ -107,7 +117,7 @@ internal class SelectSubquerySqlTest {
       )
     )
 
-    val ids = (SELECT.COLUMN(ENTITY_WITH_RELATIONSHIP.ID) FROM ENTITY_WITH_RELATIONSHIP)
+    val ids = SELECT.COLUMN(ENTITY_WITH_RELATIONSHIP.ID) FROM ENTITY_WITH_RELATIONSHIP
     assertEachSql(
       query = query,
       expected = { operator ->
@@ -125,7 +135,7 @@ internal class SelectSubquerySqlTest {
       )
     )
 
-    val integers = (SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) FROM IMMUTABLE_VALUE_WITH_FIELDS)
+    val integers = SELECT.COLUMN(IMMUTABLE_VALUE_WITH_FIELDS.INTEGER) FROM IMMUTABLE_VALUE_WITH_FIELDS
     assertEachSql(
       query = query,
       expected = { operator ->

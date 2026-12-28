@@ -12,12 +12,16 @@ class GeneratedIdCallbackEntity {
       check(!rejectGeneratedId || value == null) { "Generated ID callback failed" }
       field = value
     }
+
   var value: String = ""
 
   @IgnoreColumn
   var rejectGeneratedId = false
 
-  override fun equals(other: Any?) = other is GeneratedIdCallbackEntity && id == other.id && value == other.value
+  override fun equals(other: Any?) =
+    other is GeneratedIdCallbackEntity &&
+        id == other.id &&
+        value == other.value
 
   override fun hashCode() = 31 * id.hashCode() + value.hashCode()
 
