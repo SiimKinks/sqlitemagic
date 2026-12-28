@@ -320,7 +320,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """DELETE FROM "parents"""",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
@@ -380,7 +379,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """DELETE FROM "parents" WHERE "name" IS NULL""",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
@@ -392,9 +390,9 @@ internal class NotNullMigrationTest {
               "(id INTEGER PRIMARY KEY, child INTEGER REFERENCES children(id) ON DELETE CASCADE)",
           """INSERT INTO "parents" ("id","name") SELECT "id","name" FROM "parents_"""",
           """INSERT INTO "children" ("id","parent") SELECT "id","parent" FROM "children_"""",
-          """INSERT INTO "grandchildren" ("id","child") SELECT "id","child" FROM "grandchildren_"""",
           """DELETE FROM "children" WHERE "parent" IS NOT NULL """ +
               """AND "parent" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "grandchildren" ("id","child") SELECT "id","child" FROM "grandchildren_"""",
           """DELETE FROM "grandchildren" WHERE "child" IS NOT NULL """ +
               """AND "child" NOT IN (SELECT "id" FROM "children")""",
           """DROP TABLE IF EXISTS "grandchildren_"""",
@@ -411,7 +409,7 @@ internal class NotNullMigrationTest {
   }
 
   @Test
-  fun `does not name cascades when the current schema leaves foreign keys disabled`() {
+  fun `names cascades of the previous schema when the current schema removes the last one`() {
     assertThat(
       runMigrationResult(
         previous = DatabaseStructure(
@@ -464,7 +462,8 @@ internal class NotNullMigrationTest {
         ),
         warnings = listOf(
           "Migration deletes all rows of parents because existing rows have no value for its new column(s): " +
-              "owner. Edit the migration SQL to keep them."
+              "owner; ON DELETE CASCADE also deletes their dependent rows in children. Edit the migration SQL to " +
+              "keep them."
         )
       )
     )

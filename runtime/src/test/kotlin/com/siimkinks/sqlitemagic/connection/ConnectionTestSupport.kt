@@ -55,7 +55,8 @@ internal class TrackingStatement(private val delegate: SQLiteStatement) : SQLite
 
 internal class RecordingSchema(
   override val version: Int = 1,
-  private val onUpgrade: (SQLiteConnection) -> Unit = {}
+  private val onUpgrade: (SQLiteConnection) -> Unit = {},
+  private val onDowngrade: (SQLiteConnection) -> Unit = {}
 ) : SchemaCallback {
   val events: List<String>
     field = Collections.synchronizedList(mutableListOf())
@@ -85,6 +86,7 @@ internal class RecordingSchema(
     newVersion: Int
   ) {
     events += "downgrade $oldVersion->$newVersion"
+    onDowngrade(connection)
   }
 
   override fun open(connection: SQLiteConnection) {

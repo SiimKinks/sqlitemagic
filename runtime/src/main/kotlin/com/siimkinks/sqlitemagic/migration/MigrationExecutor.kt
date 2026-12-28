@@ -52,6 +52,9 @@ class MigrationExecutor(
   /**
    * Execute the migration plan.
    *
+   * Foreign key violations are checked when the transaction commits instead of after each statement, so a script can
+   * leave violations that later statements resolve.
+   *
    * The persistent views of the database are dropped first, so that the scripts can change the tables the views
    * select from. The scripts of each step then run in order, and [createTargetViews] creates the views of the target
    * schema. A missing optional script is skipped.
@@ -68,6 +71,7 @@ class MigrationExecutor(
     createTargetViews: () -> Unit,
     onScript: (MigrationResource) -> Unit = {}
   ) {
+    connection.execSQL("PRAGMA defer_foreign_keys = ON")
     for (name in persistentViewNames()) {
       try {
         connection.execSQL("DROP VIEW IF EXISTS main.${quoteSqlIdentifier(name)}")

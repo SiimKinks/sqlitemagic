@@ -24,6 +24,19 @@ temporary databases, or an app that has never shipped).
   points to a missing row (`Migration deletes rows of … reference missing rows`); afterwards, writing a child before
   its parent throws. Repair dangling references in the release SQL where the rows must stay, or drop
   `onDeleteCascade` to keep the 2.x schema.
+- Every upgrade runs its scripts with foreign keys enforced. 2.x enforced them only when the new version's models
+  had an `onDeleteCascade` relationship, so an old script that deletes parent rows could leave children behind once
+  the last cascade was gone; now it deletes them too. If the models have no `onDeleteCascade` left, check the
+  published scripts:
+  - A 0.x script that rebuilds a parent (`ALTER TABLE author RENAME TO author_` … `DROP TABLE IF EXISTS author_`)
+    while a child still cascades from it now deletes all rows of the child. Move the `DROP TABLE` below a rebuild of
+    the child without the foreign key, and add that rebuild if the script has none.
+  - A 0.x or 2.x script that rebuilds `country`, drops a removed `city` that cascades from it, and rebuilds `address`
+    without its cascading `city` column now deletes the rows of `address` that had a city. Move
+    `DROP TABLE IF EXISTS country_` to the end of the script, after `DROP TABLE IF EXISTS city`. If the removed table
+    also references itself, the script now fails with `no such table`, and the same move fixes it.
+  - In a 0.x script, `ALTER TABLE … ADD COLUMN … DEFAULT 0 REFERENCES …` now fails the upgrade. Remove the `REFERENCES` clause if a later
+    script rebuilds the table without it.
 - View columns are named by `AS` alias or qualified name (`book.title`). Every upgrade drops and recreates the
   persistent views, so they get the new names only with a new database version
   ([behavior](behavior.md#view-columns-have-qualified-names)).

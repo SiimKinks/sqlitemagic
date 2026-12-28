@@ -492,7 +492,6 @@ internal class IndexMigrationContractTest {
         temporaryDirectory = temporaryDirectory
       )
     ).containsExactly(
-      "PRAGMA defer_foreign_keys = ON",
       """ALTER TABLE "parents" RENAME TO "parents_"""",
       """ALTER TABLE "children" RENAME TO "children_"""",
       "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, value TEXT DEFAULT '')",

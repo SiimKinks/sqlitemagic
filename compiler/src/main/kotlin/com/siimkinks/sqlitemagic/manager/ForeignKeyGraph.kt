@@ -9,7 +9,8 @@ internal class ForeignKeyGraph(
   fun dependentRebuildClosure(
     previousNamesByCurrentName: Map<String, String>,
     changedTables: Set<String>,
-    excludedTables: Set<String>
+    newTables: Set<String>,
+    removedTables: Set<String>
   ): Set<String> {
     if (changedTables.isEmpty()) return emptySet()
 
@@ -41,7 +42,11 @@ internal class ForeignKeyGraph(
       val referencedName = pendingReferences.removeFirst()
       for (dependentName in dependentsByReferencedName[referencedName].orEmpty()) {
         when (dependentName) {
-          in excludedTables -> enqueueReferences(dependentName)
+          in newTables -> enqueueReferences(dependentName)
+          in removedTables -> {
+            hasDependents = true
+            enqueueReferences(dependentName)
+          }
           else -> {
             hasDependents = true
             if (result.add(dependentName)) {
@@ -69,8 +74,31 @@ internal class ForeignKeyGraph(
     }
   }
 
-  fun orderReferencesFirst(tableNamesToOrder: Iterable<String>): List<String> {
-    val tableNamesByNormalizedName = tableNamesToOrder.associateBy(String::normalizedSqlIdentifier)
+  fun groupReferencesFirst(): List<List<String>> {
+    val dependentsFirst = orderReferencesFirst().asReversed()
+    val ungrouped = dependentsFirst.toHashSet()
+    return dependentsFirst
+      .mapNotNull { tableName ->
+        when {
+          ungrouped.remove(tableName) -> arrayListOf(tableName).also { group ->
+            var index = 0
+            while (index < group.size) {
+              dependentsByReferencedName[group[index++].normalizedSqlIdentifier()]
+                .orEmpty()
+                .filterTo(
+                  destination = group,
+                  predicate = ungrouped::remove
+                )
+            }
+          }
+          else -> null
+        }
+      }
+      .asReversed()
+  }
+
+  fun orderReferencesFirst(): List<String> {
+    val tableNamesByNormalizedName = tableNames.associateBy(String::normalizedSqlIdentifier)
     val result = linkedSetOf<String>()
     val visiting = hashSetOf<String>()
 
@@ -84,7 +112,7 @@ internal class ForeignKeyGraph(
       result += tableName
     }
 
-    tableNamesToOrder.forEach(::visit)
+    tableNames.forEach(::visit)
     return result.toList()
   }
 

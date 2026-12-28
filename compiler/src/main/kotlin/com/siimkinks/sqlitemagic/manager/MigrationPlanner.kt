@@ -23,8 +23,11 @@ internal object MigrationPlanner {
         .orEmpty()
       migrationReferencesByTableName[table.name] = currentReferences + previousReferences
     }
+    diff.removedTables.associateTo(destination = migrationReferencesByTableName) { table ->
+      table.name to table.structure.normalizedReferencedTableNames()
+    }
     val dependencyGraph = ForeignKeyGraph(
-      tableNames = diff.currentTables.map(TableSnapshot::name),
+      tableNames = migrationReferencesByTableName.keys,
       referencesByTableName = migrationReferencesByTableName
     )
     val operationsByTableName = diff.changedTransitions.associate { transition ->
@@ -40,17 +43,25 @@ internal object MigrationPlanner {
       changedTables = operationsByTableName
         .filterValues(TableMigrationOperation.REBUILD::equals)
         .keys,
-      excludedTables = diff.newTableNames
+      newTables = diff.newTableNames,
+      removedTables = diff.removedTableNames
     )
     val rebuildTables = dependentRebuildTables.ifEmpty { changedTableNames }
-    val rebuildReferencedTableNames = rebuildTables
-      .asSequence()
-      .flatMap { tableName ->
-        currentReferencesByTableName
-          .getValue(tableName)
-          .asSequence()
-      }
-      .toHashSet()
+    val newTablesByName = diff.newTables.associateBy { it.name.normalizedSqlIdentifier() }
+    val rebuildReferencedTableNames = rebuildTables.flatMapTo(
+      destination = linkedSetOf(),
+      transform = currentReferencesByTableName::getValue
+    )
+    val pendingReferences = ArrayDeque(rebuildReferencedTableNames)
+    while (pendingReferences.isNotEmpty()) {
+      newTablesByName[pendingReferences.removeFirst()]
+        ?.structure
+        ?.normalizedReferencedTableNames()
+        ?.filterTo(
+          destination = pendingReferences,
+          predicate = rebuildReferencedTableNames::add
+        )
+    }
     val prerequisiteNewTables = diff.currentTables.filter { table ->
       table.name in diff.newTableNames &&
           table.name.normalizedSqlIdentifier() in rebuildReferencedTableNames
@@ -72,20 +83,33 @@ internal object MigrationPlanner {
         )
       }
       .toList()
-    val currentTablesByName = diff.currentTables.associateBy(TableSnapshot::name)
-    val batchedRebuilds = dependencyGraph
-      .orderReferencesFirst(
-        tableNamesToOrder = diff.currentTables
-          .map(TableSnapshot::name)
-          .filter(dependentRebuildTables::contains)
-      )
-      .map { tableName ->
-        TableChange(
-          from = diff.transitionByCurrentName.getValue(tableName).previous,
-          to = currentTablesByName.getValue(tableName),
+    val batchedChangesByCurrentName = diff.currentTables
+      .filter { it.name in dependentRebuildTables }
+      .associate { table ->
+        table.name to TableChange(
+          from = diff.transitionByCurrentName.getValue(table.name).previous,
+          to = table,
           operation = TableMigrationOperation.REBUILD
         )
       }
+    val batchedCopyGroups = ForeignKeyGraph(
+      tableNames = batchedChangesByCurrentName.keys,
+      referencesByTableName = currentReferencesByTableName
+    )
+      .groupReferencesFirst()
+      .map { group -> group.map(batchedChangesByCurrentName::getValue) }
+    val batchedRebuilds = batchedCopyGroups.flatten()
+    val droppedTablesByName = (batchedRebuilds.map(TableChange::from) + diff.removedTables)
+      .associateBy(TableSnapshot::name)
+    val dropGroups = ForeignKeyGraph(
+      tableNames = droppedTablesByName.keys,
+      referencesByTableName = droppedTablesByName.mapValues { (_, table) ->
+        table.structure.normalizedReferencedTableNames()
+      }
+    )
+      .groupReferencesFirst()
+      .asReversed()
+      .map { group -> group.map(droppedTablesByName::getValue) }
     val batchedTableNames = batchedRebuilds
       .asSequence()
       .flatMap { sequenceOf(it.from.name, it.to.name) }
@@ -98,17 +122,6 @@ internal object MigrationPlanner {
         .getValue(table.name)
         .any(batchedTableNames::contains)
     }
-    val removedReferencesByTableName = diff.removedTables.associate { table ->
-      table.name to table.structure.normalizedReferencedTableNames()
-    }
-    val removedTableGraph = ForeignKeyGraph(
-      tableNames = diff.removedTableNames,
-      referencesByTableName = removedReferencesByTableName
-    )
-    val orderedRemovedTableNames = removedTableGraph
-      .orderReferencesFirst(tableNamesToOrder = diff.removedTableNames)
-      .asReversed()
-    val removedTablesByName = diff.removedTables.associateBy(TableSnapshot::name)
     val remainingNewTables = diff.currentTables.filter { table ->
       table.name in diff.newTableNames && table.name !in prerequisiteNewTableNames
     }
@@ -163,8 +176,11 @@ internal object MigrationPlanner {
       batchedPrerequisiteNewTables = batchedPrerequisiteNewTables,
       simpleRenames = simpleRenames,
       directRebuilds = directRebuilds,
-      batchedRebuilds = batchedRebuilds,
-      removedTables = orderedRemovedTableNames.map(removedTablesByName::getValue),
+      batchedCopyGroups = batchedCopyGroups,
+      dropGroups = dropGroups,
+      removedTables = dropGroups
+        .flatten()
+        .filter { it.name in diff.removedTableNames },
       remainingNewTables = remainingNewTables,
       indexDrops = indexDrops,
       indexCreates = indexCreates,
@@ -231,15 +247,36 @@ internal data class TableChange(
   val droppedColumns = from.structure.columns.filterNot { it.lookupName in currentColumnsByName }
   val addedColumns = to.structure.columns.filterNot { it.lookupName in previousColumnNames }
   val columnsWithoutValue = addedColumns.filter { it.requiresValueDuringRebuild(table = to.structure) }
+  val replacedId = from.structure.columns
+    .firstOrNull(ColumnStructure::isRowIdAlias)
+    ?.let { previous ->
+      addedColumns
+        .firstOrNull(ColumnStructure::isRowIdAlias)
+        ?.let { current ->
+          ColumnCopy(
+            previous = previous,
+            current = current,
+            gainsNotNull = false
+          )
+        }
+    }
+  val valueCopies = listOfNotNull(replacedId) + copiedColumns
   val rowIdCopy = rowIdCopy(
     from = from.structure,
     to = to.structure,
     addedColumns = addedColumns
   )
-  val discardedColumns = droppedColumns.filterNot { it == rowIdCopy?.sourceColumn }
-  val copiesRows get() = copiedColumns.isNotEmpty() && columnsWithoutValue.isEmpty()
-  val missingReferenceConditions = copiedColumns.mapNotNull(ColumnCopy::missingReferenceCondition)
-  val copiesMissingReferences get() = copiesRows && missingReferenceConditions.isNotEmpty()
+  val discardedColumns = droppedColumns.filterNot { it == rowIdCopy?.sourceColumn || it == replacedId?.previous }
+  val copiesRows get() = valueCopies.isNotEmpty() && columnsWithoutValue.isEmpty()
+  val filledReferences = addedColumns.filter { column ->
+    column.cascadeReference() != null &&
+        column != replacedId?.current &&
+        (column.hasDefault || column.isRowIdAlias)
+  }
+  val missingReferenceConditions = valueCopies
+    .map(ColumnCopy::current)
+    .plus(filledReferences)
+    .mapNotNull(ColumnStructure::missingReferenceCondition)
   val nullRowColumns = copiedColumns
     .filter(ColumnCopy::deletesNullRows)
     .map(ColumnCopy::previous)
@@ -258,14 +295,6 @@ internal data class ColumnCopy(
   val deletesNullRows get() = gainsNotNull && current.notNullDefault == null
   val defaultsNullWithTransformedImplicitDefault get() = defaultsNull && current.transformedImplicitDefault
   val defaultsNullReference get() = defaultsNull && current.cascadeReference() != null
-  val missingReferenceCondition
-    get() = current
-      .cascadeReference()
-      ?.let { reference ->
-        val column = quoteSqlIdentifier(current.name)
-        "$column IS NOT NULL AND $column NOT IN " +
-            "(SELECT ${quoteSqlIdentifier(reference.column)} FROM ${quoteSqlIdentifier(reference.table)})"
-      }
   val sourceValue
     get() = when {
       defaultsNull -> "IFNULL(${quoteSqlIdentifier(previous.name)}, ${current.notNullDefault})"
@@ -318,6 +347,17 @@ private fun TableStructure.rowIdPseudoColumn() = ROW_ID_PSEUDO_COLUMNS
   .takeUnless { isWithoutRowId }
   ?.firstOrNull { pseudoColumn -> columns.none { it.lookupName == pseudoColumn } }
 
+private fun ColumnStructure.missingReferenceCondition() = cascadeReference()?.let { reference ->
+  val column = quoteSqlIdentifier(name)
+  val referencedColumn = quoteSqlIdentifier(reference.column)
+  val storedKeys = when (sqlType) {
+    INTEGER.name -> ""
+    else -> " WHERE $referencedColumn IS NOT NULL"
+  }
+  "$column IS NOT NULL AND $column NOT IN " +
+      "(SELECT $referencedColumn FROM ${quoteSqlIdentifier(reference.table)}$storedKeys)"
+}
+
 private val ColumnStructure.isRowIdAlias get() = id && sqlType == INTEGER.name
 
 private val ColumnStructure.lookupName get() = name.normalizedSqlIdentifier()
@@ -327,11 +367,14 @@ internal data class TableMigrationPlan(
   val batchedPrerequisiteNewTables: List<TableSnapshot>,
   val simpleRenames: List<TableRename>,
   val directRebuilds: List<TableChange>,
-  val batchedRebuilds: List<TableChange>,
+  val batchedCopyGroups: List<List<TableChange>>,
+  val dropGroups: List<List<TableSnapshot>>,
   val removedTables: List<TableSnapshot>,
   val remainingNewTables: List<TableSnapshot>,
   val indexDrops: List<IndexSnapshot>,
   val indexCreates: List<IndexSnapshot>,
   val fullTextDrops: List<FullTextIndexStructure>,
   val fullTextCreates: List<FullTextIndexStructure>
-)
+) {
+  val batchedRebuilds = batchedCopyGroups.flatten()
+}

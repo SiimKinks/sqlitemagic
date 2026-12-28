@@ -147,7 +147,8 @@ File databases run in WAL mode with one writer connection and up to four reader 
 - `PRAGMA wal_autocheckpoint = 1000`, SQLite's default, also set together with WAL (the framework would set 100): a
   commit checkpoints the WAL into the database once it holds about 4 MB.
 - Foreign keys are enforced (`PRAGMA foreign_keys = ON`) when any relationship uses `onDeleteCascade`, recursively
-  handled or not.
+  handled or not. Every database upgrade enforces them, whatever the models or `configureConnection` say, and
+  restores the setting afterwards.
 - `PRAGMA recursive_triggers = ON` when any table has a full-text index, so replaced rows leave the index
   ([full-text-search.md](full-text-search.md)). It is also on when [triggers](triggers.md) are registered, and
   `configureConnection` can then turn it off.

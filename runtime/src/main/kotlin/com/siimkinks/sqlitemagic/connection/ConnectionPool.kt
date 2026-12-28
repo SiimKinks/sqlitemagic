@@ -821,8 +821,16 @@ internal class ConnectionPool(
 
   private fun migrate(connection: SQLiteConnection) {
     val newVersion = schema.version
-    if (connection.userVersion() == newVersion) {
+    val installedVersion = connection.userVersion()
+    if (installedVersion == newVersion) {
       return
+    }
+    val turnsOnForeignKeys = installedVersion in 1..<newVersion &&
+        connection
+          .prepare("PRAGMA foreign_keys")
+          .use { it.step() && it.getLong(0) == 0L }
+    if (turnsOnForeignKeys) {
+      connection.execSQL("PRAGMA foreign_keys = ON")
     }
     connection.execSQL("BEGIN EXCLUSIVE")
     try {
@@ -851,6 +859,9 @@ internal class ConnectionPool(
         failure.addSuppressed(rollbackFailure)
       }
       throw failure
+    }
+    if (turnsOnForeignKeys) {
+      connection.execSQL("PRAGMA foreign_keys = OFF")
     }
   }
 

@@ -331,6 +331,11 @@ internal class MigrationExecutionTest {
       "post INTEGER REFERENCES posts(id) ON DELETE CASCADE"
     )
     val posts = listOf("id INTEGER PRIMARY KEY", "title TEXT")
+    val folders = listOf(
+      "id INTEGER PRIMARY KEY",
+      "parent INTEGER REFERENCES folders(id) ON DELETE CASCADE",
+      "cover INTEGER REFERENCES files(id) ON DELETE CASCADE"
+    )
     val commentRows = listOf(
       "INSERT INTO posts (id) VALUES (1), (2)",
       "INSERT INTO comments (id, post) VALUES (1, 1), (2, 2), (3, NULL)"
@@ -415,6 +420,145 @@ internal class MigrationExecutionTest {
           "authors" to listOf(1L, 2L),
           "books" to listOf(1L, 2L)
         )
+      ),
+      "two tables gaining references to each other, between a parent and a child" to ReferenceCase(
+        previous = structure(
+          "reviews" to listOf("id INTEGER PRIMARY KEY", "author INTEGER"),
+          "authors" to listOf("id INTEGER PRIMARY KEY", "favorite INTEGER"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "author INTEGER", "genre INTEGER"),
+          "genres" to listOf("id INTEGER PRIMARY KEY", "note TEXT")
+        ),
+        current = structure(
+          "reviews" to listOf("id INTEGER PRIMARY KEY", "author INTEGER REFERENCES authors(id) ON DELETE CASCADE"),
+          "authors" to listOf("id INTEGER PRIMARY KEY", "favorite INTEGER REFERENCES books(id) ON DELETE CASCADE"),
+          "books" to listOf(
+            "id INTEGER PRIMARY KEY",
+            "author INTEGER REFERENCES authors(id) ON DELETE CASCADE",
+            "genre INTEGER REFERENCES genres(id) ON DELETE CASCADE"
+          ),
+          "genres" to listOf("id INTEGER PRIMARY KEY")
+        ),
+        rows = listOf(
+          "INSERT INTO genres (id) VALUES (1)",
+          "INSERT INTO books (id, author, genre) VALUES (1, 2, 1), (2, 1, NULL), (3, NULL, 9), (4, 4, 1)",
+          "INSERT INTO authors (id, favorite) VALUES (1, 1), (2, 2), (3, 3), (4, NULL), (5, 9)",
+          "INSERT INTO reviews (id, author) VALUES (1, 1), (2, 3), (3, 4), (4, 5), (5, NULL)"
+        ),
+        ids = mapOf(
+          "genres" to listOf(1L),
+          "books" to listOf(1L, 2L, 4L),
+          "authors" to listOf(1L, 2L, 4L),
+          "reviews" to listOf(1L, 3L, 5L)
+        )
+      ),
+      "reference that changes direction" to ReferenceCase(
+        previous = structure(
+          "authors" to listOf("id INTEGER PRIMARY KEY", "favorite INTEGER"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "author INTEGER REFERENCES authors(id) ON DELETE CASCADE")
+        ),
+        current = structure(
+          "authors" to listOf("id INTEGER PRIMARY KEY", "favorite INTEGER REFERENCES books(id) ON DELETE CASCADE"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "author INTEGER")
+        ),
+        rows = listOf(
+          "INSERT INTO authors (id, favorite) VALUES (1, 2), (2, 1), (3, 9)",
+          "INSERT INTO books (id, author) VALUES (1, 1), (2, 2)"
+        ),
+        ids = mapOf(
+          "authors" to listOf(1L, 2L),
+          "books" to listOf(1L, 2L)
+        )
+      ),
+      "removed table between a rebuilt parent and a child that drops its reference" to ReferenceCase(
+        previous = structure(
+          "countries" to listOf("id INTEGER PRIMARY KEY", "note TEXT"),
+          "cities" to listOf("id INTEGER PRIMARY KEY", "country INTEGER REFERENCES countries(id) ON DELETE CASCADE"),
+          "addresses" to listOf("id INTEGER PRIMARY KEY", "city INTEGER REFERENCES cities(id) ON DELETE CASCADE")
+        ),
+        current = structure(
+          "countries" to listOf("id INTEGER PRIMARY KEY"),
+          "addresses" to listOf("id INTEGER PRIMARY KEY")
+        ),
+        rows = listOf(
+          "INSERT INTO countries (id) VALUES (1)",
+          "INSERT INTO cities (id, country) VALUES (1, 1)",
+          "INSERT INTO addresses (id, city) VALUES (1, 1), (2, NULL)"
+        ),
+        ids = mapOf(
+          "countries" to listOf(1L),
+          "addresses" to listOf(1L, 2L)
+        )
+      ),
+      "removed table referencing itself and a rebuilt table" to ReferenceCase(
+        previous = structure(
+          "shops" to listOf("id INTEGER PRIMARY KEY", "note TEXT"),
+          "categories" to listOf(
+            "id INTEGER PRIMARY KEY",
+            "parent INTEGER REFERENCES categories(id) ON DELETE CASCADE",
+            "shop INTEGER REFERENCES shops(id) ON DELETE CASCADE"
+          )
+        ),
+        current = structure("shops" to listOf("id INTEGER PRIMARY KEY")),
+        rows = listOf(
+          "INSERT INTO shops (id) VALUES (1)",
+          "INSERT INTO categories (id, parent, shop) VALUES (1, NULL, 1), (2, 1, 1)"
+        ),
+        ids = mapOf("shops" to listOf(1L))
+      ),
+      "two tables referencing each other, the last one dropped also itself" to ReferenceCase(
+        previous = structure(
+          "files" to listOf(
+            "id INTEGER PRIMARY KEY",
+            "folder INTEGER REFERENCES folders(id) ON DELETE CASCADE",
+            "note TEXT"
+          ),
+          "folders" to folders
+        ),
+        current = structure(
+          "files" to listOf("id INTEGER PRIMARY KEY", "folder INTEGER REFERENCES folders(id) ON DELETE CASCADE"),
+          "folders" to folders
+        ),
+        rows = listOf(
+          "INSERT INTO folders (id, parent, cover) VALUES (1, 2, 1), (2, NULL, NULL)",
+          "INSERT INTO files (id, folder) VALUES (1, 1), (2, 2)"
+        ),
+        ids = mapOf(
+          "folders" to listOf(1L, 2L),
+          "files" to listOf(1L, 2L)
+        )
+      ),
+      "parent row whose text ID is NULL" to ReferenceCase(
+        previous = structure(
+          "tags" to listOf("id TEXT PRIMARY KEY"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "tag TEXT")
+        ),
+        current = structure(
+          "tags" to listOf("id TEXT PRIMARY KEY"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "tag TEXT REFERENCES tags(id) ON DELETE CASCADE")
+        ),
+        rows = listOf(
+          "INSERT INTO tags (id) VALUES (NULL), ('new')",
+          "INSERT INTO books (id, tag) VALUES (1, 'new'), (2, 'gone'), (3, NULL)"
+        ),
+        ids = mapOf("books" to listOf(1L, 3L))
+      ),
+      "new tables, one referencing the rebuilt table and the other one" to ReferenceCase(
+        previous = structure("shops" to listOf("id INTEGER PRIMARY KEY", "category INTEGER")),
+        current = structure(
+          "shops" to listOf("id INTEGER PRIMARY KEY", "category INTEGER REFERENCES categories(id) ON DELETE CASCADE"),
+          "categories" to listOf(
+            "id INTEGER PRIMARY KEY",
+            "shop INTEGER REFERENCES shops(id) ON DELETE CASCADE",
+            "icon INTEGER REFERENCES icons(id) ON DELETE CASCADE"
+          ),
+          "icons" to listOf("id INTEGER PRIMARY KEY")
+        ),
+        rows = listOf("INSERT INTO shops (id, category) VALUES (1, NULL), (2, 1)"),
+        ids = mapOf(
+          "shops" to listOf(1L),
+          "categories" to emptyList(),
+          "icons" to emptyList()
+        )
       )
     ).forEach { (label, case) ->
       migratedDatabase(
@@ -433,6 +577,189 @@ internal class MigrationExecutionTest {
           .that(connection.longs("SELECT COUNT(*) FROM pragma_foreign_key_check"))
           .containsExactly(0L)
       }
+    }
+  }
+
+  @Test
+  fun `a renamed integer ID keeps its values, so children keep their parents`() {
+    val authorRows = listOf(
+      "INSERT INTO authors (id, name) VALUES (2, 'two'), (3, 'three')",
+      "INSERT INTO books (id, author) VALUES (1, 2), (2, 3)"
+    )
+    val previousAuthors = listOf("id INTEGER PRIMARY KEY", "name TEXT")
+    val books = listOf("id INTEGER PRIMARY KEY", "author INTEGER")
+
+    val results = mapOf(
+      "cascading child" to SchemaChange(
+        previous = structure(
+          "authors" to previousAuthors,
+          "books" to listOf("id INTEGER PRIMARY KEY", "author INTEGER REFERENCES authors(id) ON DELETE CASCADE")
+        ),
+        current = structure(
+          "authors" to listOf("author_id INTEGER PRIMARY KEY", "name TEXT"),
+          "books" to listOf("id INTEGER PRIMARY KEY", "author INTEGER REFERENCES authors(author_id) ON DELETE CASCADE")
+        )
+      ),
+      "child without a foreign key" to SchemaChange(
+        previous = structure("authors" to previousAuthors, "books" to books),
+        current = structure(
+          "authors" to listOf("author_id INTEGER PRIMARY KEY AUTOINCREMENT", "name TEXT"),
+          "books" to books
+        )
+      ),
+      "old ID kept as a plain column" to SchemaChange(
+        previous = structure("authors" to previousAuthors, "books" to books),
+        current = structure(
+          "authors" to listOf("author_id INTEGER PRIMARY KEY", "id INTEGER NOT NULL DEFAULT 0", "name TEXT"),
+          "books" to books
+        )
+      )
+    ).mapValues { (_, change) ->
+      migratedDatabase(
+        previous = change.previous,
+        current = change.current,
+        rows = authorRows
+      ).use { connection ->
+        connection.strings(
+          "SELECT books.id || ':' || name FROM books JOIN authors ON author = author_id ORDER BY books.id"
+        )
+      } to change.plan().warnings
+    }
+
+    assertThat(results).isEqualTo(
+      results.mapValues { listOf("1:two", "2:three") to emptyList<String>() }
+    )
+  }
+
+  @Test
+  fun `a renamed integer ID keeps rows whose other columns are all renamed or missing`() {
+    val change = SchemaChange(
+      previous = structure(
+        "tags" to listOf("id INTEGER PRIMARY KEY"),
+        "authors" to listOf("id INTEGER PRIMARY KEY", "name TEXT")
+      ),
+      current = structure(
+        "tags" to listOf("tag_id INTEGER PRIMARY KEY"),
+        "authors" to listOf("author_id INTEGER PRIMARY KEY", "title TEXT")
+      )
+    )
+
+    migratedDatabase(
+      previous = change.previous,
+      current = change.current,
+      rows = listOf("INSERT INTO tags VALUES (2), (3)", "INSERT INTO authors VALUES (4, 'name')")
+    ).use { connection ->
+      assertThat(connection.longs("SELECT tag_id FROM tags UNION SELECT author_id FROM authors"))
+        .containsExactly(2L, 3L, 4L)
+    }
+    assertThat(change.plan().warnings).containsExactly(
+      "Migration drops column(s) of authors with their data: name. Edit the migration SQL to keep it."
+    )
+  }
+
+  @Test
+  fun `a renamed integer ID that gains a cascading reference deletes rows without a parent`() {
+    val users = "users" to listOf("id INTEGER PRIMARY KEY", "name TEXT")
+    val change = SchemaChange(
+      previous = structure(users, "profiles" to listOf("id INTEGER PRIMARY KEY", "bio TEXT")),
+      current = structure(
+        users,
+        "profiles" to listOf("user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE", "bio TEXT")
+      )
+    )
+
+    migratedDatabase(
+      previous = change.previous,
+      current = change.current,
+      rows = listOf(
+        "INSERT INTO users (id, name) VALUES (2, 'two')",
+        "INSERT INTO profiles (id, bio) VALUES (2, 'kept'), (3, 'dangling')"
+      )
+    ).use { connection ->
+      assertThat(connection.strings("SELECT user || ':' || bio FROM profiles")).containsExactly("2:kept")
+    }
+    assertThat(change.plan().warnings).containsExactly(
+      "Migration deletes rows of profiles whose ON DELETE CASCADE column(s) reference missing rows: id. " +
+          "Edit the migration SQL to keep them."
+    )
+  }
+
+  @Test
+  fun `a new cascading reference deletes rows whose default has no parent`() {
+    val previousBooks = listOf("id INTEGER PRIMARY KEY", "title TEXT")
+    val previous = structure("authors" to listOf("id INTEGER PRIMARY KEY"), "books" to previousBooks)
+
+    val results = listOf("INTEGER NOT NULL DEFAULT 5", "INTEGER DEFAULT 5", "INTEGER DEFAULT NULL")
+      .associateWith { type ->
+        val current = structure(
+          "authors" to listOf("id INTEGER PRIMARY KEY"),
+          "books" to previousBooks + "author $type REFERENCES authors(id) ON DELETE CASCADE"
+        )
+        val ids = listOf(5, 6).map { author ->
+          migratedDatabase(
+            previous = previous,
+            current = current,
+            rows = listOf("INSERT INTO authors VALUES ($author)", "INSERT INTO books VALUES (1, 'title')")
+          ).use { connection -> connection.longs("SELECT id FROM books") }
+        }
+        ids to planSchemaMigration(
+          previous = previous,
+          current = current
+        ).warnings
+      }
+
+    val warnings = listOf(
+      "Migration deletes rows of books whose new ON DELETE CASCADE column(s) get a value that references a " +
+          "missing row: author. Edit the migration SQL to keep them."
+    )
+    assertThat(results).isEqualTo(
+      mapOf(
+        "INTEGER NOT NULL DEFAULT 5" to (listOf(listOf(1L), emptyList()) to warnings),
+        "INTEGER DEFAULT 5" to (listOf(listOf(1L), emptyList()) to warnings),
+        "INTEGER DEFAULT NULL" to (listOf(listOf(1L), listOf(1L)) to emptyList<String>())
+      )
+    )
+  }
+
+  @Test
+  fun `a new integer ID that references another table deletes rows without a parent`() {
+    val users = "users" to listOf("id INTEGER PRIMARY KEY")
+    val change = SchemaChange(
+      previous = structure(users, "profiles" to listOf("bio TEXT")),
+      current = structure(
+        users,
+        "profiles" to listOf("user INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE", "bio TEXT")
+      )
+    )
+
+    migratedDatabase(
+      previous = change.previous,
+      current = change.current,
+      rows = listOf("INSERT INTO users VALUES (42)", "INSERT INTO profiles VALUES ('bio')")
+    ).use { connection ->
+      assertThat(connection.longs("SELECT user FROM profiles")).isEmpty()
+    }
+    assertThat(change.plan().warnings).containsExactly(
+      "Migration deletes rows of profiles whose new ON DELETE CASCADE column(s) get a value that references a " +
+          "missing row: user. Edit the migration SQL to keep them."
+    )
+  }
+
+  @Test
+  fun `rebuilds a table whose rows reference each other in a long chain`() {
+    val categories = listOf("id INTEGER PRIMARY KEY", "parent INTEGER REFERENCES categories(id) ON DELETE CASCADE")
+
+    migratedDatabase(
+      previous = structure("categories" to categories + "note TEXT"),
+      current = structure("categories" to categories),
+      rows = listOf(
+        """
+        WITH RECURSIVE ids(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < 2000)
+        INSERT INTO categories (id, parent) SELECT id, NULLIF(id - 1, 0) FROM ids
+        """
+      )
+    ).use { connection ->
+      assertThat(connection.longs("SELECT COUNT(*) FROM categories WHERE parent = id - 1")).containsExactly(1999L)
     }
   }
 
@@ -473,6 +800,32 @@ internal class MigrationExecutionTest {
               "ON DELETE CASCADE also deletes their dependent rows in categories. Edit the migration SQL to keep them."
         )
       )
+    )
+  }
+
+  @Test
+  fun `names rows that a cascade through a removed table deletes`() {
+    val change = SchemaChange(
+      previous = structure(
+        "countries" to listOf("id INTEGER PRIMARY KEY"),
+        "cities" to listOf("id INTEGER PRIMARY KEY", "country INTEGER REFERENCES countries(id) ON DELETE CASCADE"),
+        "addresses" to listOf(
+          "id INTEGER PRIMARY KEY",
+          "street TEXT",
+          "city INTEGER REFERENCES cities(id) ON DELETE CASCADE"
+        )
+      ),
+      current = structure(
+        "countries" to listOf("id INTEGER PRIMARY KEY", "code TEXT NOT NULL"),
+        "addresses" to listOf("id INTEGER PRIMARY KEY", "street TEXT")
+      )
+    )
+
+    assertThat(change.plan().warnings).containsExactly(
+      "Migration deletes all rows of countries because existing rows have no value for its new column(s): code; " +
+          "ON DELETE CASCADE also deletes their dependent rows in addresses. Edit the migration SQL to keep them.",
+      "Migration drops column(s) of addresses with their data: city. Edit the migration SQL to keep it.",
+      "Migration drops table cities with its rows. Edit the migration SQL to keep them."
     )
   }
 
@@ -532,7 +885,6 @@ internal class MigrationExecutionTest {
     ).isEqualTo(
       mapOf(
         "child declared before its parent" to listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """ALTER TABLE "posts" RENAME TO "posts_"""",
           """ALTER TABLE "comments" RENAME TO "comments_"""",
           """CREATE TABLE IF NOT EXISTS "posts" (id INTEGER PRIMARY KEY)""",
@@ -544,12 +896,15 @@ internal class MigrationExecutionTest {
           """DROP TABLE IF EXISTS "posts_""""
         ),
         "self-referencing table" to listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """ALTER TABLE "categories" RENAME TO "categories_"""",
           """CREATE TABLE IF NOT EXISTS "categories" (${categories.joinToString()})""",
+          """CREATE INDEX "categories_parent_" ON "categories" ("parent")""",
           """INSERT INTO "categories" ("id","parent") SELECT "id","parent" FROM "categories_"""",
           """DELETE FROM "categories" WHERE "parent" IS NOT NULL """ +
               """AND "parent" NOT IN (SELECT "id" FROM "categories")""",
+          """DROP INDEX IF EXISTS main."categories_parent_"""",
+          """UPDATE "categories_" SET "parent" = NULL WHERE "parent" IS NOT NULL""",
+          """CREATE INDEX "categories__parent_" ON "categories_" ("parent")""",
           """DROP TABLE IF EXISTS "categories_""""
         )
       )

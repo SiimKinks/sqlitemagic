@@ -619,7 +619,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY)",
           """ALTER TABLE "children" RENAME TO "children_"""",
           "CREATE TABLE IF NOT EXISTS children " +
@@ -721,7 +720,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, label TEXT DEFAULT '')",
@@ -1375,7 +1373,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, label TEXT DEFAULT '')",
@@ -1436,7 +1433,6 @@ internal class MigrationsHandlerTest {
         temporaryDirectory = temporaryDirectory
       )
     ).containsExactly(
-      "PRAGMA defer_foreign_keys = ON",
       """ALTER TABLE "Users" RENAME TO "users_"""",
       """ALTER TABLE "children" RENAME TO "children_"""",
       "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY)",
@@ -1776,7 +1772,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          "PRAGMA defer_foreign_keys = ON",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           """ALTER TABLE "grandchildren" RENAME TO "grandchildren_"""",
@@ -1787,9 +1782,9 @@ internal class MigrationsHandlerTest {
               "child_id INTEGER DEFAULT 0 REFERENCES children(id) ON DELETE CASCADE)",
           """INSERT INTO "parents" ("id") SELECT "id" FROM "parents_"""",
           """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-          """INSERT INTO "grandchildren" ("id","child_id") SELECT "id","child_id" FROM "grandchildren_"""",
           """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
               """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "grandchildren" ("id","child_id") SELECT "id","child_id" FROM "grandchildren_"""",
           """DELETE FROM "grandchildren" WHERE "child_id" IS NOT NULL """ +
               """AND "child_id" NOT IN (SELECT "id" FROM "children")""",
           """DROP TABLE IF EXISTS "grandchildren_"""",

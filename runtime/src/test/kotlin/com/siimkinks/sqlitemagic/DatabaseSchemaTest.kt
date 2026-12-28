@@ -82,6 +82,7 @@ internal class DatabaseSchemaTest {
     )
     assertThat(fixture.events)
       .containsExactly(
+        "exec:PRAGMA defer_foreign_keys = ON",
         "lookup",
         "close",
         """exec:DROP VIEW IF EXISTS main."sub_""quoted"""""",
@@ -135,7 +136,12 @@ internal class DatabaseSchemaTest {
     assertThat(exception.message).contains("retired_view")
     assertThat(exception.cause).isSameInstanceAs(failure)
     assertThat(fixture.events)
-      .containsExactly("lookup", "close", """exec:DROP VIEW IF EXISTS main."retired_view"""")
+      .containsExactly(
+        "exec:PRAGMA defer_foreign_keys = ON",
+        "lookup",
+        "close",
+        """exec:DROP VIEW IF EXISTS main."retired_view""""
+      )
       .inOrder()
   }
 }

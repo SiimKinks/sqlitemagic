@@ -10,6 +10,7 @@ private val unsupportedAppendConstraintPattern = Regex(
 private val nonConstantDefaultPattern = Regex(
   """(?i)\bDEFAULT\s+(?:CURRENT_TIME|CURRENT_DATE|CURRENT_TIMESTAMP|\()"""
 )
+private val nonNullDefaultPattern = Regex("""(?i)\bDEFAULT\b(?!\s+NULL\b)""")
 private val withoutRowIdPattern = Regex("""(?i)\bWITHOUT\s+ROWID\b""")
 private const val normalizedTableName = "__TABLE__"
 
@@ -116,6 +117,9 @@ internal fun ColumnStructure.requiresValueDuringRebuild(table: TableStructure) =
 
 internal fun ColumnStructure.isNotNullIn(table: TableStructure) = notNull ||
     (id && (sqlType == INTEGER.name || table.isWithoutRowId))
+
+internal val ColumnStructure.hasDefault
+  get() = nonNullDefaultPattern.containsMatchIn(schema.withoutQuotedSqlSegments())
 
 internal val TableStructure.isWithoutRowId
   get() = withoutRowIdPattern.containsMatchIn(schema.withoutQuotedSqlSegments())

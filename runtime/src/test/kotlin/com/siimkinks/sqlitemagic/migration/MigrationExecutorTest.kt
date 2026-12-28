@@ -2,9 +2,12 @@ package com.siimkinks.sqlitemagic.migration
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.NoRowStatement
+import com.siimkinks.sqlitemagic.connection.long
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -50,7 +53,7 @@ internal class MigrationExecutorTest {
         )
     }
     assertThat(connection.events)
-      .containsExactly("lookup", sql, "BAD_SQL")
+      .containsExactly(DEFER_FOREIGN_KEYS, "lookup", sql, "BAD_SQL")
       .inOrder()
     assertThat(exception.message)
       .isEqualTo("Error executing migration script 2.sql at line 5 (statement 2, migration 1 -> 2, step 2): BAD_SQL")
@@ -82,7 +85,7 @@ internal class MigrationExecutorTest {
         createTargetViews = {}
       )
     assertThat(connection.events)
-      .containsExactlyElementsIn(listOf("lookup") + statements)
+      .containsExactlyElementsIn(listOf(DEFER_FOREIGN_KEYS, "lookup") + statements)
       .inOrder()
   }
 
@@ -124,7 +127,7 @@ internal class MigrationExecutorTest {
         )
         .isEqualTo(
           Outcome(
-            events = listOf("lookup", created),
+            events = listOf(DEFER_FOREIGN_KEYS, "lookup", created),
             physicalLine = 2,
             cause = IllegalArgumentException::class.java
           )
@@ -158,7 +161,7 @@ internal class MigrationExecutorTest {
         createTargetViews = {}
       )
     assertThat(connection.events)
-      .containsExactlyElementsIn(listOf("lookup") + statements)
+      .containsExactlyElementsIn(listOf(DEFER_FOREIGN_KEYS, "lookup") + statements)
       .inOrder()
   }
 
@@ -221,6 +224,7 @@ internal class MigrationExecutorTest {
       )
     assertThat(events)
       .containsExactly(
+        DEFER_FOREIGN_KEYS,
         "lookup",
         """DROP VIEW IF EXISTS main."quoted""view"""",
         """DROP VIEW IF EXISTS main."--literal_view"""",
@@ -231,6 +235,54 @@ internal class MigrationExecutorTest {
         "recreate"
       )
       .inOrder()
+  }
+
+  @Test
+  fun `only foreign key violations left by the last script fail the upgrade`() {
+    fun rebuildBooks(author: String) = """
+      ALTER TABLE book RENAME TO book_
+      CREATE TABLE book (id INTEGER PRIMARY KEY, author $author)
+      INSERT INTO book (id, author) SELECT id, author FROM book_
+      DROP TABLE book_
+    """.trimIndent()
+
+    val scripts = mapOf(
+      "2.sql" to rebuildBooks("INTEGER REFERENCES author(id) ON DELETE CASCADE"),
+      "3.sql" to rebuildBooks("INTEGER")
+    )
+    val books = listOf(2, 3).associateWith { toVersion ->
+      BundledSQLiteDriver()
+        .open(":memory:")
+        .use { connection ->
+          connection.execSQL("CREATE TABLE author (id INTEGER PRIMARY KEY)")
+          connection.execSQL("CREATE TABLE book (id INTEGER PRIMARY KEY, author INTEGER)")
+          connection.execSQL("INSERT INTO author VALUES (1)")
+          connection.execSQL("INSERT INTO book VALUES (1, 1), (2, 99)")
+          connection.execSQL("PRAGMA foreign_keys = ON")
+          connection.execSQL("BEGIN EXCLUSIVE")
+          MigrationExecutor(
+            resources = { scripts.getValue(it.name).byteInputStream() },
+            connection = connection
+          )
+            .execute(
+              plan = MigrationPlanner.plan(
+                fromVersion = 1,
+                toVersion = toVersion
+              ),
+              createTargetViews = {}
+            )
+          runCatching { connection.execSQL("COMMIT") }
+            .map { connection.long("SELECT COUNT(*) FROM book") }
+            .getOrElse { it.message }
+        }
+    }
+
+    assertThat(books).isEqualTo(
+      mapOf(
+        2 to "Error code: 787, message: FOREIGN KEY constraint failed",
+        3 to 2L
+      )
+    )
   }
 
   @Test
@@ -289,7 +341,9 @@ internal class MigrationExecutorTest {
           createTargetViews = { error("Empty required script must stop recreation") }
         )
     }
-    assertThat(connection.events).containsExactly("lookup")
+    assertThat(connection.events)
+      .containsExactly(DEFER_FOREIGN_KEYS, "lookup")
+      .inOrder()
     assertThat(failure.cause)
       .hasMessageThat()
       .contains("Migration script contains no executable statements")
@@ -337,6 +391,8 @@ internal class MigrationExecutorTest {
     assertThat(maximumVersionPlan).isEqualTo(expectedMaximumVersionPlan)
   }
 }
+
+private const val DEFER_FOREIGN_KEYS = "PRAGMA defer_foreign_keys = ON"
 
 private fun optional(name: String) = MigrationResource(
   name = name,

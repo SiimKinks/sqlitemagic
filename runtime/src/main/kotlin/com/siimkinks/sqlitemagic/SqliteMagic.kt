@@ -158,7 +158,8 @@ object SqliteMagic {
      * the library's connection defaults, so its settings take precedence over them. The settings the library needs
      * are applied after it: `journal_mode = WAL` with reader connections, `query_only` on reader connections,
      * `foreign_keys = ON` for schemas with cascading deletes and `recursive_triggers = ON` for schemas with full-text
-     * indexes. Registered [triggers] also turn on `recursive_triggers`, but before this configuration.
+     * indexes. Registered [triggers] also turn on `recursive_triggers`, but before this configuration. Every upgrade
+     * runs with `foreign_keys = ON`, and restores the setting afterwards.
      *
      * Example:
      * ```

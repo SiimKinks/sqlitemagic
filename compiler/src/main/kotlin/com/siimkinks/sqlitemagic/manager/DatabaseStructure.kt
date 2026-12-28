@@ -54,8 +54,6 @@ internal data class TableStructure(
   val schema: String = "",
   val columns: List<ColumnStructure> = emptyList()
 ) {
-  val hasCascadeDelete get() = columns.any(ColumnStructure::onDeleteCascade)
-
   companion object {
     fun from(table: TableElement) = with(table) {
       val columns = allColumns.map(transform = ColumnStructure::from)
@@ -124,10 +122,6 @@ internal data class DatabaseStructure(
   @EncodeDefault(NEVER)
   val fullTextIndices: Map<String, FullTextIndexStructure> = emptyMap()
 ) {
-  val enforcesForeignKeys
-    get() = tables.values.any(TableStructure::hasCascadeDelete) ||
-        temporaryTables.values.any(TableStructure::hasCascadeDelete)
-
   companion object {
     internal fun from(
       orderedTables: CreationOrderedTables,

@@ -866,7 +866,7 @@ internal class SqliteMagicMigrationTestHelperTest {
   }
 
   @Test
-  fun `recorded foreign key policy changes before migration and every reopened connection`() {
+  fun `migrations enforce foreign keys, and every connection then gets its recorded policy`() {
     val descriptor = relationshipHistory()
     SqliteMagicMigrationTestHelper(
       descriptor = descriptor,
@@ -878,8 +878,8 @@ internal class SqliteMagicMigrationTestHelperTest {
           version = 1
         )
           .use { database ->
-            database.execute("INSERT INTO parent VALUES (1)")
-            database.execute("INSERT INTO child VALUES (1,1)")
+            database.execute("INSERT INTO parent VALUES (1),(2)")
+            database.execute("INSERT INTO child VALUES (1,1),(2,2)")
             assertThat(database.query("PRAGMA foreign_keys")).isEqualTo(
               MigrationTestResult(
                 columns = listOf("foreign_keys"),
@@ -924,24 +924,88 @@ internal class SqliteMagicMigrationTestHelperTest {
   }
 
   @Test
-  fun `foreign key violations fail validation even when target enforcement is disabled`() {
-    val descriptor = relationshipHistory()
-    descriptor.resources["2.sql"] = "INSERT INTO child VALUES (99,999)\n".toByteArray()
+  fun `a migration passes through a version whose foreign key its rows violate`() {
+    fun childTable(name: String, parent: String) = "CREATE TABLE $name(id INTEGER PRIMARY KEY, parent_id $parent)"
+
+    val plain = "INTEGER"
+    val cascading = "INTEGER REFERENCES parent(id) ON DELETE CASCADE"
+    val descriptor = descriptor(
+      schemas = listOf(plain, cascading, plain).mapIndexed { index, parent ->
+        ReleaseSchemaSnapshot(
+          formatVersion = 1,
+          databaseId = "example",
+          releaseVariant = "release",
+          version = index + 1,
+          modules = listOf("example"),
+          configuration = MigrationConfiguration(foreignKeysEnabled = parent == cascading),
+          tableSql = listOf(
+            "CREATE TABLE parent(id INTEGER PRIMARY KEY)",
+            childTable(
+              name = "child",
+              parent = parent
+            )
+          ),
+          views = emptyList(),
+          indexSql = emptyList()
+        )
+      }
+    )
+    mapOf("2.sql" to cascading, "3.sql" to plain).forEach { (script, parent) ->
+      descriptor.resources[script] = listOf(
+        "ALTER TABLE child RENAME TO child_",
+        childTable(
+          name = "child",
+          parent = parent
+        ),
+        "INSERT INTO child SELECT * FROM child_",
+        "DROP TABLE child_"
+      )
+        .joinToString("\n")
+        .toByteArray()
+    }
     SqliteMagicMigrationTestHelper(
       descriptor = descriptor,
       driver = BundledSQLiteDriver()
     )
       .use { helper ->
         helper.createDatabase(
-          name = "orphan",
+          name = "dangling",
           version = 1
         )
-          .close()
+          .use { database -> database.execute("INSERT INTO child VALUES (1,99)") }
+        helper.runMigrationsAndValidate(
+          name = "dangling",
+          fromVersion = 1,
+          toVersion = 3
+        )
+          .use { database ->
+            assertThat(database.query("SELECT * FROM child")).isEqualTo(
+              MigrationTestResult(
+                columns = listOf("id", "parent_id"),
+                rows = listOf(listOf(1L, 99L))
+              )
+            )
+          }
+      }
+  }
+
+  @Test
+  fun `rows that violated foreign keys before a migration fail its validation`() {
+    SqliteMagicMigrationTestHelper(
+      descriptor = relationshipHistory(),
+      driver = BundledSQLiteDriver()
+    )
+      .use { helper ->
+        helper.createDatabase(
+          name = "orphan",
+          version = 2
+        )
+          .use { database -> database.execute("INSERT INTO child VALUES (99,999)") }
         val failure = assertThrows(IllegalStateException::class.java) {
           helper.runMigrationsAndValidate(
             name = "orphan",
-            fromVersion = 1,
-            toVersion = 2
+            fromVersion = 2,
+            toVersion = 3
           )
         }
         assertThat(failure.message).contains("foreign_key_check")
@@ -1182,14 +1246,14 @@ internal class SqliteMagicMigrationTestHelperTest {
         configuration = MigrationConfiguration(foreignKeysEnabled = version != 2),
         tableSql = listOf(
           "CREATE TABLE parent(id INTEGER PRIMARY KEY)",
-          "CREATE TABLE child(id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parent(id))"
+          "CREATE TABLE child(id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parent(id) ON DELETE CASCADE)"
         ),
         views = emptyList(),
         indexSql = emptyList()
       )
     }
     val descriptor = descriptor(schemas = schemas)
-    descriptor.resources["2.sql"] = "INSERT INTO child VALUES (99,999)\nDELETE FROM child WHERE id=99\n".toByteArray()
+    descriptor.resources["2.sql"] = "DELETE FROM parent WHERE id=2\n".toByteArray()
     descriptor.resources["3.sql"] = "UPDATE child SET parent_id=1 WHERE id=1\n".toByteArray()
     return descriptor
   }

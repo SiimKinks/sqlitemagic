@@ -185,7 +185,8 @@ class SqliteMagicMigrationTestHelper(
       }
       applyConfiguration(
         connection = connection,
-        schema = target
+        schema = target,
+        foreignKeysEnabled = true
       )
       val plan = MigrationPlanner.plan(
         fromVersion = fromVersion,
@@ -208,6 +209,10 @@ class SqliteMagicMigrationTestHelper(
           sql = "PRAGMA user_version = $toVersion"
         )
       }
+      applyForeignKeys(
+        connection = connection,
+        enabled = target.configuration.foreignKeysEnabled
+      )
       require(userVersion(connection) == toVersion.toLong()) { "Migration did not set user_version to $toVersion" }
       verifyCurrentSnapshot()
       val expected = expectedSchemas.getOrPut(toVersion) {
@@ -545,13 +550,12 @@ class SqliteMagicMigrationTestHelper(
 
   private fun applyConfiguration(
     connection: SQLiteConnection,
-    schema: ReleaseSchemaSnapshot
+    schema: ReleaseSchemaSnapshot,
+    foreignKeysEnabled: Boolean = schema.configuration.foreignKeysEnabled
   ) {
-    applyPragma(
+    applyForeignKeys(
       connection = connection,
-      pragma = "foreign_keys",
-      enabled = schema.configuration.foreignKeysEnabled,
-      policy = "foreign-key"
+      enabled = foreignKeysEnabled
     )
     applyPragma(
       connection = connection,
@@ -560,6 +564,16 @@ class SqliteMagicMigrationTestHelper(
       policy = "recursive-trigger"
     )
   }
+
+  private fun applyForeignKeys(
+    connection: SQLiteConnection,
+    enabled: Boolean
+  ) = applyPragma(
+    connection = connection,
+    pragma = "foreign_keys",
+    enabled = enabled,
+    policy = "foreign-key"
+  )
 
   private fun applyPragma(
     connection: SQLiteConnection,

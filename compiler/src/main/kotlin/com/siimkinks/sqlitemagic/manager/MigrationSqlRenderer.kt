@@ -21,9 +21,6 @@ internal object MigrationSqlRenderer {
         addAll(index.shadowTables)
       }
     }
-    if ((plan.directRebuilds + plan.batchedRebuilds).any { it.operation == REBUILD && it.copiesMissingReferences }) {
-      migrationStatements += "PRAGMA defer_foreign_keys = ON"
-    }
     plan.fullTextDrops.forEach { index ->
       index.triggers.keys.mapTo(
         destination = migrationStatements,
@@ -44,22 +41,17 @@ internal object MigrationSqlRenderer {
     }
     plan.directRebuilds.forEach { change ->
       change.migrate(
-        temporaryTableName = temporaryTableName(
-          tableName = change.to.structure.name,
-          usedNames = usedTemporaryNames
-        ),
+        usedNames = usedTemporaryNames,
         migrationStatements = migrationStatements
       )
     }
-    migrateDependentTables(
-      rebuilds = plan.batchedRebuilds,
+    rebuild(
+      copyGroups = plan.batchedCopyGroups,
+      dropGroups = plan.dropGroups,
       prerequisiteNewTables = plan.batchedPrerequisiteNewTables,
       usedNames = usedTemporaryNames,
       migrationStatements = migrationStatements
     )
-    plan.removedTables.forEach { table ->
-      migrationStatements += "DROP TABLE IF EXISTS ${quoteSqlIdentifier(table.name)}"
-    }
     createNewTables(
       names = plan.remainingNewTables,
       migrationStatements = migrationStatements
@@ -76,7 +68,7 @@ internal object MigrationSqlRenderer {
   }
 
   private fun TableChange.migrate(
-    temporaryTableName: String,
+    usedNames: MutableSet<String>,
     migrationStatements: MutableList<String>
   ) {
     when (operation) {
@@ -86,80 +78,127 @@ internal object MigrationSqlRenderer {
         .forEach { column ->
           migrationStatements += "ALTER TABLE ${quoteSqlIdentifier(to.structure.name)} ADD COLUMN ${column.schema}"
         }
-      REBUILD -> rebuild(
-        tables = listOf(
-          RebuildTable(
-            change = this,
-            temporaryName = temporaryTableName
-          )
-        ),
-        prerequisiteNewTables = emptyList(),
-        migrationStatements = migrationStatements
-      )
+      REBUILD -> {
+        rebuild(
+          copyGroups = listOf(listOf(this)),
+          dropGroups = listOf(listOf(from)),
+          prerequisiteNewTables = emptyList(),
+          usedNames = usedNames,
+          migrationStatements = migrationStatements
+        )
+      }
     }
   }
 
-  private fun migrateDependentTables(
-    rebuilds: List<TableChange>,
+  private fun rebuild(
+    copyGroups: List<List<TableChange>>,
+    dropGroups: List<List<TableSnapshot>>,
     prerequisiteNewTables: List<TableSnapshot>,
     usedNames: MutableSet<String>,
     migrationStatements: MutableList<String>
   ) {
-    if (rebuilds.isEmpty()) return
-    rebuild(
-      tables = rebuilds.map { change ->
-        RebuildTable(
-          change = change,
-          temporaryName = temporaryTableName(
-            tableName = change.to.structure.name,
-            usedNames = usedNames
-          )
-        )
-      },
-      prerequisiteNewTables = prerequisiteNewTables,
-      migrationStatements = migrationStatements
-    )
-  }
-
-  private fun rebuild(
-    tables: List<RebuildTable>,
-    prerequisiteNewTables: List<TableSnapshot>,
-    migrationStatements: MutableList<String>
-  ) {
-    tables.forEach { (change, temporaryName) ->
+    val changes = copyGroups.flatten()
+    val temporaryTableNames = changes.associate { change ->
+      change.from.name to temporaryName(
+        name = change.to.name,
+        usedNames = usedNames
+      )
+    }
+    changes.forEach { change ->
       change
         .rowDeletion()
         ?.let(migrationStatements::add)
       migrationStatements += "ALTER TABLE ${quoteSqlIdentifier(change.from.name)} " +
-          "RENAME TO ${quoteSqlIdentifier(temporaryName)}"
+          "RENAME TO ${quoteSqlIdentifier(temporaryTableNames.getValue(change.from.name))}"
     }
     createNewTables(
       names = prerequisiteNewTables,
       migrationStatements = migrationStatements
     )
-    tables.forEach { (change, temporaryName) ->
+    changes.forEach { change ->
       val table = change.to.structure
       migrationStatements += table.schema
       if (table.columns.any(ColumnStructure::autoIncrement)) {
         migrationStatements += "UPDATE main.sqlite_sequence SET name = ${quoteSqlLiteral(table.name)} " +
-            "WHERE name = ${quoteSqlLiteral(temporaryName)}"
+            "WHERE name = ${quoteSqlLiteral(temporaryTableNames.getValue(change.from.name))}"
       }
     }
-    tables.forEach { (change, temporaryName) ->
-      change
-        .rowCopy(temporaryName)
-        ?.let(migrationStatements::add)
-    }
-    tables.forEach { (change) ->
-      change
-        .missingReferenceDeletion()
-        ?.let(migrationStatements::add)
-    }
-    tables
-      .asReversed()
-      .forEach { table ->
-        migrationStatements += "DROP TABLE IF EXISTS ${quoteSqlIdentifier(table.temporaryName)}"
+    copyGroups.forEach { group ->
+      val temporaryIndexNames = indexMutualReferences(
+        tables = group.map { it.to.structure },
+        storedNames = emptyMap(),
+        usedNames = usedNames,
+        migrationStatements = migrationStatements
+      )
+      group.mapNotNullTo(destination = migrationStatements) { change ->
+        change.rowCopy(temporaryTableNames.getValue(change.from.name))
       }
+      group.mapNotNullTo(destination = migrationStatements) { it.missingReferenceDeletion() }
+      temporaryIndexNames.mapTo(
+        destination = migrationStatements,
+        transform = ::dropMainSchemaIndexSql
+      )
+    }
+    fun storedName(table: TableSnapshot) = quoteSqlIdentifier(temporaryTableNames[table.name] ?: table.name)
+    dropGroups.forEach { group ->
+      group
+        .map(TableSnapshot::structure)
+        .mutualReferences()
+        .filterNot { (_, column) -> column.notNull || column.id }
+        .mapTo(destination = migrationStatements) { (table, column) ->
+          val name = quoteSqlIdentifier(column.name)
+          "UPDATE ${quoteSqlIdentifier(temporaryTableNames[table.name] ?: table.name)} SET $name = NULL " +
+              "WHERE $name IS NOT NULL"
+        }
+      indexMutualReferences(
+        tables = group.map(TableSnapshot::structure),
+        storedNames = temporaryTableNames,
+        usedNames = usedNames,
+        migrationStatements = migrationStatements
+      )
+      group
+        .dropLast(1)
+        .forEach { table ->
+          val keyColumn = table.structure.columns.first(ColumnStructure::id)
+          migrationStatements += "DROP TABLE IF EXISTS ${storedName(table)}"
+          migrationStatements += "CREATE TABLE ${storedName(table)} (${quoteSqlIdentifier(keyColumn.name)} PRIMARY KEY)"
+        }
+      group
+        .asReversed()
+        .mapTo(destination = migrationStatements) { "DROP TABLE IF EXISTS ${storedName(it)}" }
+    }
+  }
+
+  private fun indexMutualReferences(
+    tables: List<TableStructure>,
+    storedNames: Map<String, String>,
+    usedNames: MutableSet<String>,
+    migrationStatements: MutableList<String>
+  ) = tables
+    .mutualReferences()
+    .map { (table, column) ->
+      val storedName = storedNames[table.name] ?: table.name
+      temporaryName(
+        name = "${storedName}_${column.name}",
+        usedNames = usedNames
+      ).also { indexName ->
+        migrationStatements += "CREATE INDEX ${quoteSqlIdentifier(indexName)} " +
+            "ON ${quoteSqlIdentifier(storedName)} (${quoteSqlIdentifier(column.name)})"
+      }
+    }
+
+  private fun List<TableStructure>.mutualReferences(): List<Pair<TableStructure, ColumnStructure>> {
+    val tableNames = mapTo(destination = hashSetOf()) { it.name.normalizedSqlIdentifier() }
+    return flatMap { table ->
+      table.columns
+        .filter { column ->
+          column
+            .cascadeReference()
+            ?.normalized()
+            ?.table in tableNames
+        }
+        .map(table::to)
+    }
   }
 
   private fun TableChange.rowDeletion() = when {
@@ -173,10 +212,10 @@ internal object MigrationSqlRenderer {
     !copiesRows -> null
     else -> {
       val destinationColumnNames = listOfNotNull(rowIdCopy?.destination)
-        .plus(copiedColumns.map { quoteSqlIdentifier(it.current.name) })
+        .plus(valueCopies.map { quoteSqlIdentifier(it.current.name) })
         .joinToString(separator = ",")
       val sourceValues = listOfNotNull(rowIdCopy?.source)
-        .plus(copiedColumns.map(ColumnCopy::sourceValue))
+        .plus(valueCopies.map(ColumnCopy::sourceValue))
         .joinToString(separator = ",")
       "INSERT INTO ${quoteSqlIdentifier(to.structure.name)} ($destinationColumnNames) SELECT $sourceValues " +
           "FROM ${quoteSqlIdentifier(temporaryTableName)}"
@@ -184,7 +223,7 @@ internal object MigrationSqlRenderer {
   }
 
   private fun TableChange.missingReferenceDeletion() = when {
-    !copiesMissingReferences -> null
+    !copiesRows || missingReferenceConditions.isEmpty() -> null
     missingReferenceConditions.size == 1 ->
       "DELETE FROM ${quoteSqlIdentifier(to.structure.name)} WHERE ${missingReferenceConditions.single()}"
     else -> missingReferenceConditions.joinToString(
@@ -202,11 +241,11 @@ internal object MigrationSqlRenderer {
     .map(TableStructure::schema)
     .forEach(migrationStatements::add)
 
-  private fun temporaryTableName(
-    tableName: String,
+  private fun temporaryName(
+    name: String,
     usedNames: MutableSet<String>
   ): String {
-    var temporaryName = "${tableName}_"
+    var temporaryName = "${name}_"
     while (usedNames.any { it.normalizedSqlIdentifier() == temporaryName.normalizedSqlIdentifier() }) {
       temporaryName += "_"
     }
@@ -214,8 +253,3 @@ internal object MigrationSqlRenderer {
     return temporaryName
   }
 }
-
-private data class RebuildTable(
-  val change: TableChange,
-  val temporaryName: String
-)

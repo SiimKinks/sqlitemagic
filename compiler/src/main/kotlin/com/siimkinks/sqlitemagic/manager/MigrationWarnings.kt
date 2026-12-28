@@ -2,28 +2,39 @@ package com.siimkinks.sqlitemagic.manager
 
 internal fun migrationWarnings(
   diff: SchemaDiff,
-  plan: TableMigrationPlan,
-  enforcesForeignKeys: Boolean
+  plan: TableMigrationPlan
 ): List<String> {
-  val keptTables = diff.transitions.map(TableTransition::previous)
-  val cascades = when {
-    enforcesForeignKeys -> ForeignKeyGraph(
-      tableNames = keptTables.map(TableSnapshot::name),
-      referencesByTableName = keptTables.associate { table ->
-        table.name to table.structure.normalizedReferencedTableNames()
-      }
-    )
-    else -> null
-  }
+  val previousTables = diff.transitions.map(TableTransition::previous) + diff.removedTables
+  val cascades = ForeignKeyGraph(
+    tableNames = previousTables.map(TableSnapshot::name),
+    referencesByTableName = previousTables.associate { table ->
+      table.name to table.structure.normalizedReferencedTableNames()
+    }
+  )
   val previousTableNames = diff.renamedTables.entries.associate { (currentName, previousName) ->
     currentName.normalizedSqlIdentifier() to previousName.normalizedSqlIdentifier()
   }
-  val tableChangeWarnings = (plan.directRebuilds + plan.batchedRebuilds).flatMap { change ->
+  val rebuilds = plan.directRebuilds + plan.batchedRebuilds
+  val replacedIdNames = rebuilds
+    .mapNotNull { change ->
+      change.replacedId?.let { id ->
+        ColumnReference(
+          table = change.to.name,
+          column = id.current.name
+        ).normalized() to id.previous.name.normalizedSqlIdentifier()
+      }
+    }
+    .toMap()
+  val tableChangeWarnings = rebuilds.flatMap { change ->
     change.dataLossWarnings(
       cascadeSuffix = cascades
-        ?.cascadeSuffix(change.from.name)
+        .cascadeSuffix(
+          tableName = change.from.name,
+          removedTableNames = diff.removedTableNames
+        )
         .orEmpty(),
-      previousTableNames = previousTableNames
+      previousTableNames = previousTableNames,
+      replacedIdNames = replacedIdNames
     )
   }
   val droppedTableWarnings = plan.removedTables.map { table ->
@@ -61,15 +72,20 @@ internal fun migrationWarnings(
   return tableChangeWarnings + droppedTableWarnings + fullTextRebuildWarnings
 }
 
-private fun ForeignKeyGraph.cascadeSuffix(tableName: String) = transitiveDependents(tableName)
+private fun ForeignKeyGraph.cascadeSuffix(
+  tableName: String,
+  removedTableNames: Set<String>
+) = transitiveDependents(tableName)
+  .minus(removedTableNames)
   .takeIf(Set<String>::isNotEmpty)
   ?.let { "; ON DELETE CASCADE also deletes their dependent rows in ${it.joinToString()}" }
 
 private fun TableChange.dataLossWarnings(
   cascadeSuffix: String,
-  previousTableNames: Map<String, String>
+  previousTableNames: Map<String, String>,
+  replacedIdNames: Map<ColumnReference, String>
 ) = when {
-  copiedColumns.isEmpty() -> listOf(
+  valueCopies.isEmpty() -> listOf(
     "Migration deletes all rows of ${from.name} because none of its column(s) remain: " +
         "${droppedColumns.columnNames()}$cascadeSuffix. Edit the migration SQL to keep them."
   )
@@ -84,8 +100,13 @@ private fun TableChange.dataLossWarnings(
       cascadeSuffix = cascadeSuffix
     ),
     rowDeletionWarning(
-      columns = copiedColumns
-        .filter { it.gainsReference(previousTableNames) }
+      columns = valueCopies
+        .filter { copy ->
+          copy.gainsReference(
+            previousTableNames = previousTableNames,
+            replacedIdNames = replacedIdNames
+          )
+        }
         .map(ColumnCopy::previous),
       condition = "ON DELETE CASCADE column(s) reference missing rows",
       cascadeSuffix = cascadeSuffix
@@ -95,6 +116,11 @@ private fun TableChange.dataLossWarnings(
         .filter(ColumnCopy::defaultsNullReference)
         .map(ColumnCopy::previous),
       condition = "NULL in NOT NULL ON DELETE CASCADE column(s) becomes a default that references a missing row",
+      cascadeSuffix = cascadeSuffix
+    ),
+    rowDeletionWarning(
+      columns = filledReferences,
+      condition = "new ON DELETE CASCADE column(s) get a value that references a missing row",
       cascadeSuffix = cascadeSuffix
     ),
     implicitDefaultWarning(),
@@ -126,14 +152,21 @@ private fun TableChange.implicitDefaultWarning() = transformedImplicitDefaultCol
         "Set @Column(defaultValue) to a value their transformer decodes, or edit the migration SQL."
   }
 
-private fun ColumnCopy.gainsReference(previousTableNames: Map<String, String>): Boolean {
+private fun ColumnCopy.gainsReference(
+  previousTableNames: Map<String, String>,
+  replacedIdNames: Map<ColumnReference, String>
+): Boolean {
   val reference = current
     .cascadeReference()
     ?.normalized()
     ?: return false
+  val carriedReference = ColumnReference(
+    table = previousTableNames[reference.table] ?: reference.table,
+    column = replacedIdNames[reference] ?: reference.column
+  )
   return previous
     .cascadeReference()
-    ?.normalized() != reference.copy(table = previousTableNames[reference.table] ?: reference.table)
+    ?.normalized() != carriedReference
 }
 
 private fun droppedTableWarning(

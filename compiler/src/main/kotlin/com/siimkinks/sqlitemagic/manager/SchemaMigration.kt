@@ -9,8 +9,7 @@ internal class SchemaMigration(
 
 internal fun planSchemaMigration(
   previous: DatabaseStructure,
-  current: DatabaseStructure,
-  enforcesForeignKeys: Boolean = current.enforcesForeignKeys
+  current: DatabaseStructure
 ): SchemaMigration {
   val diff = SchemaDiffer.diff(
     from = previous,
@@ -34,8 +33,7 @@ internal fun planSchemaMigration(
       ?.let {
         migrationWarnings(
           diff = diff,
-          plan = it,
-          enforcesForeignKeys = enforcesForeignKeys
+          plan = it
         )
       }
       .orEmpty()

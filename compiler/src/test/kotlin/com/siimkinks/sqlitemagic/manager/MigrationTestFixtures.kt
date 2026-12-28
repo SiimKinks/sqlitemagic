@@ -37,6 +37,10 @@ internal fun migrationColumn(
 ) = ColumnStructure(
   name = name,
   onDeleteCascade = onDeleteCascade,
+  sqlType = when {
+    onDeleteCascade -> "INTEGER"
+    else -> ""
+  },
   schema = schema,
   notNull = notNull,
   notNullDefault = notNullDefault
@@ -123,10 +127,9 @@ internal fun migratedDatabase(
   previous.tables.values.forEach { connection.execSQL(it.schema) }
   previous.indices.values.forEach { connection.execSQL(it.indexSql) }
   rows.forEach(connection::execSQL)
-  if (current.enforcesForeignKeys) {
-    connection.execSQL("PRAGMA foreign_keys = ON")
-  }
+  connection.execSQL("PRAGMA foreign_keys = ON")
   connection.execSQL("BEGIN EXCLUSIVE")
+  connection.execSQL("PRAGMA defer_foreign_keys = ON")
   planSchemaMigration(
     previous = previous,
     current = current
