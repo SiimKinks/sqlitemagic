@@ -265,19 +265,19 @@ of a non-null property, where generated readers read `0`/`false` or failed. Colu
 `@ObjectToDbValue` function returns, and the next generated migration rebuilds each affected table once. The rebuild
 fills an existing NULL with the column's default (`''`, `0`, `0.0`, `false`, an empty blob or `@Column(defaultValue)`),
 so a NULL that an encoder stored for a real value reads back as the decoded default. A required relationship, a unique
-column and a column of a unique index have no default, so the migration first deletes the rows that hold NULL there
-(`DELETE FROM … WHERE … IS NULL`, cascading to `ON DELETE CASCADE` dependents). A new non-null column without a
-default has no value for existing rows, so its migration deletes the table's rows (`DELETE FROM`) and recreates the
-table empty. Afterwards SQLite rejects a NULL written to such a column, including one an encoder returns for a non-null
-property. Selected values keep the property's type, as legacy typed them.
+column and a column of a unique index have no default, so the rebuild leaves out the rows that hold NULL there
+(`INSERT INTO … SELECT … WHERE … IS NOT NULL`) and their `ON DELETE CASCADE` dependents. A new non-null column without
+a default has no value for existing rows, so its migration recreates the table empty. Afterwards SQLite rejects a NULL
+written to such a column, including one an encoder returns for a non-null property. Selected values keep the
+property's type, as legacy typed them.
 
 - Find: raw SQL or other writers that store NULL in columns of non-null properties, `@ObjectToDbValue` functions that
-  can return null for a non-null value, and `DELETE FROM` statements in the migration SQL that
-  `preview<Variant>DbMigration` prints (the build warns "Migration deletes …" for each).
+  can return null for a non-null value, and the "Migration deletes …" warnings that `preview<Variant>DbMigration`
+  prints.
 - Do: declare the property nullable where NULL is meant, or have the encoder return a non-null value; where stored
   NULLs need another value than the default or their rows must survive, replace those values in the release's
-  migration SQL before the rebuild statements; where a `DELETE FROM` would discard data that must survive, give the
-  new column a default, make it nullable or replace those statements; release the new database version as
+  migration SQL before the rebuild statements; where a warning names data that must survive, give the
+  new column a default, make it nullable or edit the rebuild; release the new database version as
   [database-upgrade.md](database-upgrade.md#release-the-upgrade) describes.
 
 ## Smaller behavior changes

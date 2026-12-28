@@ -31,13 +31,14 @@ migration does to existing data and to test it.
 | --- | --- | --- |
 | Add a nullable property | `ALTER TABLE … ADD COLUMN` (a rebuild when not added last) | nothing |
 | Add a non-null property | `ALTER TABLE … ADD COLUMN` (a rebuild when not added last); existing rows get the SQL default (`@Column(defaultValue)` or the storage type's implicit default, such as `''` or `0`), never the Kotlin default | set `defaultValue` to match the Kotlin default; a transformed type needs one its decoder accepts |
-| Add a non-null relationship, `@Unique` or unique-index column | rebuilds the table empty (`DELETE FROM`) | add it nullable, or fill it in the script |
+| Add a non-null relationship, `@Unique` or unique-index column | rebuilds the table empty, without copying its rows | add it nullable, or fill it in the script |
 | Make a nullable property non-null | rebuilds the table, NULLs become the SQL default; rows that cannot take a default are deleted | give it `@Column(defaultValue)` (one its decoder accepts for a transformed type), or update the NULLs in the script first |
 | Rename a property | drops the old column, adds the new one; an integer `@Id` keeps its values, unless the table is `WITHOUT_ROWID` | keep the column with `@Column("old_name")` |
 | Rename a class | renames the table when its columns are unchanged; otherwise drop plus create | keep the name with `@Table("old_name")` |
 | Remove a property or class | drops the column (rebuild) or table | confirm the data is no longer needed |
 | Change a view query | recreates the view | nothing |
-| Add `onDeleteCascade` | adds the foreign key; deletes rows that reference missing rows, also through a new column's `defaultValue` | fix dangling rows in the script first |
+| Add `onDeleteCascade` | a new nullable property is added with `ALTER TABLE … ADD COLUMN`; otherwise rebuilds the table and deletes rows that reference missing rows, also through a new column's `defaultValue` | fix dangling rows in the script first |
+| Remove `onDeleteCascade` | rebuilds the table without the foreign key and keeps its rows, even when the migration deletes their parents | nothing |
 | Add, change or remove a full-text index | drops a removed or changed index before the table statements. Creates an added or changed one after them and refills it from every row of the table, including rows the script added: FTS5 with `INSERT INTO "<index>"("<index>") VALUES ('rebuild')`, FTS4 with `INSERT INTO "<index>"(docid, …) SELECT … FROM "<table>"`. A rebuild or rename of its table replaces the index the same way; added columns leave it alone | nothing; the refill runs at the upgrade |
 | Add or remove `@RowId` | rebuilds the table, copying each row's row ID between the rowid and the `@RowId` column, so row IDs and child rows survive; a former `WITHOUT_ROWID` table gets new row IDs, and an existing column that gains `@RowId` keeps its own values | an existing column's values are unique |
 

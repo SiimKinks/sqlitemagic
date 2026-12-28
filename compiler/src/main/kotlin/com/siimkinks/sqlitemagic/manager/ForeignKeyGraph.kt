@@ -62,18 +62,6 @@ internal class ForeignKeyGraph(
     }
   }
 
-  fun transitiveDependents(tableName: String) = buildSet {
-    val pendingReferences = ArrayDeque<String>()
-    pendingReferences.addLast(tableName.normalizedSqlIdentifier())
-    while (pendingReferences.isNotEmpty()) {
-      for (dependentName in dependentsByReferencedName[pendingReferences.removeFirst()].orEmpty()) {
-        if (add(dependentName)) {
-          pendingReferences.addLast(dependentName.normalizedSqlIdentifier())
-        }
-      }
-    }
-  }
-
   fun groupReferencesFirst(): List<List<String>> {
     val dependentsFirst = orderReferencesFirst().asReversed()
     val ungrouped = dependentsFirst.toHashSet()
@@ -97,7 +85,7 @@ internal class ForeignKeyGraph(
       .asReversed()
   }
 
-  fun orderReferencesFirst(): List<String> {
+  private fun orderReferencesFirst(): List<String> {
     val tableNamesByNormalizedName = tableNames.associateBy(String::normalizedSqlIdentifier)
     val result = linkedSetOf<String>()
     val visiting = hashSetOf<String>()
@@ -128,4 +116,17 @@ internal class ForeignKeyGraph(
         }
     }
   }
+}
+
+internal fun <T> List<T>.groupedReferencesFirst(
+  name: (T) -> String,
+  references: (T) -> Set<String>
+): List<List<T>> {
+  val itemsByName = associateBy(name)
+  return ForeignKeyGraph(
+    tableNames = itemsByName.keys,
+    referencesByTableName = itemsByName.mapValues { (_, item) -> references(item) }
+  )
+    .groupReferencesFirst()
+    .map { group -> group.map(itemsByName::getValue) }
 }

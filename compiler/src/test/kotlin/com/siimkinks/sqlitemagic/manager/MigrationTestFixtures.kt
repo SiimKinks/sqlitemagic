@@ -63,6 +63,53 @@ private fun tableStructure(name: String) = TableStructure(
   )
 )
 
+internal fun structure(
+  vararg tables: Pair<String, List<String>>,
+  indexes: List<IndexStructure> = emptyList()
+) = DatabaseStructure(
+  tables = tables.associate { (name, clauses) ->
+    name to TableStructure(
+      name = name,
+      schema = "CREATE TABLE IF NOT EXISTS ${quoteSqlIdentifier(name)} (${clauses.joinToString()})",
+      columns = clauses
+        .filterNot { it.startsWith("FOREIGN KEY") }
+        .map(::columnStructure)
+    )
+  },
+  indices = indexes.associateBy(IndexStructure::name)
+)
+
+internal fun columnStructure(schema: String) = ColumnStructure(
+  id = "PRIMARY KEY" in schema,
+  autoIncrement = "AUTOINCREMENT" in schema,
+  name = schema
+    .substringBefore(' ')
+    .trim('"'),
+  onDeleteCascade = "ON DELETE CASCADE" in schema,
+  sqlType = schema
+    .split(' ')
+    .getOrElse(index = 1) { "" },
+  schema = schema,
+  notNull = "NOT NULL" in schema,
+  notNullDefault = schema
+    .substringAfter(
+      delimiter = " DEFAULT ",
+      missingDelimiterValue = ""
+    )
+    .substringBefore(' ')
+    .takeIf { "NOT NULL" in schema && it.isNotEmpty() }
+)
+
+internal data class SchemaChange(
+  val previous: DatabaseStructure,
+  val current: DatabaseStructure
+) {
+  fun plan() = planSchemaMigration(
+    previous = previous,
+    current = current
+  )
+}
+
 internal data class MigrationRun(
   val migrationHappened: Boolean,
   val statements: List<String>,

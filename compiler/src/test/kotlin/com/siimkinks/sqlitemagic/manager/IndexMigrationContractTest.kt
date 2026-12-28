@@ -498,9 +498,9 @@ internal class IndexMigrationContractTest {
       "CREATE TABLE IF NOT EXISTS children " +
           "(id INTEGER PRIMARY KEY, parent_id INTEGER DEFAULT 0 REFERENCES parents(id) ON DELETE CASCADE)",
       """INSERT INTO "parents" ("id","value") SELECT "id","value" FROM "parents_"""",
-      """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-      """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-          """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
+      """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+          """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+          """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
       """DROP TABLE IF EXISTS "children_"""",
       """DROP TABLE IF EXISTS "parents_"""",
       """CREATE INDEX IF NOT EXISTS main."parents_id" ON "parents" ("id")""",

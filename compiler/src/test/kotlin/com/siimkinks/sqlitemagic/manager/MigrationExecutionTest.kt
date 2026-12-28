@@ -181,7 +181,7 @@ internal class MigrationExecutionTest {
         current = current
       ).warnings
     ).containsExactly(
-      "Migration deletes rows of books whose ON DELETE CASCADE column(s) reference missing rows: author. " +
+      "Migration deletes rows of books whose foreign key column(s) reference missing rows: author. " +
           "Edit the migration SQL to keep them."
     )
   }
@@ -242,7 +242,7 @@ internal class MigrationExecutionTest {
         current = current
       ).warnings
     ).containsExactly(
-      "Migration deletes rows of books whose NULL in NOT NULL ON DELETE CASCADE column(s) becomes a default that " +
+      "Migration deletes rows of books whose NULL in NOT NULL foreign key column(s) becomes a default that " +
           "references a missing row: author. Edit the migration SQL to keep them."
     )
   }
@@ -312,8 +312,8 @@ internal class MigrationExecutionTest {
         current = current
       ).warnings
     ).containsExactly(
-      "Migration deletes rows of books whose ON DELETE CASCADE column(s) reference missing rows: author; " +
-          "ON DELETE CASCADE also deletes their dependent rows in reviews. Edit the migration SQL to keep them.",
+      "Migration deletes rows of books whose foreign key column(s) reference missing rows: author; " +
+          "this also deletes their dependent rows in reviews. Edit the migration SQL to keep them.",
       "Migration drops column(s) of reviews with their data: stars. Edit the migration SQL to keep it."
     )
   }
@@ -679,7 +679,7 @@ internal class MigrationExecutionTest {
       assertThat(connection.strings("SELECT user || ':' || bio FROM profiles")).containsExactly("2:kept")
     }
     assertThat(change.plan().warnings).containsExactly(
-      "Migration deletes rows of profiles whose ON DELETE CASCADE column(s) reference missing rows: id. " +
+      "Migration deletes rows of profiles whose foreign key column(s) reference missing rows: id. " +
           "Edit the migration SQL to keep them."
     )
   }
@@ -709,7 +709,7 @@ internal class MigrationExecutionTest {
       }
 
     val warnings = listOf(
-      "Migration deletes rows of books whose new ON DELETE CASCADE column(s) get a value that references a " +
+      "Migration deletes rows of books whose new foreign key column(s) get a value that references a " +
           "missing row: author. Edit the migration SQL to keep them."
     )
     assertThat(results).isEqualTo(
@@ -740,7 +740,7 @@ internal class MigrationExecutionTest {
       assertThat(connection.longs("SELECT user FROM profiles")).isEmpty()
     }
     assertThat(change.plan().warnings).containsExactly(
-      "Migration deletes rows of profiles whose new ON DELETE CASCADE column(s) get a value that references a " +
+      "Migration deletes rows of profiles whose new foreign key column(s) get a value that references a " +
           "missing row: user. Edit the migration SQL to keep them."
     )
   }
@@ -789,22 +789,22 @@ internal class MigrationExecutionTest {
     ).isEqualTo(
       mapOf(
         "reference gained" to listOf(
-          "Migration deletes rows of categories whose ON DELETE CASCADE column(s) reference missing rows: parent. " +
-              "Edit the migration SQL to keep them."
+          "Migration deletes rows of categories whose foreign key column(s) reference missing rows: parent; " +
+              "this also deletes their dependent rows in categories. Edit the migration SQL to keep them."
         ),
         "column dropped" to listOf(
           "Migration drops column(s) of categories with their data: note. Edit the migration SQL to keep it."
         ),
         "NULL rows deleted" to listOf(
           "Migration deletes rows of categories whose NOT NULL column(s) without a default hold NULL: name; " +
-              "ON DELETE CASCADE also deletes their dependent rows in categories. Edit the migration SQL to keep them."
+              "this also deletes their dependent rows in categories. Edit the migration SQL to keep them."
         )
       )
     )
   }
 
   @Test
-  fun `names rows that a cascade through a removed table deletes`() {
+  fun `a removed table does not delete rows of the tables that referenced it`() {
     val change = SchemaChange(
       previous = structure(
         "countries" to listOf("id INTEGER PRIMARY KEY"),
@@ -822,8 +822,8 @@ internal class MigrationExecutionTest {
     )
 
     assertThat(change.plan().warnings).containsExactly(
-      "Migration deletes all rows of countries because existing rows have no value for its new column(s): code; " +
-          "ON DELETE CASCADE also deletes their dependent rows in addresses. Edit the migration SQL to keep them.",
+      "Migration deletes all rows of countries because existing rows have no value for its new column(s): code. " +
+          "Edit the migration SQL to keep them.",
       "Migration drops column(s) of addresses with their data: city. Edit the migration SQL to keep it.",
       "Migration drops table cities with its rows. Edit the migration SQL to keep them."
     )
@@ -890,8 +890,9 @@ internal class MigrationExecutionTest {
           """CREATE TABLE IF NOT EXISTS "posts" (id INTEGER PRIMARY KEY)""",
           """CREATE TABLE IF NOT EXISTS "comments" (${comments.joinToString()})""",
           """INSERT INTO "posts" ("id") SELECT "id" FROM "posts_"""",
-          """INSERT INTO "comments" ("id","post") SELECT "id","post" FROM "comments_"""",
-          """DELETE FROM "comments" WHERE "post" IS NOT NULL AND "post" NOT IN (SELECT "id" FROM "posts")""",
+          """INSERT INTO "comments" ("id","post") SELECT "id","post" FROM "comments_" WHERE """ +
+              """("comments_"."post" IS NULL OR EXISTS (SELECT 1 FROM "posts" AS "comments__parent" """ +
+              """WHERE "comments__parent"."id" = +"comments_"."post"))""",
           """DROP TABLE IF EXISTS "comments_"""",
           """DROP TABLE IF EXISTS "posts_""""
         ),
@@ -900,8 +901,9 @@ internal class MigrationExecutionTest {
           """CREATE TABLE IF NOT EXISTS "categories" (${categories.joinToString()})""",
           """CREATE INDEX "categories_parent_" ON "categories" ("parent")""",
           """INSERT INTO "categories" ("id","parent") SELECT "id","parent" FROM "categories_"""",
-          """DELETE FROM "categories" WHERE "parent" IS NOT NULL """ +
-              """AND "parent" NOT IN (SELECT "id" FROM "categories")""",
+          """DELETE FROM "categories" WHERE "categories"."parent" IS NOT NULL AND """ +
+              """NOT EXISTS (SELECT 1 FROM "categories" AS "categories_parent" """ +
+              """WHERE "categories_parent"."id" = +"categories"."parent")""",
           """DROP INDEX IF EXISTS main."categories_parent_"""",
           """UPDATE "categories_" SET "parent" = NULL WHERE "parent" IS NOT NULL""",
           """CREATE INDEX "categories__parent_" ON "categories_" ("parent")""",
@@ -973,8 +975,8 @@ internal class MigrationExecutionTest {
         "books" to migrationTable(
           name = "books",
           columns = listOf(
-            column("id INTEGER PRIMARY KEY"),
-            column("title TEXT")
+            columnStructure("id INTEGER PRIMARY KEY"),
+            columnStructure("title TEXT")
           )
         )
       )
@@ -999,47 +1001,6 @@ internal class MigrationExecutionTest {
         "added column" to listOf("""ALTER TABLE "books" ADD COLUMN "note" TEXT"""),
         "renamed table" to listOf("""ALTER TABLE "books" RENAME TO "writers"""")
       )
-    )
-  }
-
-  private fun structure(vararg tables: Pair<String, List<String>>) = DatabaseStructure(
-    tables = tables.associate { (name, columns) ->
-      name to TableStructure(
-        name = name,
-        schema = "CREATE TABLE IF NOT EXISTS ${quoteSqlIdentifier(name)} (${columns.joinToString()})",
-        columns = columns.map(::column)
-      )
-    }
-  )
-
-  private fun column(schema: String) = ColumnStructure(
-    id = "PRIMARY KEY" in schema,
-    autoIncrement = "AUTOINCREMENT" in schema,
-    name = schema
-      .substringBefore(' ')
-      .trim('"'),
-    onDeleteCascade = "ON DELETE CASCADE" in schema,
-    sqlType = schema
-      .split(' ')
-      .getOrElse(index = 1) { "" },
-    schema = schema,
-    notNull = "NOT NULL" in schema,
-    notNullDefault = schema
-      .substringAfter(
-        delimiter = " DEFAULT ",
-        missingDelimiterValue = ""
-      )
-      .substringBefore(' ')
-      .takeIf { "NOT NULL" in schema && it.isNotEmpty() }
-  )
-
-  private data class SchemaChange(
-    val previous: DatabaseStructure,
-    val current: DatabaseStructure
-  ) {
-    fun plan() = planSchemaMigration(
-      previous = previous,
-      current = current
     )
   }
 

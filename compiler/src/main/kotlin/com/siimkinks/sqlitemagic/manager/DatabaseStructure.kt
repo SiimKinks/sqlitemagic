@@ -4,6 +4,7 @@ import com.siimkinks.sqlitemagic.fulltext.FullTextIndexElement
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.MAIN
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
+import com.siimkinks.sqlitemagic.migration.SchemaForeignKey
 import com.siimkinks.sqlitemagic.model.ColumnElement
 import com.siimkinks.sqlitemagic.model.TableElement
 import com.siimkinks.sqlitemagic.model.schemaSql
@@ -54,6 +55,8 @@ internal data class TableStructure(
   val schema: String = "",
   val columns: List<ColumnStructure> = emptyList()
 ) {
+  val foreignKeys by lazy { SchemaForeignKey.readAll(schema) }
+
   companion object {
     fun from(table: TableElement) = with(table) {
       val columns = allColumns.map(transform = ColumnStructure::from)

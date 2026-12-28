@@ -129,12 +129,12 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "records" WHERE "author" IS NULL OR "slug" IS NULL""",
           """ALTER TABLE "records" RENAME TO "records_"""",
           "CREATE TABLE IF NOT EXISTS records (${currentColumns.joinToString(transform = ColumnStructure::schema)})",
           """INSERT INTO "records" ("id","name","quote","amount","computed","code","note","author","slug") """ +
               """SELECT "id",IFNULL("name", ''),IFNULL("quote", 'it''s'),IFNULL("amount", - 1.5),""" +
-              """IFNULL("computed", (1 + 2)),"code","note","author","slug" FROM "records_"""",
+              """IFNULL("computed", (1 + 2)),"code","note","author","slug" FROM "records_" """ +
+              """WHERE "author" IS NOT NULL AND "slug" IS NOT NULL""",
           """DROP TABLE IF EXISTS "records_""""
         ),
         warnings = listOf(
@@ -276,7 +276,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "records"""",
           """ALTER TABLE "records" RENAME TO "records_"""",
           "CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, name TEXT DEFAULT '', $column)",
           """DROP TABLE IF EXISTS "records_""""
@@ -320,22 +319,20 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "parents"""",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL)",
           "CREATE TABLE IF NOT EXISTS children " +
               "(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES parents(id) ON DELETE CASCADE)",
-          """INSERT INTO "children" ("id","parent") SELECT "id","parent" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent" IS NOT NULL """ +
-              """AND "parent" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "children" ("id","parent") SELECT "id","parent" FROM "children_" WHERE """ +
+              """("children_"."parent" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent"))""",
           """DROP TABLE IF EXISTS "children_"""",
           """DROP TABLE IF EXISTS "parents_""""
         ),
         warnings = listOf(
           "Migration deletes all rows of parents because existing rows have no value for its new column(s): " +
-              "owner; ON DELETE CASCADE also deletes their dependent rows in children. Edit the migration SQL to " +
-              "keep them."
+              "owner; this also deletes their dependent rows in children. Edit the migration SQL to keep them."
         )
       )
     )
@@ -379,7 +376,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "parents" WHERE "name" IS NULL""",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           """ALTER TABLE "grandchildren" RENAME TO "grandchildren_"""",
@@ -388,28 +384,27 @@ internal class NotNullMigrationTest {
               "(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES parents(id) ON DELETE CASCADE)",
           "CREATE TABLE IF NOT EXISTS grandchildren " +
               "(id INTEGER PRIMARY KEY, child INTEGER REFERENCES children(id) ON DELETE CASCADE)",
-          """INSERT INTO "parents" ("id","name") SELECT "id","name" FROM "parents_"""",
-          """INSERT INTO "children" ("id","parent") SELECT "id","parent" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent" IS NOT NULL """ +
-              """AND "parent" NOT IN (SELECT "id" FROM "parents")""",
-          """INSERT INTO "grandchildren" ("id","child") SELECT "id","child" FROM "grandchildren_"""",
-          """DELETE FROM "grandchildren" WHERE "child" IS NOT NULL """ +
-              """AND "child" NOT IN (SELECT "id" FROM "children")""",
+          """INSERT INTO "parents" ("id","name") SELECT "id","name" FROM "parents_" WHERE "name" IS NOT NULL""",
+          """INSERT INTO "children" ("id","parent") SELECT "id","parent" FROM "children_" WHERE """ +
+              """("children_"."parent" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent"))""",
+          """INSERT INTO "grandchildren" ("id","child") SELECT "id","child" FROM "grandchildren_" WHERE """ +
+              """("grandchildren_"."child" IS NULL OR EXISTS (SELECT 1 FROM "children" AS "grandchildren__parent" """ +
+              """WHERE "grandchildren__parent"."id" = +"grandchildren_"."child"))""",
           """DROP TABLE IF EXISTS "grandchildren_"""",
           """DROP TABLE IF EXISTS "children_"""",
           """DROP TABLE IF EXISTS "parents_""""
         ),
         warnings = listOf(
-          "Migration deletes rows of parents whose NOT NULL column(s) without a default hold NULL: name; ON DELETE " +
-              "CASCADE also deletes their dependent rows in children, grandchildren. Edit the migration SQL to keep " +
-              "them."
+          "Migration deletes rows of parents whose NOT NULL column(s) without a default hold NULL: name; this also " +
+              "deletes their dependent rows in children, grandchildren. Edit the migration SQL to keep them."
         )
       )
     )
   }
 
   @Test
-  fun `names cascades of the previous schema when the current schema removes the last one`() {
+  fun `keeps the children of recreated rows when their cascade is removed too`() {
     assertThat(
       runMigrationResult(
         previous = DatabaseStructure(
@@ -451,7 +446,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "parents"""",
           """ALTER TABLE "parents" RENAME TO "parents_"""",
           """ALTER TABLE "children" RENAME TO "children_"""",
           "CREATE TABLE IF NOT EXISTS parents (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL)",
@@ -462,8 +456,7 @@ internal class NotNullMigrationTest {
         ),
         warnings = listOf(
           "Migration deletes all rows of parents because existing rows have no value for its new column(s): " +
-              "owner; ON DELETE CASCADE also deletes their dependent rows in children. Edit the migration SQL to " +
-              "keep them."
+              "owner. Edit the migration SQL to keep them."
         )
       )
     )
@@ -645,7 +638,6 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "records"""",
           """ALTER TABLE "records" RENAME TO "records_"""",
           "CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE)",
           """DROP TABLE IF EXISTS "records_""""
@@ -676,10 +668,9 @@ internal class NotNullMigrationTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "items" WHERE "id" IS NULL""",
           """ALTER TABLE "items" RENAME TO "items_"""",
           "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY) WITHOUT ROWID",
-          """INSERT INTO "items" ("id") SELECT "id" FROM "items_"""",
+          """INSERT INTO "items" ("id") SELECT "id" FROM "items_" WHERE "id" IS NOT NULL""",
           """DROP TABLE IF EXISTS "items_""""
         ),
         warnings = listOf(

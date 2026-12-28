@@ -181,10 +181,7 @@ internal object SchemaSql {
       newValue = """\t"""
     )
 
-  fun tableClauses(
-    sql: String,
-    identifiers: Set<String>
-  ): List<String> {
+  fun columnClauses(sql: String): List<List<SqlToken>> {
     val tokens = tokens(sql)
     requireInspection(
       condition = tokens.take(2)
@@ -212,20 +209,25 @@ internal object SchemaSql {
         toIndex = closing
       )
     )
-      .map { clause ->
-        val constraint = clause.indexOfFirst { !it.quotedIdentifier && it.word in columnConstraints }
-          .takeIf { it >= 0 } ?: clause.size
-        val typePositions = when {
-          !clause.first().quotedIdentifier && clause.first().word in tableConstraints -> emptySet()
-          else -> (1..<constraint).toSet()
-        }
-        canonical(
-          tokens = clause,
-          identifiers = identifiers,
-          forcedIdentifiers = explicitIdentifierPositions(clause) + typePositions
-        )
-      }
   }
+
+  fun tableClauses(
+    sql: String,
+    identifiers: Set<String>
+  ) = columnClauses(sql)
+    .map { clause ->
+      val constraint = clause.indexOfFirst { !it.quotedIdentifier && it.word in columnConstraints }
+        .takeIf { it >= 0 } ?: clause.size
+      val typePositions = when {
+        !clause.first().quotedIdentifier && clause.first().word in tableConstraints -> emptySet()
+        else -> (1..<constraint).toSet()
+      }
+      canonical(
+        tokens = clause,
+        identifiers = identifiers,
+        forcedIdentifiers = explicitIdentifierPositions(clause) + typePositions
+      )
+    }
 
   fun indexDefinition(
     sql: String,

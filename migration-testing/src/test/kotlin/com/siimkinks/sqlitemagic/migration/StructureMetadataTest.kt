@@ -6,10 +6,14 @@ import org.junit.Test
 
 internal class StructureMetadataTest {
   @Test
-  fun `legacy structures infer cascade configuration and retain no view SQL`() {
-    val cases = mapOf("omitted default" to "{}", "cascade" to "{\"onDeleteCascade\":true}")
-    cases.forEach { (label, column) ->
-      val text = """{"tables":{"books":{"schema":"CREATE TABLE books(id INTEGER)","columns":[$column]}},
+  fun `legacy structures infer foreign key configuration and retain no view SQL`() {
+    val cases = mapOf(
+      "CREATE TABLE books(id INTEGER)" to false,
+      "CREATE TABLE books(id INTEGER, author INTEGER REFERENCES authors(id) ON DELETE CASCADE)" to true,
+      "CREATE TABLE books(id INTEGER, author INTEGER REFERENCES authors(id))" to true
+    )
+    cases.forEach { (schema, foreignKeysEnabled) ->
+      val text = """{"tables":{"books":{"schema":"$schema","columns":[{"onDeleteCascade":true}]}},
         "views":{"titles":{"name":"titles"}},"temporaryTables":{},"unrelatedCompilerDetail":true}"""
       val reference = ReleaseSchemaResource(version = 1, name = "schemas/1.struct")
       val manifest = MigrationManifest(
@@ -34,8 +38,8 @@ internal class StructureMetadataTest {
           releaseVariant = "release",
           version = 1,
           modules = listOf("main"),
-          configuration = MigrationConfiguration(foreignKeysEnabled = label == "cascade"),
-          tableSql = listOf("CREATE TABLE books(id INTEGER)"),
+          configuration = MigrationConfiguration(foreignKeysEnabled = foreignKeysEnabled),
+          tableSql = listOf(schema),
           views = emptyList(),
           indexSql = emptyList()
         )

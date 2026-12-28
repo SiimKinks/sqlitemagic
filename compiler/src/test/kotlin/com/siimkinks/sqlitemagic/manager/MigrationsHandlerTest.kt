@@ -364,7 +364,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "books"""",
           """ALTER TABLE "books" RENAME TO "books_"""",
           "CREATE TABLE IF NOT EXISTS books (title TEXT DEFAULT '')",
           """DROP TABLE IF EXISTS "books_""""
@@ -624,13 +623,13 @@ internal class MigrationsHandlerTest {
           "CREATE TABLE IF NOT EXISTS children " +
               "(id INTEGER PRIMARY KEY, parent_id INTEGER DEFAULT 0 REFERENCES parents(id) ON DELETE CASCADE, " +
               "label TEXT DEFAULT '')",
-          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-              """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+              """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
           """DROP TABLE IF EXISTS "children_""""
         ),
         warnings = listOf(
-          "Migration deletes rows of children whose ON DELETE CASCADE column(s) reference missing rows: " +
+          "Migration deletes rows of children whose foreign key column(s) reference missing rows: " +
               "parent_id. Edit the migration SQL to keep them."
         )
       )
@@ -727,9 +726,9 @@ internal class MigrationsHandlerTest {
               "(id INTEGER PRIMARY KEY, parent_id INTEGER DEFAULT 0 REFERENCES parents(id) ON DELETE CASCADE, " +
               "label TEXT DEFAULT '')",
           """INSERT INTO "parents" ("id") SELECT "id" FROM "parents_"""",
-          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-              """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+              """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
           """DROP TABLE IF EXISTS "children_"""",
           """DROP TABLE IF EXISTS "parents_""""
         ),
@@ -902,7 +901,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "items"""",
           """ALTER TABLE "items" RENAME TO "items_"""",
           "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, value TEXT DEFAULT '') WITHOUT ROWID",
           """DROP TABLE IF EXISTS "items_""""
@@ -1379,9 +1377,9 @@ internal class MigrationsHandlerTest {
           "CREATE TABLE IF NOT EXISTS children (id INTEGER PRIMARY KEY, " +
               "parent_id INTEGER DEFAULT 0 REFERENCES $referencedTableName(id) ON DELETE CASCADE)",
           """INSERT INTO "parents" ("id") SELECT "id" FROM "parents_"""",
-          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-              """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
+          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+              """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
           """DROP TABLE IF EXISTS "children_"""",
           """DROP TABLE IF EXISTS "parents_""""
         ),
@@ -1439,9 +1437,9 @@ internal class MigrationsHandlerTest {
       "CREATE TABLE IF NOT EXISTS children (id INTEGER PRIMARY KEY, " +
           "parent_id INTEGER DEFAULT 0 REFERENCES USERS(id) ON DELETE CASCADE)",
       """INSERT INTO "users" ("id") SELECT "id" FROM "users_"""",
-      """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-      """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-          """AND "parent_id" NOT IN (SELECT "id" FROM "USERS")""",
+      """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+          """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "USERS" AS "children__parent" """ +
+          """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
       """DROP TABLE IF EXISTS "children_"""",
       """DROP TABLE IF EXISTS "users_""""
     ).inOrder()
@@ -1619,7 +1617,6 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "beta"""",
           """ALTER TABLE "beta" RENAME TO "beta_"""",
           "CREATE TABLE IF NOT EXISTS beta (alpha_id INTEGER PRIMARY KEY)",
           """DROP TABLE IF EXISTS "beta_"""",
@@ -1682,11 +1679,9 @@ internal class MigrationsHandlerTest {
       MigrationRun(
         migrationHappened = true,
         statements = listOf(
-          """DELETE FROM "alpha"""",
           """ALTER TABLE "alpha" RENAME TO "alpha_"""",
           "CREATE TABLE IF NOT EXISTS alpha (beta_id TEXT PRIMARY KEY)",
           """DROP TABLE IF EXISTS "alpha_"""",
-          """DELETE FROM "beta"""",
           """ALTER TABLE "beta" RENAME TO "beta_"""",
           "CREATE TABLE IF NOT EXISTS beta (alpha_id INTEGER PRIMARY KEY)",
           """DROP TABLE IF EXISTS "beta_""""
@@ -1781,12 +1776,13 @@ internal class MigrationsHandlerTest {
           "CREATE TABLE IF NOT EXISTS grandchildren (id INTEGER PRIMARY KEY, " +
               "child_id INTEGER DEFAULT 0 REFERENCES children(id) ON DELETE CASCADE)",
           """INSERT INTO "parents" ("id") SELECT "id" FROM "parents_"""",
-          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_"""",
-          """DELETE FROM "children" WHERE "parent_id" IS NOT NULL """ +
-              """AND "parent_id" NOT IN (SELECT "id" FROM "parents")""",
-          """INSERT INTO "grandchildren" ("id","child_id") SELECT "id","child_id" FROM "grandchildren_"""",
-          """DELETE FROM "grandchildren" WHERE "child_id" IS NOT NULL """ +
-              """AND "child_id" NOT IN (SELECT "id" FROM "children")""",
+          """INSERT INTO "children" ("id","parent_id") SELECT "id","parent_id" FROM "children_" WHERE """ +
+              """("children_"."parent_id" IS NULL OR EXISTS (SELECT 1 FROM "parents" AS "children__parent" """ +
+              """WHERE "children__parent"."id" = +"children_"."parent_id"))""",
+          """INSERT INTO "grandchildren" ("id","child_id") SELECT "id","child_id" FROM "grandchildren_" WHERE """ +
+              """("grandchildren_"."child_id" IS NULL OR EXISTS (SELECT 1 """ +
+              """FROM "children" AS "grandchildren__parent" """ +
+              """WHERE "grandchildren__parent"."id" = +"grandchildren_"."child_id"))""",
           """DROP TABLE IF EXISTS "grandchildren_"""",
           """DROP TABLE IF EXISTS "children_"""",
           """DROP TABLE IF EXISTS "parents_""""

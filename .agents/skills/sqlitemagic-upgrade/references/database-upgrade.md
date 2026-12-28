@@ -65,7 +65,7 @@ needs the published release for debug builds too.
    version first.
 4. Where stored NULLs need another value than the column default, or rows the script deletes must survive, edit the
    generated script: put `UPDATE … SET column = … WHERE column IS NULL` statements before the rebuild statements, or
-   replace the `DELETE FROM` statements. Settle each data-dropping statement with the user; the build only warns.
+   edit the statements that copy and delete rows. Settle each data-dropping step with the user; the build only warns.
 5. Hand-written migration scripts run inside the upgrade's transaction: remove `BEGIN`, `COMMIT`, `END` and `ROLLBACK`
    lines, which now fail the upgrade. Savepoints still work.
 

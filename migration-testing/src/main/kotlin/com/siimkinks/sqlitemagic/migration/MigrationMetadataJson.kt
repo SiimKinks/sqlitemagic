@@ -34,7 +34,9 @@ object MigrationMetadataJson {
       modules = reference.modules ?: manifest.modules,
       configuration = reference.configuration ?: MigrationConfiguration(
         foreignKeysEnabled = structure.tables.values.any { table ->
-          table.columns.any(StructureColumn::onDeleteCascade)
+          SchemaForeignKey
+            .readAll(table.schema)
+            .isNotEmpty()
         },
         recursiveTriggersEnabled = structure.fullTextIndices.isNotEmpty()
       ),
@@ -87,13 +89,7 @@ private data class Structure(
 )
 
 @Serializable
-private data class StructureTable(
-  val schema: String,
-  val columns: List<StructureColumn> = emptyList()
-)
-
-@Serializable
-private data class StructureColumn(val onDeleteCascade: Boolean = false)
+private data class StructureTable(val schema: String)
 
 @Serializable
 private data class StructureIndex(val indexSql: String)

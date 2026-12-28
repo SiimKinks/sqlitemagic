@@ -111,19 +111,24 @@ internal class SqlSchemaTextTest {
   }
 
   @Test
-  fun `allows a regular column with a constant default to be added`() {
-    assertThat(
-      ColumnStructure(schema = "label TEXT DEFAULT ''")
-        .canBeAddedWithAlterTable()
-    ).isTrue()
+  fun `allows columns with a constant default and references that start out NULL to be added`() {
+    listOf(
+      "label TEXT DEFAULT ''",
+      "parent INTEGER REFERENCES parents(id) ON DELETE SET NULL",
+      "parent INTEGER DEFAULT NULL REFERENCES parents(id) ON DELETE CASCADE",
+      "parent INTEGER DEFAULT NULL REFERENCES parents(id) ON DELETE SET DEFAULT ON UPDATE SET DEFAULT"
+    ).forEach { schema ->
+      assertWithMessage(schema)
+        .that(ColumnStructure(schema = schema).canBeAddedWithAlterTable())
+        .isTrue()
+    }
   }
 
   @Test
   fun `rejects columns with structural flags that require a rebuild`() {
     listOf(
       "id" to ColumnStructure(id = true),
-      "auto-increment" to ColumnStructure(autoIncrement = true),
-      "delete cascade" to ColumnStructure(onDeleteCascade = true)
+      "auto-increment" to ColumnStructure(autoIncrement = true)
     ).forEach { (label, column) ->
       assertWithMessage(label)
         .that(column.canBeAddedWithAlterTable())
@@ -136,7 +141,7 @@ internal class SqlSchemaTextTest {
     listOf(
       "primary key" to ColumnStructure(schema = "value INTEGER PRIMARY KEY"),
       "unique" to ColumnStructure(schema = "value TEXT UNIQUE"),
-      "references" to ColumnStructure(schema = "value INTEGER REFERENCES parents(id)"),
+      "reference with a default" to ColumnStructure(schema = "value INTEGER DEFAULT 1 REFERENCES parents(id)"),
       "current time" to ColumnStructure(schema = "value TEXT DEFAULT CURRENT_TIME"),
       "current date" to ColumnStructure(schema = "value TEXT DEFAULT current_date"),
       "current timestamp" to ColumnStructure(schema = "value TEXT DEFAULT CURRENT_TIMESTAMP"),

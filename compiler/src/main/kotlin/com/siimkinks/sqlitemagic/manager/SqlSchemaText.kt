@@ -2,15 +2,16 @@ package com.siimkinks.sqlitemagic.manager
 
 import com.siimkinks.sqlitemagic.SqlAffinity.INTEGER
 import com.siimkinks.sqlitemagic.internal.SqliteIdentifier
+import com.siimkinks.sqlitemagic.migration.SchemaForeignKey
 import com.siimkinks.sqlitemagic.migration.SchemaSqlComparison
 
-private val unsupportedAppendConstraintPattern = Regex(
-  """(?i)\b(PRIMARY\s+KEY|UNIQUE|REFERENCES)\b"""
-)
+private val unsupportedAppendConstraintPattern = Regex("""(?i)\b(PRIMARY\s+KEY|UNIQUE)\b""")
+private val uniquePattern = Regex("""(?i)\bUNIQUE\b""")
+private val referencesPattern = Regex("""(?i)\bREFERENCES\b""")
 private val nonConstantDefaultPattern = Regex(
   """(?i)\bDEFAULT\s+(?:CURRENT_TIME|CURRENT_DATE|CURRENT_TIMESTAMP|\()"""
 )
-private val nonNullDefaultPattern = Regex("""(?i)\bDEFAULT\b(?!\s+NULL\b)""")
+private val nonNullDefaultPattern = Regex("""(?i)(?<!\bSET )\bDEFAULT\b(?!\s+NULL\b)""")
 private val withoutRowIdPattern = Regex("""(?i)\bWITHOUT\s+ROWID\b""")
 private const val normalizedTableName = "__TABLE__"
 
@@ -124,34 +125,25 @@ internal val ColumnStructure.hasDefault
 internal val TableStructure.isWithoutRowId
   get() = withoutRowIdPattern.containsMatchIn(schema.withoutQuotedSqlSegments())
 
+internal val ColumnStructure.isUnique
+  get() = id || rowId || uniquePattern.containsMatchIn(schema.withoutQuotedSqlSegments())
+
 internal fun ColumnStructure.canBeAddedWithAlterTable(): Boolean {
-  if (id || autoIncrement || onDeleteCascade || requiresValue) return false
+  if (id || autoIncrement || requiresValue) return false
   val schemaWithoutQuotedSegments = schema.withoutQuotedSqlSegments()
   if (unsupportedAppendConstraintPattern.containsMatchIn(schemaWithoutQuotedSegments)) return false
   if (nonConstantDefaultPattern.containsMatchIn(schemaWithoutQuotedSegments)) return false
-  return true
+  return !hasDefault || !referencesPattern.containsMatchIn(schemaWithoutQuotedSegments)
 }
 
-internal data class ColumnReference(
-  val table: String,
-  val column: String
-) {
-  fun normalized() = ColumnReference(
-    table = table.normalizedSqlIdentifier(),
-    column = column.normalizedSqlIdentifier()
-  )
-}
+internal fun TableStructure.normalizedReferencedTableNames() = foreignKeys.mapTo(
+  destination = linkedSetOf(),
+  transform = SchemaForeignKey::normalizedReferencedTable
+)
 
-internal fun ColumnStructure.cascadeReference() = when {
-  onDeleteCascade -> schema
-    .columnReferences()
-    .firstOrNull()
-  else -> null
-}
+internal val SchemaForeignKey.normalizedReferencedTable get() = referencedTable.normalizedSqlIdentifier()
 
-internal fun TableStructure.normalizedReferencedTableNames() = schema
-  .columnReferences()
-  .mapTo(destination = linkedSetOf()) { it.table.normalizedSqlIdentifier() }
+internal val ColumnStructure.lookupName get() = name.normalizedSqlIdentifier()
 
 internal fun String.normalizedSqlIdentifier() = SqliteIdentifier(this).normalizedName
 
@@ -192,100 +184,6 @@ private fun String.quotedSqlSegmentEnd(
     }
   }
   return null
-}
-
-private fun String.substringMatchesIdentifier(
-  identifier: String,
-  startIndex: Int
-): Boolean {
-  val endIndex = startIndex + identifier.length
-  return !(startIndex > 0 && this[startIndex - 1].isSqlIdentifierPart() ||
-      endIndex < length && this[endIndex].isSqlIdentifierPart()) &&
-      endIndex <= length &&
-      regionMatches(
-        thisOffset = startIndex,
-        other = identifier,
-        otherOffset = 0,
-        length = identifier.length,
-        ignoreCase = true
-      )
-}
-
-private fun Char.isSqlIdentifierPart() = isLetterOrDigit() || this == '_' || this == '$'
-
-private fun String.columnReferences(): List<ColumnReference> {
-  val result = arrayListOf<ColumnReference>()
-  var index = 0
-  while (index < length) {
-    val closing = this[index].sqlClosingQuote()
-    when {
-      closing != null -> index = quotedSqlSegmentEnd(
-        startIndex = index,
-        closing = closing
-      ) ?: length
-      !substringMatchesIdentifier(identifier = "REFERENCES", startIndex = index) -> index++
-      else -> {
-        index += "REFERENCES".length
-        val table = sqlIdentifierAt(skipSqlWhitespace(index)) ?: continue
-        index = skipSqlWhitespace(table.end)
-        if (index < length && this[index] == '(') {
-          val column = sqlIdentifierAt(skipSqlWhitespace(index + 1)) ?: continue
-          result += ColumnReference(
-            table = table.name,
-            column = column.name
-          )
-          index = column.end
-        }
-      }
-    }
-  }
-  return result
-}
-
-private class SqlIdentifierToken(
-  val name: String,
-  val end: Int
-)
-
-private fun String.sqlIdentifierAt(startIndex: Int): SqlIdentifierToken? {
-  if (startIndex >= length) return null
-  return when (val closing = this[startIndex].sqlClosingQuote()) {
-    null -> {
-      var end = startIndex
-      while (end < length && this[end].isSqlIdentifierPart()) {
-        end++
-      }
-      when (end) {
-        startIndex -> null
-        else -> SqlIdentifierToken(
-          name = substring(startIndex = startIndex, endIndex = end),
-          end = end
-        )
-      }
-    }
-    '\'' -> null
-    else -> quotedSqlSegmentEnd(
-      startIndex = startIndex,
-      closing = closing
-    )?.let { end ->
-      val quoted = substring(startIndex = startIndex + 1, endIndex = end - 1)
-      SqlIdentifierToken(
-        name = when (closing) {
-          ']' -> quoted
-          else -> quoted.replace(oldValue = "$closing$closing", newValue = "$closing")
-        },
-        end = end
-      )
-    }
-  }
-}
-
-private fun String.skipSqlWhitespace(startIndex: Int): Int {
-  var index = startIndex
-  while (index < length && this[index].isWhitespace()) {
-    index++
-  }
-  return index
 }
 
 private fun Char.sqlClosingQuote() = when (this) {

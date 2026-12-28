@@ -1,16 +1,11 @@
 package com.siimkinks.sqlitemagic.manager
 
+import com.siimkinks.sqlitemagic.migration.SchemaForeignKey
+
 internal fun migrationWarnings(
   diff: SchemaDiff,
   plan: TableMigrationPlan
 ): List<String> {
-  val previousTables = diff.transitions.map(TableTransition::previous) + diff.removedTables
-  val cascades = ForeignKeyGraph(
-    tableNames = previousTables.map(TableSnapshot::name),
-    referencesByTableName = previousTables.associate { table ->
-      table.name to table.structure.normalizedReferencedTableNames()
-    }
-  )
   val previousTableNames = diff.renamedTables.entries.associate { (currentName, previousName) ->
     currentName.normalizedSqlIdentifier() to previousName.normalizedSqlIdentifier()
   }
@@ -18,21 +13,23 @@ internal fun migrationWarnings(
   val replacedIdNames = rebuilds
     .mapNotNull { change ->
       change.replacedId?.let { id ->
-        ColumnReference(
-          table = change.to.name,
-          column = id.current.name
-        ).normalized() to id.previous.name.normalizedSqlIdentifier()
+        ReferencedColumn(
+          table = change.to.name.normalizedSqlIdentifier(),
+          column = id.current.lookupName
+        ) to id.previous.lookupName
       }
     }
     .toMap()
+  val dependents = rebuilds
+    .filter(TableChange::copiesRows)
+    .flatMap { change -> change.references.map { it.foreignKey.normalizedReferencedTable to (change to it) } }
+    .groupBy(
+      keySelector = { (tableName, _) -> tableName },
+      valueTransform = { (_, dependent) -> dependent }
+    )
   val tableChangeWarnings = rebuilds.flatMap { change ->
     change.dataLossWarnings(
-      cascadeSuffix = cascades
-        .cascadeSuffix(
-          tableName = change.from.name,
-          removedTableNames = diff.removedTableNames
-        )
-        .orEmpty(),
+      dependentSuffix = change.dependentSuffix(dependents),
       previousTableNames = previousTableNames,
       replacedIdNames = replacedIdNames
     )
@@ -72,57 +69,66 @@ internal fun migrationWarnings(
   return tableChangeWarnings + droppedTableWarnings + fullTextRebuildWarnings
 }
 
-private fun ForeignKeyGraph.cascadeSuffix(
-  tableName: String,
-  removedTableNames: Set<String>
-) = transitiveDependents(tableName)
-  .minus(removedTableNames)
-  .takeIf(Set<String>::isNotEmpty)
-  ?.let { "; ON DELETE CASCADE also deletes their dependent rows in ${it.joinToString()}" }
+private data class ReferencedColumn(
+  val table: String,
+  val column: String
+)
+
+private fun TableChange.dependentSuffix(dependents: Map<String, List<Pair<TableChange, TableReference>>>): String {
+  val deletedFrom = linkedSetOf<String>()
+  val clearedIn = linkedSetOf<String>()
+  val pending = ArrayDeque(listOf(this))
+  while (pending.isNotEmpty()) {
+    dependents[pending.removeFirst().to.name.normalizedSqlIdentifier()]
+      .orEmpty()
+      .forEach { (dependent, reference) ->
+        when {
+          !reference.deletesRows -> clearedIn += dependent.from.name
+          deletedFrom.add(dependent.from.name) -> pending += dependent
+        }
+      }
+  }
+  val effects = listOfNotNull(
+    deletedFrom
+      .takeIf(Set<String>::isNotEmpty)
+      ?.let { "deletes their dependent rows in ${it.joinToString()}" },
+    clearedIn
+      .takeIf(Set<String>::isNotEmpty)
+      ?.let { "clears the references to them in ${it.joinToString()}" }
+  )
+  return when {
+    effects.isEmpty() -> ""
+    else -> "; this also ${effects.joinToString(separator = " and ")}"
+  }
+}
 
 private fun TableChange.dataLossWarnings(
-  cascadeSuffix: String,
+  dependentSuffix: String,
   previousTableNames: Map<String, String>,
-  replacedIdNames: Map<ColumnReference, String>
+  replacedIdNames: Map<ReferencedColumn, String>
 ) = when {
   valueCopies.isEmpty() -> listOf(
     "Migration deletes all rows of ${from.name} because none of its column(s) remain: " +
-        "${droppedColumns.columnNames()}$cascadeSuffix. Edit the migration SQL to keep them."
+        "${droppedColumns.columnNames()}$dependentSuffix. Edit the migration SQL to keep them."
   )
   !copiesRows -> listOf(
     "Migration deletes all rows of ${from.name} because existing rows have no value for its new column(s): " +
-        "${columnsWithoutValue.columnNames()}$cascadeSuffix. Edit the migration SQL to keep them."
+        "${columnsWithoutValue.columnNames()}$dependentSuffix. Edit the migration SQL to keep them."
   )
   else -> listOfNotNull(
     rowDeletionWarning(
       columns = nullRowColumns,
       condition = "NOT NULL column(s) without a default hold NULL",
-      cascadeSuffix = cascadeSuffix
-    ),
-    rowDeletionWarning(
-      columns = valueCopies
-        .filter { copy ->
-          copy.gainsReference(
-            previousTableNames = previousTableNames,
-            replacedIdNames = replacedIdNames
-          )
-        }
-        .map(ColumnCopy::previous),
-      condition = "ON DELETE CASCADE column(s) reference missing rows",
-      cascadeSuffix = cascadeSuffix
-    ),
-    rowDeletionWarning(
-      columns = copiedColumns
-        .filter(ColumnCopy::defaultsNullReference)
-        .map(ColumnCopy::previous),
-      condition = "NULL in NOT NULL ON DELETE CASCADE column(s) becomes a default that references a missing row",
-      cascadeSuffix = cascadeSuffix
-    ),
-    rowDeletionWarning(
-      columns = filledReferences,
-      condition = "new ON DELETE CASCADE column(s) get a value that references a missing row",
-      cascadeSuffix = cascadeSuffix
-    ),
+      dependentSuffix = dependentSuffix
+    )
+  ) + references.flatMap { reference ->
+    missingReferenceWarnings(
+      reference = reference,
+      dependentSuffix = dependentSuffix,
+      previousTableNames = previousTableNames,
+      replacedIdNames = replacedIdNames
+    )
+  } + listOfNotNull(
     implicitDefaultWarning(),
     discardedColumns
       .takeIf(List<ColumnStructure>::isNotEmpty)
@@ -133,14 +139,51 @@ private fun TableChange.dataLossWarnings(
   )
 }
 
+private fun TableChange.missingReferenceWarnings(
+  reference: TableReference,
+  dependentSuffix: String,
+  previousTableNames: Map<String, String>,
+  replacedIdNames: Map<ReferencedColumn, String>
+): List<String> {
+  val copies = reference.columns.mapNotNull { column -> valueCopies.firstOrNull { it.current == column } }
+  val conditions = when {
+    copies.size < reference.columns.size -> listOf(
+      "new foreign key column(s) get a value that references a missing row"
+    )
+    else -> listOfNotNull(
+      "foreign key column(s) reference missing rows".takeUnless {
+        isCarried(
+          foreignKey = reference.foreignKey,
+          copies = copies,
+          previousTableNames = previousTableNames,
+          replacedIdNames = replacedIdNames
+        )
+      },
+      "NULL in NOT NULL foreign key column(s) becomes a default that references a missing row"
+        .takeIf { copies.any(ColumnCopy::defaultsNull) }
+    )
+  }
+  return conditions.mapNotNull { condition ->
+    when {
+      reference.deletesRows -> rowDeletionWarning(
+        columns = reference.columns.map { column -> copies.firstOrNull { it.current == column }?.previous ?: column },
+        condition = condition,
+        dependentSuffix = dependentSuffix
+      )
+      else -> "Migration sets ${reference.clearedColumns.columnNames()} of ${from.name} to NULL in rows whose " +
+          "$condition: ${reference.columns.columnNames()}. Edit the migration SQL to keep the value."
+    }
+  }
+}
+
 private fun TableChange.rowDeletionWarning(
   columns: List<ColumnStructure>,
   condition: String,
-  cascadeSuffix: String
+  dependentSuffix: String
 ) = columns
   .takeIf(List<ColumnStructure>::isNotEmpty)
   ?.let {
-    "Migration deletes rows of ${from.name} whose $condition: ${it.columnNames()}$cascadeSuffix. " +
+    "Migration deletes rows of ${from.name} whose $condition: ${it.columnNames()}$dependentSuffix. " +
         "Edit the migration SQL to keep them."
   }
 
@@ -152,21 +195,29 @@ private fun TableChange.implicitDefaultWarning() = transformedImplicitDefaultCol
         "Set @Column(defaultValue) to a value their transformer decodes, or edit the migration SQL."
   }
 
-private fun ColumnCopy.gainsReference(
+private fun TableChange.isCarried(
+  foreignKey: SchemaForeignKey,
+  copies: List<ColumnCopy>,
   previousTableNames: Map<String, String>,
-  replacedIdNames: Map<ColumnReference, String>
+  replacedIdNames: Map<ReferencedColumn, String>
 ): Boolean {
-  val reference = current
-    .cascadeReference()
-    ?.normalized()
-    ?: return false
-  val carriedReference = ColumnReference(
-    table = previousTableNames[reference.table] ?: reference.table,
-    column = replacedIdNames[reference] ?: reference.column
-  )
-  return previous
-    .cascadeReference()
-    ?.normalized() != carriedReference
+  val currentTable = foreignKey.normalizedReferencedTable
+  val previousTable = previousTableNames[currentTable] ?: currentTable
+  val previousKeysByColumn = copies.zip(foreignKey.referencedColumns).associate { (copy, key) ->
+    val referencedColumn = ReferencedColumn(
+      table = currentTable,
+      column = key.normalizedSqlIdentifier()
+    )
+    copy.previous.lookupName to (replacedIdNames[referencedColumn] ?: referencedColumn.column)
+  }
+  return from.structure.foreignKeys.any { previous ->
+    previous.normalizedReferencedTable == previousTable &&
+        previous.normalizedKeysByColumn() == previousKeysByColumn
+  }
+}
+
+private fun SchemaForeignKey.normalizedKeysByColumn() = columns.zip(referencedColumns).associate { (column, key) ->
+  column.normalizedSqlIdentifier() to key.normalizedSqlIdentifier()
 }
 
 private fun droppedTableWarning(

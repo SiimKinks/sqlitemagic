@@ -37,12 +37,16 @@ Version 3.1.1 _(unreleased)_
 * Fix: Removing a table that others reference with `onDeleteCascade` no longer deletes their rows when the same
   migration also rebuilds a table that the removed one references. Previously all rows with such a reference were
   deleted, without a warning about them
+* Fix: Removing `onDeleteCascade` from a relationship no longer deletes child rows when the same migration deletes
+  their parent rows
 * Fix: Generated migrations no longer fail with `no such table` or `too many levels of trigger recursion` for some
   tables that reference each other or themselves with `onDeleteCascade`
 * Fix: Adding `onDeleteCascade` to a relationship no longer makes the upgrade fail when rows reference missing parents
   and a parent row has a `NULL` text ID
 * Fix: Generated migrations that rebuild tables with `onDeleteCascade` no longer slow down quadratically when a table
   references itself, tables reference each other, or many rows reference missing parents
+* Changed: Adding a nullable `onDeleteCascade` relationship as the last property of a model now only adds its column.
+  Previously the generated migration rebuilt the table and all tables that reference it
 * Changed: SqliteMagic generates less Kotlin code for tables and entity operations, speeding up compilation
 * Changed: During incremental builds, other KSP processors in the same module can no longer see the code
   SqliteMagic generated for unchanged models
