@@ -15,6 +15,7 @@ dependencies {
   implementation libs.android.annotations
   api libs.android.sqlite
 
+  testFixturesImplementation project(':annotations')
   testFixturesImplementation rootProject.ext.androidJar
   testFixturesImplementation libs.android.sqlite
   testFixturesImplementation libs.android.sqlite.bundled.jvm

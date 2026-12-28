@@ -47,6 +47,8 @@ Version 3.1.1 _(unreleased)_
   references itself, tables reference each other, or many rows reference missing parents
 * Changed: Adding a nullable `onDeleteCascade` relationship as the last property of a model now only adds its column.
   Previously the generated migration rebuilt the table and all tables that reference it
+* Changed: Raw statements also notify observers of the tables that `ON DELETE CASCADE` reaches from the tables in
+  `notifies(…)`, so you no longer list them. Previously only the listed tables were notified
 * Changed: SqliteMagic generates less Kotlin code for tables and entity operations, speeding up compilation
 * Changed: During incremental builds, other KSP processors in the same module can no longer see the code
   SqliteMagic generated for unchanged models

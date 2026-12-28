@@ -63,7 +63,10 @@ internal object InsertExecutors {
       )
     }
     if (rowId != null || recursiveAdapter != null) {
-      context.sendTableTriggers(adapter)
+      context.sendTableTriggers(
+        adapter = adapter,
+        change = EntityChange.INSERT
+      )
     }
     return rowId
   }
@@ -75,6 +78,7 @@ internal object InsertExecutors {
     logOperation: Boolean = true
   ) = context.executeMutation(
     adapter = adapter,
+    change = EntityChange.INSERT,
     operation = mutation@{
       if (logOperation) {
         context.logInsert(entity = entity)
@@ -107,6 +111,7 @@ internal object InsertExecutors {
     context: OperationContext
   ) = context.executeMutation(
     adapter = adapter,
+    change = EntityChange.INSERT,
     operation = mutation@{
       adapter.bindNotNullForInsert(
         entity = entity,
@@ -174,6 +179,7 @@ internal object InsertExecutors {
     isCancelled: () -> Boolean
   ) = executeBulkOperation(
     adapter = adapter,
+    change = EntityChange.INSERT,
     entities = entities,
     context = context,
     isCancelled = isCancelled,

@@ -23,7 +23,8 @@ already uses; the RxJava 2 and 3 adapters have the same API in `com.siimkinks.sq
   `clearData()`. Writes by other processes or undeclared raw SQL are not seen.
 - A delete through an entity operation or a `DELETE` statement also notifies the tables that `ON DELETE CASCADE`
   reaches from the deleted table, and so does such a write with `CONFLICT_REPLACE`, which deletes the row it replaces:
-  a query over a child table re-runs when deleting its parent removes its rows.
+  a query over a child table re-runs when deleting its parent removes its rows. A raw statement's `notifies` always
+  includes those tables.
 - Writes inside a transaction notify after it commits, and not at all if it rolls back, unless it yielded
   (`yieldIfContended…`), which commits the earlier work.
 - An observed query on a closed connection completes without emitting. One-shot forms with a nullable or `Maybe`

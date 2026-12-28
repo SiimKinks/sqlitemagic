@@ -22,6 +22,14 @@ internal object UpdateExecutors {
       context = context,
       columnName = columnName
     )
+      .also { updated ->
+        if (updated) {
+          context.sendTableTriggers(
+            adapter = adapter,
+            change = EntityChange.UPDATE
+          )
+        }
+      }
     else -> context.executeInTransaction {
       updateRecursively(
         adapter = adapter,
@@ -42,7 +50,7 @@ internal object UpdateExecutors {
   ) = updateEntity(
     adapter = adapter,
     entity = entity,
-    context = context.childWithoutTableTriggers(),
+    context = context,
     columnName = columnName
   ) && recursiveAdapter
     .updateRelationships(
@@ -51,7 +59,10 @@ internal object UpdateExecutors {
     )
     .also { relationshipsUpdated ->
       if (relationshipsUpdated || context.conflictAlgorithm == CONFLICT_IGNORE) {
-        context.sendTableTriggers(adapter)
+        context.sendTableTriggers(
+          adapter = adapter,
+          change = EntityChange.UPDATE
+        )
       }
     }
 
@@ -60,12 +71,13 @@ internal object UpdateExecutors {
     entity: M,
     context: OperationContext,
     columnName: String,
-    standalone: Boolean = true
+    logOperation: Boolean = true
   ): Boolean {
     val rowsAffected = context.executeMutation(
       adapter = adapter,
+      change = EntityChange.UPDATE,
       operation = {
-        if (standalone) {
+        if (logOperation) {
           context.logUpdate(entity = entity)
         }
         val rowsAffected = when {
@@ -82,17 +94,13 @@ internal object UpdateExecutors {
             columnName = columnName
           )
         }
-        if (standalone) {
+        if (logOperation) {
           logUpdateRowsAffected(rowsAffected = rowsAffected)
         }
         rowsAffected
       }
     )
-    val updated = rowsAffected > 0
-    if (standalone && updated) {
-      context.sendTableTriggers(adapter)
-    }
-    return updated
+    return rowsAffected > 0
   }
 
   private fun <M> EntityMutationExecution.updateNotNullValues(
@@ -147,6 +155,7 @@ internal object UpdateExecutors {
     isCancelled: () -> Boolean
   ) = executeBulkOperation(
     adapter = adapter,
+    change = EntityChange.UPDATE,
     entities = entities,
     context = context,
     isCancelled = isCancelled,

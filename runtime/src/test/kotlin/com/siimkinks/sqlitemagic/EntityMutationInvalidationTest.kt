@@ -12,6 +12,7 @@ import com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityGeneratedIdAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRelationshipOperations
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -23,7 +24,12 @@ internal class EntityMutationInvalidationTest {
       val failure = IllegalStateException("SQL failed")
       val fixture = MutationFailureFixture(
         nativeFailure = failure,
-        cascadeTables = mapOf("books" to arrayOf("books", "chapters"))
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "chapters",
+            referencedTable = "books"
+          )
+        )
       )
       val actual = assertThrows(Exception::class.java) {
         fixture.execute(operation)
@@ -213,6 +219,7 @@ internal class EntityMutationInvalidationTest {
     val actual = assertThrows(IllegalStateException::class.java) {
       mutationContext(fixture).executeMutation(
         adapter = fixture.adapter,
+        change = EntityChange.UPDATE,
         operation = {
           changeRow()
           throw mutationFailure
@@ -229,13 +236,17 @@ internal class EntityMutationInvalidationTest {
   fun `child trigger suppression applies to success but error invalidation bypasses it`() {
     val fixture = MutationFailureFixture()
     val child = mutationContext(fixture).childWithoutTableTriggers()
-    child.sendTableTriggers(fixture.adapter)
+    child.sendTableTriggers(
+      adapter = fixture.adapter,
+      change = EntityChange.UPDATE
+    )
     assertThat(fixture.triggers)
       .isEmpty()
     val failure = IllegalStateException("callback failed")
     val actual = assertThrows(IllegalStateException::class.java) {
       child.executeMutation(
         adapter = fixture.adapter,
+        change = EntityChange.UPDATE,
         operation = {
           changeRow()
           throw failure
@@ -272,6 +283,7 @@ internal class EntityMutationInvalidationTest {
     val actual = assertThrows(IllegalStateException::class.java) {
       mutationContext(fixture).executeMutation(
         adapter = adapter,
+        change = EntityChange.UPDATE,
         operation = {
           changeRow()
           throw failure
@@ -302,13 +314,13 @@ private class MutationFailureFixture(
   idFailure: RuntimeException? = null,
   compileFailure: RuntimeException? = null,
   zeroResult: Boolean = false,
-  cascadeTables: Map<String, Array<String>> = emptyMap()
+  foreignKeys: List<GeneratedForeignKey> = emptyList()
 ) {
   val recording = RecordingSQLiteConnection()
   val connection = testDbConnection(
     database = TestGeneratedDatabase(
       tableCount = 1,
-      cascadeTables = cascadeTables
+      foreignKeys = foreignKeys
     ),
     driver = SingleConnectionDriver(
       object : SQLiteConnection by recording, MutationResults by recording {

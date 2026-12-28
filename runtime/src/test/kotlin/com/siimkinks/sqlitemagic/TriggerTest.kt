@@ -797,7 +797,12 @@ internal class TriggerTest {
   private fun library(triggers: List<TriggerDefinition>) = TestDatabase(
     *LIBRARY.toTypedArray(),
     triggers = triggers,
-    cascadeTables = mapOf("publisher" to arrayOf("publisher", "author"))
+    foreignKeys = listOf(
+      cascadingForeignKey(
+        table = "author",
+        referencedTable = "publisher"
+      )
+    )
   )
 
   private fun fileLibrary(

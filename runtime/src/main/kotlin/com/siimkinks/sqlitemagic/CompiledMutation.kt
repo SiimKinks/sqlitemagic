@@ -14,6 +14,7 @@ class CompiledMutation internal constructor(
   internal val arguments: List<NativeValue>,
   private val tables: Array<out String>,
   private val effect: TableEffect,
+  private val assignedColumns: AssignedColumns?,
   private val throughView: Boolean,
   private val cache: Boolean,
   private val skipped: Boolean,
@@ -91,7 +92,8 @@ class CompiledMutation internal constructor(
 
   private fun DbConnectionImpl.sendChangedTables() = sendTableTriggers(
     tables = tables,
-    effect = effect
+    effect = effect,
+    assignedColumns = assignedColumns
   )
 
   internal fun resolveConnection() = prepared.connection.orDefault()

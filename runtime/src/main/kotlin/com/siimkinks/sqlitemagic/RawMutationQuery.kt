@@ -19,8 +19,9 @@ class RawMutationQuery internal constructor(
   /**
    * Define tables that this statement changes.
    *
-   * Observed queries of these tables are re-run after the statement changes any rows. Calling this method again
-   * replaces the previously defined tables.
+   * Observed queries of these tables are re-run after the statement changes any rows, together with queries of the
+   * tables that `ON DELETE CASCADE` and registered triggers reach from them. Calling this method again replaces the
+   * previously defined tables.
    *
    * @param table Table that this statement changes
    * @param tables Additional tables that this statement changes
@@ -65,7 +66,7 @@ class RawMutationQuery internal constructor(
     renderable = raw,
     connection = connection,
     tables = notifiedTables,
-    effect = TableEffect.DECLARED,
+    effect = TableEffect.KEY_REPLACE,
     throughView = throughView
   )
 
@@ -84,7 +85,7 @@ class RawMutationQuery internal constructor(
       statement = raw,
       changes = TableChanges(
         tables = notifiedTables,
-        effect = TableEffect.DECLARED
+        effect = TableEffect.KEY_REPLACE
       )
     )
 }

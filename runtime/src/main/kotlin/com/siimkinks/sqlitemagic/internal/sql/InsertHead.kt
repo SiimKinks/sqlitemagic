@@ -1,7 +1,9 @@
 package com.siimkinks.sqlitemagic.internal.sql
 
+import com.siimkinks.sqlitemagic.AssignedColumns
 import com.siimkinks.sqlitemagic.Column
 import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_VALUES
+import com.siimkinks.sqlitemagic.ReferencedTable
 import com.siimkinks.sqlitemagic.RowSelection
 import com.siimkinks.sqlitemagic.SelectQuery
 import com.siimkinks.sqlitemagic.SqlExpression
@@ -18,6 +20,8 @@ internal class InsertHead(
   val upsert: UpsertClause? = null
 ) : MutationHead {
   override val effect get() = writeEffect(conflictAlgorithm)
+
+  override val assignedColumns get() = upsert
 
   override val cache get() = rows.all { it is ValuesRow }
 
@@ -137,7 +141,9 @@ internal class InsertHead(
 internal sealed class UpsertClause(
   protected val previous: UpsertClause?,
   protected val target: Array<out Column<*, *, *, *, *, *, *>>
-) : SqlRenderable {
+) : SqlRenderable, AssignedColumns {
+  override fun changeKeysOf(referenced: ReferencedTable): Boolean = previous?.changeKeysOf(referenced) == true
+
   override fun render(context: SqlRenderingContext) {
     previous?.render(context)
     context.sql.append(" ON CONFLICT")
@@ -173,6 +179,9 @@ internal class DoUpdateClause(
   previous = previous,
   target = target
 ) {
+  override fun changeKeysOf(referenced: ReferencedTable) = assignments.changeKeysOf(referenced) ||
+      super.changeKeysOf(referenced)
+
   override fun renderAction(context: SqlRenderingContext) {
     context.sql.append(" DO UPDATE SET ")
     context.renderAssignments(assignments)

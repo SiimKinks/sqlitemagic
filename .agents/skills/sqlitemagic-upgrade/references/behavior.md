@@ -310,7 +310,7 @@ property's type, as legacy typed them.
 | `REPLACE`, `TRIM`, `FORMAT` and `GROUP_CONCAT` arguments bind as `?` (literals only in views) | update tests asserting SQL text |
 | Generated SQL quotes identifiers and qualifies tables (`"main"."book"`) | update tests asserting SQL text |
 | `x AS ""` renders `AS ""`, a column named `""` (legacy dropped the alias) | drop empty aliases |
-| Raw `UPDATE.RAW`/`DELETE.RAW` notify only tables declared with `notifies(…)` | declare tables observed elsewhere |
+| Raw `UPDATE.RAW`/`DELETE.RAW` notify only tables declared with `notifies(…)` and the tables that `onDeleteCascade` and registered triggers reach from them | declare tables observed elsewhere |
 | The default downgrade drops the newer version's views as well as tables | none |
 | Migration scripts run inside the upgrade's transaction, so a script line with `COMMIT`, `END` or `ROLLBACK` fails the upgrade before it runs and SQLite fails a `BEGIN` line; `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` still work | delete `BEGIN`, `COMMIT`, `END` and `ROLLBACK` lines from hand-written scripts |
 | With migration testing disabled, `migrate<Variant>Db` publishes the release under the `@Database` version instead of one above the latest release, and fails when that version is already released | raise `@Database(version)` before running it |

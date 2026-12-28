@@ -403,7 +403,7 @@ public abstract class com/siimkinks/sqlitemagic/FullTextTable : com/siimkinks/sq
 public abstract interface class com/siimkinks/sqlitemagic/GeneratedDatabase {
 	public abstract fun applySchemaPragmas (Landroidx/sqlite/SQLiteConnection;)V
 	public abstract fun clearData (Landroidx/sqlite/SQLiteConnection;)Lcom/siimkinks/sqlitemagic/internal/MutableScatterSet;
-	public fun collectCascadeTables (Lcom/siimkinks/sqlitemagic/internal/MutableScatterMap;)V
+	public fun collectForeignKeys (Ljava/util/List;)V
 	public abstract fun createSchema (Landroidx/sqlite/SQLiteConnection;)V
 	public fun createTemporarySchema (Landroidx/sqlite/SQLiteConnection;)V
 	public abstract fun getDbName ()Ljava/lang/String;
@@ -415,7 +415,7 @@ public abstract interface class com/siimkinks/sqlitemagic/GeneratedDatabase {
 }
 
 public final class com/siimkinks/sqlitemagic/GeneratedDatabase$DefaultImpls {
-	public static fun collectCascadeTables (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Lcom/siimkinks/sqlitemagic/internal/MutableScatterMap;)V
+	public static fun collectForeignKeys (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/util/List;)V
 	public static fun createTemporarySchema (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Landroidx/sqlite/SQLiteConnection;)V
 }
 
@@ -2330,9 +2330,21 @@ public final class com/siimkinks/sqlitemagic/internal/GeneratedEncodingsKt {
 	public static final fun requiredReadType (Lcom/siimkinks/sqlitemagic/internal/Storage;Lkotlin/jvm/functions/Function1;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/internal/ValueRead;Lcom/siimkinks/sqlitemagic/SqlNullability;)Lcom/siimkinks/sqlitemagic/EncodingType;
 }
 
+public final class com/siimkinks/sqlitemagic/internal/GeneratedForeignKey {
+	public fun <init> (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;Z)V
+	public synthetic fun <init> (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColumns ()[Ljava/lang/String;
+	public final fun getOnDelete ()Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;
+	public final fun getOnUpdate ()Lcom/siimkinks/sqlitemagic/annotation/ForeignKeyAction;
+	public final fun getReferencedColumns ()[Ljava/lang/String;
+	public final fun getReferencedTable ()Ljava/lang/String;
+	public final fun getTable ()Ljava/lang/String;
+	public final fun isKeySetByEntityUpdates ()Z
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/internal/GeneratedSchema {
 	public abstract fun clearTables (Landroidx/sqlite/SQLiteConnection;Lcom/siimkinks/sqlitemagic/internal/MutableScatterSet;)V
-	public abstract fun collectCascadeTables (Lcom/siimkinks/sqlitemagic/internal/MutableScatterMap;)V
+	public abstract fun collectForeignKeys (Ljava/util/List;)V
 	public abstract fun collectGeneratedViews (Ljava/util/List;)V
 	public abstract fun createSchemaIndexes (Landroidx/sqlite/SQLiteConnection;Z)V
 	public abstract fun createSchemaTables (Landroidx/sqlite/SQLiteConnection;Z)V

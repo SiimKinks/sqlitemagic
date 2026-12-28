@@ -19,6 +19,12 @@ internal data class OperationConfigurationSnapshot(
   val ignoreNullValues: Boolean = false
 )
 
+internal enum class EntityChange {
+  INSERT,
+  UPDATE,
+  DELETE
+}
+
 internal class OperationContext private constructor(
   val adapter: EntityAdapterMetadata,
   val configuration: OperationConfigurationSnapshot,
@@ -160,47 +166,53 @@ internal class OperationContext private constructor(
 
   fun sendTableTriggers(
     adapter: EntityAdapter<*>,
-    deletes: Boolean = false
+    change: EntityChange
   ) {
     if (!skipTableTriggers) {
       publishTableTriggers(
         adapter = adapter,
-        deletes = deletes
+        change = change
       )
     }
   }
 
   fun publishTableTriggers(
     adapter: EntityAdapter<*>,
-    deletes: Boolean = false
+    change: EntityChange
   ) {
-    val effect = effect(deletes)
+    val effect = effect(change)
+    val assignedColumns = when (change) {
+      EntityChange.UPDATE -> EntityUpdateColumns
+      else -> null
+    }
     when {
-      !deletes && adapter is EntityRecursiveAdapter<*> -> connection.sendTableTriggers(
+      change != EntityChange.DELETE && adapter is EntityRecursiveAdapter<*> -> connection.sendTableTriggers(
         tables = adapter.triggerTableNames,
-        effect = effect
+        effect = effect,
+        assignedColumns = assignedColumns
       )
       else -> connection.sendTableTrigger(
         table = adapter.tableName,
-        effect = effect
+        effect = effect,
+        assignedColumns = assignedColumns
       )
     }
   }
 
-  private fun effect(deletes: Boolean) = when {
-    deletes -> TableEffect.DELETE
+  private fun effect(change: EntityChange) = when (change) {
+    EntityChange.DELETE -> TableEffect.DELETE
     else -> writeEffect(conflictAlgorithm)
   }
 
   inline fun <T> executeMutation(
     adapter: EntityAdapter<*>,
-    deletes: Boolean = false,
+    change: EntityChange,
     operation: EntityMutationExecution.() -> T
   ): T {
     val execution = EntityMutationExecution(
       tracksChanges = !inTransaction && connection.mayChangeUnreported(
         table = adapter.tableName,
-        effect = effect(deletes)
+        effect = effect(change)
       )
     )
     val result = notifyingOnFailure(
@@ -208,7 +220,7 @@ internal class OperationContext private constructor(
         if (execution.possibleChanges) {
           publishTableTriggers(
             adapter = adapter,
-            deletes = deletes
+            change = change
           )
         }
       },
@@ -217,7 +229,7 @@ internal class OperationContext private constructor(
     if (execution.changedUnreported) {
       publishTableTriggers(
         adapter = adapter,
-        deletes = deletes
+        change = change
       )
     }
     return result

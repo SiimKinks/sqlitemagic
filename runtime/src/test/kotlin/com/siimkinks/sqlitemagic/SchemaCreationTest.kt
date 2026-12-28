@@ -7,9 +7,9 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.connection.MEMORY_DATABASE
 import com.siimkinks.sqlitemagic.connection.TrackingDriver
 import com.siimkinks.sqlitemagic.connection.long
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.GeneratedSchema
 import com.siimkinks.sqlitemagic.internal.GeneratedView
-import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 import com.siimkinks.sqlitemagic.internal.SqlUtil.clearData
 import com.siimkinks.sqlitemagic.internal.SqlUtil.createSchema
@@ -55,7 +55,7 @@ internal class SchemaCreationTest {
       changedTables.add("person")
     }
 
-    override fun collectCascadeTables(cascadeTables: MutableScatterMap<String, Array<String>>) = Unit
+    override fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) = Unit
   }
 
   @Test

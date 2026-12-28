@@ -7,7 +7,7 @@ import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_SCHEMA
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_APPLY_SCHEMA_PRAGMAS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CLEAR_DATA
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CLEAR_TABLES
-import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_COLLECT_CASCADE_TABLES
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_COLLECT_FOREIGN_KEYS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_COLLECT_GENERATED_VIEWS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CREATE_SCHEMA
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CREATE_SCHEMA_INDEXES
@@ -19,9 +19,10 @@ import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_DB_NAME
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_DB_VERSION
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_IS_DEBUG
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_SUBMODULE_NAMES
-import com.siimkinks.sqlitemagic.WriterTypes.CASCADE_TABLES_MAP
 import com.siimkinks.sqlitemagic.WriterTypes.EXEC_SQL
+import com.siimkinks.sqlitemagic.WriterTypes.FOREIGN_KEY_ACTION
 import com.siimkinks.sqlitemagic.WriterTypes.GENERATED_DATABASE
+import com.siimkinks.sqlitemagic.WriterTypes.GENERATED_FOREIGN_KEY
 import com.siimkinks.sqlitemagic.WriterTypes.GENERATED_SCHEMA
 import com.siimkinks.sqlitemagic.WriterTypes.GENERATED_VIEW
 import com.siimkinks.sqlitemagic.WriterTypes.OPT_IN_INTERNAL_API
@@ -29,6 +30,7 @@ import com.siimkinks.sqlitemagic.WriterTypes.SQLITE_CONNECTION
 import com.siimkinks.sqlitemagic.WriterTypes.SQL_UTIL
 import com.siimkinks.sqlitemagic.WriterTypes.STRING_ARRAY
 import com.siimkinks.sqlitemagic.WriterTypes.STRING_SCATTER_SET
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexElement
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
@@ -81,7 +83,7 @@ internal class GenClassesManagerWriter(
           )
         )
         .addFunction(clearTables())
-        .addFunction(collectCascadeTables())
+        .addFunction(collectForeignKeys())
         .apply {
           if (!isSubmodule) {
             addFunction(
@@ -271,21 +273,20 @@ internal class GenClassesManagerWriter(
     }
     .build()
 
-  private fun GeneratedDatabaseElement.collectCascadeTables() = schemaPartFunction(
-    name = METHOD_COLLECT_CASCADE_TABLES,
-    parameters = listOf(ParameterSpec(name = "cascadeTables", type = CASCADE_TABLES_MAP))
+  private fun GeneratedDatabaseElement.collectForeignKeys() = schemaPartFunction(
+    name = METHOD_COLLECT_FOREIGN_KEYS,
+    parameters = listOf(
+      ParameterSpec(
+        name = "foreignKeys",
+        type = MUTABLE_LIST.parameterizedBy(GENERATED_FOREIGN_KEY)
+      )
+    )
   )
     .apply {
-      cascadeTableNames(tables).forEach { (tableName, tableNames) ->
-        addStatement(
-          "cascadeTables[%S] = %L",
-          tableName,
-          callCode(
-            callee = CodeBlock.of("arrayOf"),
-            arguments = tableNames.map { CodeBlock.of("%S", it) }
-          )
-        )
-      }
+      tables
+        .flatMap(TableElement::cascadingForeignKeys)
+        .distinct()
+        .forEach { addStatement("foreignKeys.add(%L)", it) }
     }
     .build()
 
@@ -386,32 +387,37 @@ internal class GenClassesManagerWriter(
     }
 }
 
-private fun cascadeTableNames(tables: List<TableElement>): Map<String, Set<String>> {
-  val dependents = cascadeDependents(
-    tables = tables,
-    key = RelationshipElement::referencedTableName
-  )
-  return tables
-    .associate { table ->
-      val tableNames = linkedSetOf(table.tableName)
-      val pending = ArrayDeque(tableNames)
-      while (pending.isNotEmpty()) {
-        dependents[pending.removeFirst()]
-          .orEmpty()
-          .map(TableElement::tableName)
-          .filter(tableNames::add)
-          .forEach(pending::addLast)
-      }
-      table.tableName to tableNames
+private fun TableElement.cascadingForeignKeys() = allColumns.mapNotNull { column ->
+  column.relationship
+    ?.takeIf(RelationshipElement::onDeleteCascade)
+    ?.let { relationship ->
+      callCode(
+        callee = CodeBlock.of("%T", GENERATED_FOREIGN_KEY),
+        arguments = listOf(
+          namedArgument("table", "%S", tableName),
+          namedArgument("columns", "arrayOf(%S)", column.columnName),
+          namedArgument("referencedTable", "%S", relationship.referencedTableName),
+          namedArgument("referencedColumns", "arrayOf(%S)", relationship.referencedIdColumnName),
+          namedArgument("onDelete", "%T.%N", FOREIGN_KEY_ACTION, CASCADE.name)
+        )
+      )
     }
-    .filterValues { it.size > 1 }
 }
 
 private fun cascadingTablesFirst(tables: List<TableElement>): List<TableElement> {
-  val dependents = cascadeDependents(
-    tables = tables,
-    key = RelationshipElement::referencedTableTypeKey
-  )
+  val dependents = buildMap<String, MutableList<TableElement>> {
+    tables.forEach { table ->
+      table.allColumns
+        .mapNotNull(ColumnElement::relationship)
+        .filter(RelationshipElement::onDeleteCascade)
+        .forEach { relationship ->
+          getOrPut(
+            key = relationship.referencedTableTypeKey,
+            defaultValue = ::arrayListOf
+          ).add(table)
+        }
+    }
+  }
   val visited = hashSetOf<String>()
   val ordered = ArrayList<TableElement>(tables.size)
 
@@ -425,23 +431,6 @@ private fun cascadingTablesFirst(tables: List<TableElement>): List<TableElement>
 
   tables.forEach(::visit)
   return ordered
-}
-
-private fun cascadeDependents(
-  tables: List<TableElement>,
-  key: (RelationshipElement) -> String
-) = buildMap<String, MutableList<TableElement>> {
-  tables.forEach { table ->
-    table.allColumns
-      .mapNotNull(ColumnElement::relationship)
-      .filter(RelationshipElement::onDeleteCascade)
-      .forEach { relationship ->
-        getOrPut(
-          key = key(relationship),
-          defaultValue = ::arrayListOf
-        ).add(table)
-      }
-  }
 }
 
 private val CONNECTION_PARAMETER = ParameterSpec(name = "connection", type = SQLITE_CONNECTION)

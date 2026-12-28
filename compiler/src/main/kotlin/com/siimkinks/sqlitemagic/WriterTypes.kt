@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic
 
 import com.siimkinks.sqlitemagic.GeneratedNames.PACKAGE_INTERNAL
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction
 import com.siimkinks.sqlitemagic.entity.EntityBulkDeleteBuilder
 import com.siimkinks.sqlitemagic.entity.EntityBulkDeleteByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityBulkInsertBuilder
@@ -36,6 +37,7 @@ import com.siimkinks.sqlitemagic.internal.EntityProperty
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRelationshipOperations
 import com.siimkinks.sqlitemagic.internal.EntityStatementBinder
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.GeneratedSchema
 import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.internal.InsertBuilder
@@ -91,6 +93,8 @@ internal object WriterTypes {
   val UNIQUE = Unique::class.asClassName()
   val SQL_UTIL = SqlUtil::class.asClassName()
   val GENERATED_VIEW = GeneratedView::class.asClassName()
+  val GENERATED_FOREIGN_KEY = GeneratedForeignKey::class.asClassName()
+  val FOREIGN_KEY_ACTION = ForeignKeyAction::class.asClassName()
   val VIEW_BLOCK = ViewBlock::class.asClassName()
   val ENTITY_PROPERTY = EntityProperty::class.asClassName()
 
@@ -142,9 +146,6 @@ internal object WriterTypes {
   val STRING_SCATTER_SET = MutableScatterSet::class
     .asClassName()
     .parameterizedBy(STRING)
-  val CASCADE_TABLES_MAP = MutableScatterMap::class
-    .asClassName()
-    .parameterizedBy(STRING, STRING_ARRAY)
 
   val SQLITE_STATEMENT = ClassName("androidx.sqlite", "SQLiteStatement")
   val SQLITE_CONNECTION = ClassName("androidx.sqlite", "SQLiteConnection")

@@ -418,7 +418,12 @@ internal class UpsertStatementTest {
               "parent_id INTEGER, token TEXT NOT NULL, flag INTEGER, UNIQUE (parent_id, token))",
           "INSERT INTO person VALUES (1, 'Ada', 36, NULL, 'db:a', 1), (2, 'Grace', 85, 1, 'db:g', 0)"
         ),
-        cascadeTables = mapOf("person" to arrayOf("person", "pet"))
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "pet",
+            referencedTable = "person"
+          )
+        )
       ),
       driver = BundledSQLiteDriver()
     )

@@ -1,38 +1,121 @@
 package com.siimkinks.sqlitemagic
 
-import com.siimkinks.sqlitemagic.TableEffect.DECLARED
-import com.siimkinks.sqlitemagic.TableEffect.DELETE
-import com.siimkinks.sqlitemagic.TableEffect.REPLACE
-import com.siimkinks.sqlitemagic.TableEffect.WRITE
-import com.siimkinks.sqlitemagic.internal.MutableOrderedScatterSet
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.NO_ACTION
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.RESTRICT
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.SET_DEFAULT
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.SET_NULL
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
-import com.siimkinks.sqlitemagic.internal.ScatterMap
-import com.siimkinks.sqlitemagic.internal.toTypedArray
+import com.siimkinks.sqlitemagic.internal.ScatterSet
 
-internal enum class TableEffect {
-  WRITE,
-  DELETE,
-  REPLACE,
-  DECLARED
+internal enum class TableEffect(
+  val writes: Boolean = false,
+  val changesKeys: Boolean = false,
+  val deletes: Boolean = false,
+  val replaces: Boolean = false
+) {
+  WRITE(writes = true),
+  KEY_WRITE(
+    writes = true,
+    changesKeys = true
+  ),
+  DELETE(deletes = true),
+  REPLACE(
+    writes = true,
+    deletes = true,
+    replaces = true
+  ),
+  KEY_REPLACE(
+    writes = true,
+    changesKeys = true,
+    deletes = true,
+    replaces = true
+  );
+
+  val withKeyChanges
+    get() = when (this) {
+      WRITE -> KEY_WRITE
+      REPLACE -> KEY_REPLACE
+      else -> this
+    }
+}
+
+internal class ReferencedTable {
+  val foreignKeys = arrayListOf<GeneratedForeignKey>()
+  val watchedColumns = MutableScatterSet<String>(initialCapacity = 0)
+  var watchesEntityUpdates = false
+    private set
+
+  fun add(foreignKey: GeneratedForeignKey) {
+    foreignKeys += foreignKey
+    if (foreignKey.updatesOnUpdate) {
+      foreignKey.referencedColumns.forEach(watchedColumns::add)
+      watchesEntityUpdates = watchesEntityUpdates || foreignKey.isKeySetByEntityUpdates
+    }
+  }
+
+  fun hasKeysChangedBy(assignedColumns: AssignedColumns) = watchedColumns.isNotEmpty() &&
+      assignedColumns.changeKeysOf(this)
+}
+
+internal interface AssignedColumns {
+  fun changeKeysOf(referenced: ReferencedTable): Boolean
+}
+
+internal object EntityUpdateColumns : AssignedColumns {
+  override fun changeKeysOf(referenced: ReferencedTable) = referenced.watchesEntityUpdates
+}
+
+internal class ForeignKeyColumns(private val foreignKey: GeneratedForeignKey) : AssignedColumns {
+  override fun changeKeysOf(referenced: ReferencedTable) = foreignKey.columns.any(referenced.watchedColumns::contains)
 }
 
 internal class TableChanges(
   val tables: Array<out String>,
-  val effect: TableEffect
+  val effect: TableEffect,
+  val assignedColumns: AssignedColumns? = null
 )
 
 internal class ReachedTables(
-  private val cascadeTables: ScatterMap<String, Array<String>>,
+  foreignKeys: List<GeneratedForeignKey>,
   private val triggers: RegisteredTriggers
 ) {
-  private val byEffect by lazy { STATEMENT_EFFECTS.map(::reachedTables) }
-  private val changingUnreported by lazy { STATEMENT_EFFECTS.map(::tablesChangingUnreported) }
+  private val referencedTables = MutableScatterMap<String, ReferencedTable>().apply {
+    foreignKeys.forEach { foreignKey ->
+      val table = this[foreignKey.referencedTable]
+          ?: ReferencedTable().also { this[foreignKey.referencedTable] = it }
+      table.add(foreignKey)
+    }
+  }
+  private val triggersByTable by lazy { triggers.compiled.groupBy(CompiledTrigger::table) }
+  private val byEffect = TableEffect.entries.map { effect ->
+    lazy { reachedTables(effect) }
+  }
+  private val changingUnreported = TableEffect.entries.map { effect ->
+    lazy { tablesChangingUnreported(effect) }
+  }
 
-  operator fun get(table: String, effect: TableEffect) = byEffect[effect.statementEffect.ordinal][table]
+  fun get(
+    table: String,
+    effect: TableEffect,
+    assignedColumns: AssignedColumns?
+  ) = byEffect[
+    effect
+      .on(
+        table = table,
+        assignedColumns = assignedColumns
+      )
+      .ordinal
+  ].value[table]
 
-  fun mayChangeUnreported(table: String, effect: TableEffect) =
-      table in changingUnreported[effect.statementEffect.ordinal]
+  fun mayChangeUnreported(table: String, effect: TableEffect) = table in changingUnreported[effect.ordinal].value
+
+  private fun TableEffect.on(table: String, assignedColumns: AssignedColumns?) = when {
+    assignedColumns != null && referencedTables[table]?.hasKeysChangedBy(assignedColumns) == true -> withKeyChanges
+    else -> this
+  }
 
   private fun tablesChangingUnreported(effect: TableEffect) = MutableScatterSet<String>().apply {
     triggers.compiled.forEach { trigger ->
@@ -42,52 +125,64 @@ internal class ReachedTables(
     }
   }
 
-  private fun reachedTables(effect: TableEffect) = MutableScatterMap<String, Array<String>>().apply {
-    val compiled = triggers.compiled
+  private fun reachedTables(effect: TableEffect) = MutableScatterMap<String, ScatterSet<String>>().apply {
     fun reachFrom(table: String) {
-      if (!containsKey(table)) {
-        this[table] = Reach(compiled)
-          .apply {
-            visit(
-              table = table,
-              effect = effect
-            )
-          }
-          .tables
-          .toTypedArray()
+      val reach = Reach()
+      reach.visit(
+        table = table,
+        effect = effect
+      )
+      if (reach.tables.size > 1) {
+        this[table] = reach.tables
       }
     }
-    compiled.forEach { reachFrom(it.table) }
-    cascadeTables.forEachKey(::reachFrom)
+    triggersByTable.keys.forEach(::reachFrom)
+    if (effect.deletes || effect.changesKeys) {
+      referencedTables.forEachKey { table ->
+        if (table !in triggersByTable) {
+          reachFrom(table)
+        }
+      }
+    }
   }
 
-  private inner class Reach(private val triggers: List<CompiledTrigger>) {
-    val tables = MutableOrderedScatterSet<String>()
-    private val visited = Array(DECLARED.ordinal) { MutableScatterSet<String>() }
+  private inner class Reach {
+    val tables = MutableScatterSet<String>()
+    private val visited = Array(TableEffect.entries.size) { MutableScatterSet<String>(initialCapacity = 0) }
 
     fun visit(table: String, effect: TableEffect) {
       if (!visited[effect.ordinal].add(table)) {
         return
       }
       tables.add(table)
-      if (effect != WRITE) {
-        cascadeTables[table]?.forEach { cascaded ->
-          if (cascaded != table) {
-            visit(
-              table = cascaded,
-              effect = DELETE
+      referencedTables[table]?.foreignKeys?.forEach { foreignKey ->
+        if (effect.deletes && foreignKey.onDelete == CASCADE) {
+          visit(
+            table = foreignKey.table,
+            effect = TableEffect.DELETE
+          )
+        }
+        if (effect.deletes && foreignKey.updatesOnDelete || effect.changesKeys && foreignKey.updatesOnUpdate) {
+          visit(
+            table = foreignKey.table,
+            effect = TableEffect.WRITE.on(
+              table = foreignKey.table,
+              assignedColumns = ForeignKeyColumns(foreignKey)
             )
-          }
+          )
         }
       }
-      triggers.forEach { trigger ->
-        if (trigger.table == table && trigger.event.firesOn(effect)) {
+      triggersByTable[table]?.forEach { trigger ->
+        if (trigger.event.firesOn(effect)) {
           trigger.changes.forEach { changes ->
             val reached = changes.effectWithin(effect)
             changes.tables.forEach { changed ->
               visit(
                 table = changed,
-                effect = reached
+                effect = reached.on(
+                  table = changed,
+                  assignedColumns = changes.assignedColumns
+                )
               )
             }
           }
@@ -97,21 +192,24 @@ internal class ReachedTables(
   }
 }
 
-private val STATEMENT_EFFECTS = arrayOf(WRITE, DELETE, REPLACE)
-
-private val TableEffect.statementEffect
-  get() = when (this) {
-    DECLARED -> REPLACE
-    else -> this
+private val GeneratedForeignKey.updatesOnDelete
+  get() = when (onDelete) {
+    SET_NULL, SET_DEFAULT -> true
+    NO_ACTION, RESTRICT, CASCADE -> false
   }
 
-private fun TriggerEvent.firesOn(effect: TableEffect) = when (effect) {
-  WRITE -> this != TriggerEvent.DELETE
-  DELETE -> this == TriggerEvent.DELETE
-  else -> true
+private val GeneratedForeignKey.updatesOnUpdate
+  get() = when (onUpdate) {
+    SET_NULL, SET_DEFAULT, CASCADE -> true
+    NO_ACTION, RESTRICT -> false
+  }
+
+private fun TriggerEvent.firesOn(effect: TableEffect) = when (this) {
+  TriggerEvent.DELETE -> effect.deletes
+  TriggerEvent.INSERT, TriggerEvent.UPDATE -> effect.writes
 }
 
 private fun TableChanges.effectWithin(outer: TableEffect) = when {
-  effect == DECLARED || effect == WRITE && outer == REPLACE -> REPLACE
+  effect == TableEffect.WRITE && outer.replaces -> TableEffect.REPLACE
   else -> effect
 }

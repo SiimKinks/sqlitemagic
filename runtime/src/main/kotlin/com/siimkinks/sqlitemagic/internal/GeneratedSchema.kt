@@ -12,5 +12,5 @@ interface GeneratedSchema {
 
   fun clearTables(connection: SQLiteConnection, changedTables: MutableScatterSet<String>)
 
-  fun collectCascadeTables(cascadeTables: MutableScatterMap<String, Array<String>>)
+  fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>)
 }

@@ -202,10 +202,23 @@ internal class CascadeTableTriggersTest {
       val recording = RecordingDbConnection(
         sqliteConnection = RecordingSQLiteConnection(),
         tableCount = 3,
-        cascadeTables = mapOf(
-          "books" to arrayOf("books", "chapters", "notes"),
-          RECURSIVE_PARENT_TABLE to arrayOf(RECURSIVE_PARENT_TABLE, "parent_tags"),
-          RECURSIVE_GRANDCHILD_TABLE to arrayOf(RECURSIVE_GRANDCHILD_TABLE, "grandchild_tags")
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "chapters",
+            referencedTable = "books"
+          ),
+          cascadingForeignKey(
+            table = "notes",
+            referencedTable = "chapters"
+          ),
+          cascadingForeignKey(
+            table = "parent_tags",
+            referencedTable = RECURSIVE_PARENT_TABLE
+          ),
+          cascadingForeignKey(
+            table = "grandchild_tags",
+            referencedTable = RECURSIVE_GRANDCHILD_TABLE
+          )
         )
       )
 

@@ -87,7 +87,8 @@ internal class MutationStatement(val node: MutationNode<*>) : MutationQuery {
       statement = node,
       changes = TableChanges(
         tables = arrayOf(node.head.table.name),
-        effect = node.head.effect
+        effect = node.head.effect,
+        assignedColumns = node.head.assignedColumns
       )
     )
 }
@@ -97,6 +98,7 @@ internal fun MutationNode<*>.compile() = compileMutation(
   connection = connection,
   tables = arrayOf(head.table.name),
   effect = head.effect,
+  assignedColumns = head.assignedColumns,
   throughView = head.table.isView,
   parameterValues = parameterValues,
   cache = head.cache,

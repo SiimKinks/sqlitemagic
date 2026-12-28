@@ -110,6 +110,7 @@ internal enum class BulkEntityOutcome {
 
 internal fun <M> executeBulkOperation(
   adapter: EntityAdapter<M>,
+  change: EntityChange,
   entities: Iterable<M>,
   context: OperationContext,
   isCancelled: () -> Boolean,
@@ -155,13 +156,19 @@ internal fun <M> executeBulkOperation(
       executeEntities()
     } finally {
       if (outcome == BulkOperationOutcome.APPLIED) {
-        context.sendTableTriggers(adapter)
+        context.sendTableTriggers(
+          adapter = adapter,
+          change = change
+        )
       }
     }
     else -> context.executeInTransaction {
       executeEntities().let { applied ->
         if (applied) {
-          context.sendTableTriggers(adapter)
+          context.sendTableTriggers(
+            adapter = adapter,
+            change = change
+          )
         }
         applied || outcome == BulkOperationOutcome.EMPTY
       }

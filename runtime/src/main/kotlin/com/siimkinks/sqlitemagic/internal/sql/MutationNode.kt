@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic.internal.sql
 
 import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
+import com.siimkinks.sqlitemagic.AssignedColumns
 import com.siimkinks.sqlitemagic.Column
 import com.siimkinks.sqlitemagic.CompiledMutation
 import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_VALUES
@@ -8,6 +9,7 @@ import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.MutationQuery
 import com.siimkinks.sqlitemagic.MutationStatement
 import com.siimkinks.sqlitemagic.ParameterAssignment
+import com.siimkinks.sqlitemagic.ReferencedTable
 import com.siimkinks.sqlitemagic.SqlExpression
 import com.siimkinks.sqlitemagic.Table
 import com.siimkinks.sqlitemagic.TableEffect
@@ -78,6 +80,7 @@ internal fun MutationNode<UpdateHead>.withAssignment(
 internal sealed interface MutationHead : SqlRenderable {
   val table: Table<*>
   val effect: TableEffect
+  val assignedColumns: AssignedColumns? get() = null
   val cache get() = true
   val skipped get() = false
 }
@@ -91,8 +94,12 @@ internal class UpdateHead(
   override val table: Table<*>,
   private val conflictAlgorithm: Int,
   private val assignments: List<ColumnAssignment>
-) : MutationHead {
+) : MutationHead, AssignedColumns {
   override val effect get() = writeEffect(conflictAlgorithm)
+
+  override val assignedColumns get() = this
+
+  override fun changeKeysOf(referenced: ReferencedTable) = assignments.changeKeysOf(referenced)
 
   override fun render(context: SqlRenderingContext) {
     context.addSource(table)
@@ -130,10 +137,15 @@ internal fun SqlRenderingContext.renderAssignments(assignments: List<ColumnAssig
       assignment.value.render(this)
     }
 
+internal fun List<ColumnAssignment>.changeKeysOf(referenced: ReferencedTable) = any {
+  it.columnName in referenced.watchedColumns
+}
+
 internal class ColumnAssignment(
   column: Column<*, *, *, *, *, *, *>,
   val value: ExpressionNode
 ) {
+  val columnName = column.name
   val quotedName = column.quotedName
 }
 
@@ -142,6 +154,7 @@ internal fun compileMutation(
   connection: DbConnectionImpl?,
   tables: Array<out String>,
   effect: TableEffect = TableEffect.WRITE,
+  assignedColumns: AssignedColumns? = null,
   throughView: Boolean = false,
   parameterValues: List<ParameterAssignment> = emptyList(),
   cache: Boolean = true,
@@ -157,6 +170,7 @@ internal fun compileMutation(
       arguments = prepared.bind(parameterValues),
       tables = tables,
       effect = effect,
+      assignedColumns = assignedColumns,
       throughView = throughView,
       cache = cache,
       skipped = skipped,

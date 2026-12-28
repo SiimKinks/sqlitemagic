@@ -580,7 +580,12 @@ internal class WideInsertStatementTest {
       database = TestGeneratedDatabase(
         tableCount = 1,
         schema = listOf(EVENT_SCHEMA),
-        cascadeTables = mapOf("event" to arrayOf("event", "person"))
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "person",
+            referencedTable = "event"
+          )
+        )
       )
     )
     val recorder = connection.recordTriggers()

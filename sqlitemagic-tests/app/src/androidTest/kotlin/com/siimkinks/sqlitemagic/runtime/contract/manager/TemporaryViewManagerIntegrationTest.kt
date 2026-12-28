@@ -21,10 +21,10 @@ import com.siimkinks.sqlitemagic.fixture.view.QueryCompositionAuthor
 import com.siimkinks.sqlitemagic.fixture.view.TemporaryDependencyOuterView
 import com.siimkinks.sqlitemagic.inTransaction
 import com.siimkinks.sqlitemagic.insert
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.GeneratedSchema
 import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
-import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 import com.siimkinks.sqlitemagic.internal.SqlUtil.createSchema
 import com.siimkinks.sqlitemagic.runtime.fixture.submodule.SubmoduleSessionValue
@@ -410,9 +410,7 @@ internal class TemporaryViewManagerIntegrationTest {
         changedTables: MutableScatterSet<String>
       ) = Unit
 
-      override fun collectCascadeTables(
-        cascadeTables: MutableScatterMap<String, Array<String>>
-      ) = Unit
+      override fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) = Unit
     }
 
     val failure = assertThrows(IllegalArgumentException::class.java) {

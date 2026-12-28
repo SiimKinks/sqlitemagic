@@ -344,9 +344,9 @@ DELETE.RAW("DELETE FROM book WHERE author = ? AND pages < ?", authorId, 10)
   .execute()
 ```
 
-- `.notifies(TABLE, …)` names the generated tables the statement changes, including the ones its deletes cascade
-  into; undeclared changes notify nothing. Tables that registered [triggers](triggers.md) change are added. Tables
-  without generated code cannot be observed.
+- `.notifies(TABLE, …)` names the generated tables the statement changes; undeclared changes notify nothing. Tables
+  that `ON DELETE CASCADE` or registered [triggers](triggers.md) reach from them are added, whatever the statement
+  does. Tables without generated code cannot be observed.
 - A conflict clause goes into the text (`UPDATE OR IGNORE …`).
 - Terminals as for typed statements: `execute()`, `compile()`, `usingConnection`, `await()`, `observe()`.
 

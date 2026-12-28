@@ -14,7 +14,7 @@ internal object DeleteExecutors {
     else -> context
       .executeMutation(
         adapter = adapter,
-        deletes = true,
+        change = EntityChange.DELETE,
         operation = {
           context.withStatement(
             sql = {
@@ -44,7 +44,7 @@ internal object DeleteExecutors {
         if (deletedRowCount > 0) {
           context.sendTableTriggers(
             adapter = adapter,
-            deletes = true
+            change = EntityChange.DELETE
           )
         }
       }
@@ -56,7 +56,7 @@ internal object DeleteExecutors {
   ) = context
     .executeMutation(
       adapter = adapter,
-      deletes = true,
+      change = EntityChange.DELETE,
       operation = {
         context.withStatement(
           sql = context::deleteTableSql,
@@ -68,7 +68,7 @@ internal object DeleteExecutors {
       if (deletedRowCount > 0) {
         context.sendTableTriggers(
           adapter = adapter,
-          deletes = true
+          change = EntityChange.DELETE
         )
       }
     }

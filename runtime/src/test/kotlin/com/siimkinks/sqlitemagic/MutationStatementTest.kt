@@ -542,7 +542,12 @@ internal class MutationStatementTest {
       val connection = testDbConnection(
         database = TestGeneratedDatabase(
           tableCount = 1,
-          cascadeTables = mapOf("person" to arrayOf("person", "pets"))
+          foreignKeys = listOf(
+            cascadingForeignKey(
+              table = "pets",
+              referencedTable = "person"
+            )
+          )
         ),
         driver = SingleConnectionDriver(
           object : SQLiteConnection by recording, MutationResults by recording {

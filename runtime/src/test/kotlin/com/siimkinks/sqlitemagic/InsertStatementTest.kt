@@ -839,7 +839,12 @@ internal class InsertStatementTest {
           "CREATE TABLE person (id INTEGER PRIMARY KEY, name TEXT, age INTEGER NOT NULL, parent_id INTEGER, " +
               "token TEXT NOT NULL, flag INTEGER)"
         ),
-        cascadeTables = mapOf("person" to arrayOf("person", "pet"))
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "pet",
+            referencedTable = "person"
+          )
+        )
       ),
       driver = BundledSQLiteDriver()
     )
@@ -1631,7 +1636,12 @@ internal class InsertStatementTest {
           "CREATE TABLE person (id INTEGER PRIMARY KEY, name TEXT, age INTEGER NOT NULL, parent_id INTEGER, " +
               "token TEXT NOT NULL, flag INTEGER)"
         ),
-        cascadeTables = mapOf("person" to arrayOf("person", "pet"))
+        foreignKeys = listOf(
+          cascadingForeignKey(
+            table = "pet",
+            referencedTable = "person"
+          )
+        )
       ),
       driver = BundledSQLiteDriver()
     )

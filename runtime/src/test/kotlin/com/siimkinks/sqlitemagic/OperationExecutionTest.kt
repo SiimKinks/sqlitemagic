@@ -42,6 +42,7 @@ internal class OperationExecutionTest {
     assertThrows(CancellationException::class.java) {
       executeBulkOperation(
         adapter = TestAdapter(),
+        change = EntityChange.INSERT,
         entities = entities,
         context = contextFor(connection = connection.dbConnection),
         isCancelled = { cancelled },
@@ -67,6 +68,7 @@ internal class OperationExecutionTest {
     val actual = assertThrows(OperationFailedException::class.java) {
       executeBulkOperation(
         adapter = TestAdapter(),
+        change = EntityChange.INSERT,
         entities = listOf(TestEntity()),
         context = contextFor(
           connection = connection.dbConnection,

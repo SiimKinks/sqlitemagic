@@ -1,8 +1,8 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteConnection
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
-import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 
 interface GeneratedDatabase {
@@ -31,7 +31,7 @@ interface GeneratedDatabase {
   fun clearData(connection: SQLiteConnection): MutableScatterSet<String>
 
   @InternalSqliteMagicApi
-  fun collectCascadeTables(cascadeTables: MutableScatterMap<String, Array<String>>) = Unit
+  fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) = Unit
 
   @InternalSqliteMagicApi
   fun migrateViews(connection: SQLiteConnection)

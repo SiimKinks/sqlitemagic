@@ -5,9 +5,11 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.connection.ConnectionOptions
 import com.siimkinks.sqlitemagic.connection.MEMORY_DATABASE
 import com.siimkinks.sqlitemagic.internal.AdapterSettingKey
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
@@ -27,7 +29,7 @@ internal class TestGeneratedDatabase(
   private val submoduleTableCounts: Map<String, Int> = emptyMap(),
   private val schema: List<String> = emptyList(),
   private val temporarySchema: List<String> = emptyList(),
-  private val cascadeTables: Map<String, Array<String>> = emptyMap(),
+  private val foreignKeys: List<GeneratedForeignKey> = emptyList(),
   override val dbVersion: Int = 1
 ) : GeneratedDatabase {
   override fun applySchemaPragmas(connection: SQLiteConnection) = Unit
@@ -38,8 +40,9 @@ internal class TestGeneratedDatabase(
 
   override fun clearData(connection: SQLiteConnection) = MutableScatterSet<String>()
 
-  override fun collectCascadeTables(cascadeTables: MutableScatterMap<String, Array<String>>) =
-    this.cascadeTables.forEach { (table, tables) -> cascadeTables[table] = tables }
+  override fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) {
+    foreignKeys += this.foreignKeys
+  }
 
   override fun migrateViews(connection: SQLiteConnection) = Unit
 
@@ -58,6 +61,14 @@ internal class TestGeneratedDatabase(
 
   override val isDebug = false
 }
+
+internal fun cascadingForeignKey(table: String, referencedTable: String) = GeneratedForeignKey(
+  table = table,
+  columns = arrayOf("parent"),
+  referencedTable = referencedTable,
+  referencedColumns = arrayOf("id"),
+  onDelete = CASCADE
+)
 
 internal fun testDbConnection(
   database: GeneratedDatabase = TestGeneratedDatabase(tableCount = 1),
@@ -87,14 +98,14 @@ internal class TestDatabase(
   vararg schema: String,
   adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
   triggers: List<TriggerDefinition> = emptyList(),
-  cascadeTables: Map<String, Array<String>> = emptyMap(),
+  foreignKeys: List<GeneratedForeignKey> = emptyList(),
   driver: SQLiteDriver = BundledSQLiteDriver()
 ) : AutoCloseable {
   val connection = testDbConnection(
     database = TestGeneratedDatabase(
       tableCount = 1,
       schema = schema.asList(),
-      cascadeTables = cascadeTables
+      foreignKeys = foreignKeys
     ),
     driver = driver,
     adapterSettings = adapterSettings,

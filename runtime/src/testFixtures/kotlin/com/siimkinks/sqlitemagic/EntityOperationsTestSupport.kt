@@ -30,6 +30,7 @@ import com.siimkinks.sqlitemagic.internal.DeleteTableBuilder
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
+import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
 import com.siimkinks.sqlitemagic.internal.InsertBuilder
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.PersistBuilder
@@ -198,12 +199,12 @@ internal abstract class NoRowStatement : SQLiteStatement {
 internal class RecordingDbConnection(
   val sqliteConnection: RecordingSQLiteConnection,
   tableCount: Int = 1,
-  cascadeTables: Map<String, Array<String>> = emptyMap()
+  foreignKeys: List<GeneratedForeignKey> = emptyList()
 ) {
   val dbConnection = testDbConnection(
     database = TestGeneratedDatabase(
       tableCount = tableCount,
-      cascadeTables = cascadeTables
+      foreignKeys = foreignKeys
     ),
     driver = SingleConnectionDriver(sqliteConnection)
   )

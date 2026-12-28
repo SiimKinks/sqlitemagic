@@ -53,7 +53,10 @@ internal object PersistExecutors {
         if (context.conflictAlgorithm != CONFLICT_IGNORE) {
           throw OperationFailedException("Failed to persist relationship for $entity")
         }
-        context.sendTableTriggers(adapter)
+        context.sendTableTriggers(
+          adapter = adapter,
+          change = EntityChange.UPDATE
+        )
         EntityPersistResult.Ignored
       }
       else -> {
@@ -67,11 +70,14 @@ internal object PersistExecutors {
           entity = entity,
           context = context,
           columnName = columnName,
-          standalone = false
+          logOperation = false
         )
         when {
           updated -> {
-            context.sendTableTriggers(adapter)
+            context.sendTableTriggers(
+              adapter = adapter,
+              change = EntityChange.UPDATE
+            )
             EntityPersistResult.Updated
           }
           else -> {
@@ -93,7 +99,10 @@ internal object PersistExecutors {
               throw OperationFailedException("Failed to persist $entity")
             }
             if (rowId != null || recursiveAdapter != null) {
-              context.sendTableTriggers(adapter)
+              context.sendTableTriggers(
+                adapter = adapter,
+                change = EntityChange.UPDATE
+              )
             }
             when (rowId) {
               null -> EntityPersistResult.Ignored
@@ -117,6 +126,7 @@ internal object PersistExecutors {
     isCancelled: () -> Boolean
   ) = executeBulkOperation(
     adapter = adapter,
+    change = EntityChange.UPDATE,
     entities = entities,
     context = context,
     isCancelled = isCancelled,

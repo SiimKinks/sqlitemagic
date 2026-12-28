@@ -333,7 +333,7 @@ internal class GenClassesManagerContractTest {
           "FeatureGeneratedClassesManager.collectGeneratedViews(views = views)",
           "FeatureGeneratedClassesManager.createSchemaIndexes(connection = connection, temporary = temporary)",
           "FeatureGeneratedClassesManager.clearTables(connection = connection, changedTables = changedTables)",
-          "FeatureGeneratedClassesManager.collectCascadeTables(cascadeTables = cascadeTables)",
+          "FeatureGeneratedClassesManager.collectForeignKeys(foreignKeys = foreignKeys)",
           CREATE_TEMPORARY_SCHEMA_DELEGATION,
           "override val submoduleNames: Array<String>?",
           """get() = arrayOf("Feature")""",
@@ -343,7 +343,7 @@ internal class GenClassesManagerContractTest {
   }
 
   @Test
-  fun `maps each table to the tables its deletes cascade into`() {
+  fun `collects the foreign keys that deletes cascade through`() {
     compiler
       .compile(
         SourceFile.kotlin(
@@ -388,19 +388,26 @@ internal class GenClassesManagerContractTest {
       .withGeneratedSource("SqliteMagicDatabase.kt") { generatedSource ->
         assertThat(
           generatedSource
-            .functionBody("collectCascadeTables")
+            .functionBody("collectForeignKeys")
             .unwrapped()
         ).isEqualTo(
-          "cascadeTables: MutableScatterMap<String, Array<String>>) { " +
-              """cascadeTables["authors"] = arrayOf("authors", "books", "chapters") """ +
-              """cascadeTables["books"] = arrayOf("books", "chapters") } """
+          "foreignKeys: MutableList<GeneratedForeignKey>) { " +
+              """foreignKeys.add(GeneratedForeignKey(table = "books", columns = arrayOf("author"), """ +
+              """referencedTable = "authors", referencedColumns = arrayOf("id"), """ +
+              """onDelete = ForeignKeyAction.CASCADE)) """ +
+              """foreignKeys.add(GeneratedForeignKey(table = "chapters", columns = arrayOf("book"), """ +
+              """referencedTable = "books", referencedColumns = arrayOf("id"), """ +
+              """onDelete = ForeignKeyAction.CASCADE)) """ +
+              """foreignKeys.add(GeneratedForeignKey(table = "folders", columns = arrayOf("parent"), """ +
+              """referencedTable = "folders", referencedColumns = arrayOf("id"), """ +
+              """onDelete = ForeignKeyAction.CASCADE)) } """
         )
       }
   }
 
   @ParameterizedTest(name = "persistent tables declared first: {0}")
   @ValueSource(booleans = [true, false])
-  fun `maps cascades of persistent and temporary tables that share names`(persistentTablesFirst: Boolean) {
+  fun `collects foreign keys of persistent and temporary tables that share names`(persistentTablesFirst: Boolean) {
     val persistentTables = """
       @Table("author")
       data class Author(@Id val id: Long?)
@@ -449,12 +456,16 @@ internal class GenClassesManagerContractTest {
       .withGeneratedSource("SqliteMagicDatabase.kt") { generatedSource ->
         assertThat(
           generatedSource
-            .functionBody("collectCascadeTables")
+            .functionBody("collectForeignKeys")
             .unwrapped()
         ).isEqualTo(
-          "cascadeTables: MutableScatterMap<String, Array<String>>) { " +
-              """cascadeTables["author"] = arrayOf("author", "book", "chapter") """ +
-              """cascadeTables["book"] = arrayOf("book", "chapter") } """
+          "foreignKeys: MutableList<GeneratedForeignKey>) { " +
+              """foreignKeys.add(GeneratedForeignKey(table = "book", columns = arrayOf("author"), """ +
+              """referencedTable = "author", referencedColumns = arrayOf("id"), """ +
+              """onDelete = ForeignKeyAction.CASCADE)) """ +
+              """foreignKeys.add(GeneratedForeignKey(table = "chapter", columns = arrayOf("book"), """ +
+              """referencedTable = "book", referencedColumns = arrayOf("id"), """ +
+              """onDelete = ForeignKeyAction.CASCADE)) } """
         )
       }
   }
