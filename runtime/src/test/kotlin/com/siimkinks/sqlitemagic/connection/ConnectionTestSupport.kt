@@ -55,6 +55,7 @@ internal class TrackingStatement(private val delegate: SQLiteStatement) : SQLite
 
 internal class RecordingSchema(
   override val version: Int = 1,
+  override val recreatesOnDowngrade: Boolean = false,
   private val onUpgrade: (SQLiteConnection) -> Unit = {},
   private val onDowngrade: (SQLiteConnection) -> Unit = {}
 ) : SchemaCallback {

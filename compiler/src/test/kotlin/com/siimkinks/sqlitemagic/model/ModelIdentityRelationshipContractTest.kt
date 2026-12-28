@@ -601,7 +601,7 @@ internal class ModelIdentityRelationshipContractTest {
 
   @ParameterizedTest(name = "handleRecursively = {0}")
   @ValueSource(booleans = [true, false])
-  fun `rejects cascade relationships across persistent and temporary tables`(handleRecursively: Boolean) {
+  fun `rejects foreign keys across persistent and temporary tables`(handleRecursively: Boolean) {
     compiler
       .compile(
         SourceFile.kotlin(
@@ -610,6 +610,8 @@ internal class ModelIdentityRelationshipContractTest {
             package $PACKAGE
 
             import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Table
             import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
@@ -620,17 +622,15 @@ internal class ModelIdentityRelationshipContractTest {
             @Table(value = "temporary_entries", options = [TEMPORARY])
             data class TemporaryEntry(
               @Id val id: String,
-              @Column(
-                handleRecursively = $handleRecursively,
-                onDeleteCascade = true
-              )
+              @Column(handleRecursively = $handleRecursively)
+              @ForeignKey(onDelete = CASCADE)
               val owner: PersistentOwner
             )
           """
         )
       )
       .assertCompilationError(
-        "Cross-schema relationships cannot use onDeleteCascade",
+        "@ForeignKey cannot connect a temporary and a persistent table",
         "TemporaryEntry.owner",
         "PersistentOwner"
       )
@@ -1645,6 +1645,8 @@ internal class ModelIdentityRelationshipContractTest {
               package $PACKAGE
 
               import com.siimkinks.sqlitemagic.annotation.Column
+              import com.siimkinks.sqlitemagic.annotation.ForeignKey
+              import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
               import com.siimkinks.sqlitemagic.annotation.Id
               import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -1654,10 +1656,8 @@ internal class ModelIdentityRelationshipContractTest {
               @Table
               data class ShallowChild(
                 @Id val id: String,
-                @Column(
-                  handleRecursively = false,
-                  onDeleteCascade = true
-                )
+                @Column(handleRecursively = false)
+                @ForeignKey(onDelete = CASCADE)
                 val parent: ShallowParent
               )
             """
@@ -1902,7 +1902,8 @@ internal class ModelIdentityRelationshipContractTest {
             contents = """
               package $PACKAGE
 
-              import com.siimkinks.sqlitemagic.annotation.Column
+              import com.siimkinks.sqlitemagic.annotation.ForeignKey
+              import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
               import com.siimkinks.sqlitemagic.annotation.Id
               import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -1912,13 +1913,13 @@ internal class ModelIdentityRelationshipContractTest {
               @Table
               data class BranchEntity(
                 @Id val id: String,
-                @Column(onDeleteCascade = true) val root: RootEntity
+                @ForeignKey(onDelete = CASCADE) val root: RootEntity
               )
 
               @Table
               data class LeafEntity(
                 @Id val id: String,
-                @Column(onDeleteCascade = true) val branch: BranchEntity
+                @ForeignKey(onDelete = CASCADE) val branch: BranchEntity
               )
             """
           ),

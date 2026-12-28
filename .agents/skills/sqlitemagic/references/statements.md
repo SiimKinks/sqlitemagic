@@ -88,9 +88,9 @@ INSERT
 
 - `COLUMNS` lists the columns of the target table; the others take their SQL defaults
   ([models.md](models.md#columns-nullability-and-defaults)), so a partial row needs no whole object. A required
-  relationship, a `@Unique` column and a column of a unique index have no implicit default: leaving one out fails with
-  `NOT NULL constraint failed`. A column of another table does not compile; one of an aliased copy makes `COLUMNS`
-  throw `IllegalArgumentException`.
+  relationship or other foreign key column, a `@Unique` column and a column of a unique index have no implicit default:
+  leaving one out fails with `NOT NULL constraint failed`. A column of another table does not compile; one of an
+  aliased copy makes `COLUMNS` throw `IllegalArgumentException`.
 - Each `VALUES` call adds one row, and all rows go into one statement: `VALUES (?, ?), (?, ?)`. A row takes either
   host values of the columns' input types, encoded through their transformers as `SET` does (`null` writes NULL to a
   nullable column), or expressions only. Mix the two by turning host values into expressions with `asValue()`.
@@ -261,7 +261,8 @@ DELETE
   .execute()
 ```
 
-`DELETE FROM BOOK` without `WHERE` deletes every row. Deletes cascade where relationships declare `onDeleteCascade`.
+`DELETE FROM BOOK` without `WHERE` deletes every row. Rows that reference a deleted row follow
+their `@ForeignKey(onDelete = …)` ([models.md](models.md#foreign-keys)).
 
 ## Statement terminals
 

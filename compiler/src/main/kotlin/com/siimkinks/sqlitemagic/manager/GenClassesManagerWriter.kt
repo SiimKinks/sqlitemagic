@@ -30,12 +30,13 @@ import com.siimkinks.sqlitemagic.WriterTypes.SQLITE_CONNECTION
 import com.siimkinks.sqlitemagic.WriterTypes.SQL_UTIL
 import com.siimkinks.sqlitemagic.WriterTypes.STRING_ARRAY
 import com.siimkinks.sqlitemagic.WriterTypes.STRING_SCATTER_SET
-import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.NO_ACTION
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.RESTRICT
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyElement
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexElement
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
-import com.siimkinks.sqlitemagic.model.ColumnElement
-import com.siimkinks.sqlitemagic.model.RelationshipElement
 import com.siimkinks.sqlitemagic.model.TableElement
 import com.siimkinks.sqlitemagic.utils.callCode
 import com.siimkinks.sqlitemagic.utils.namedArgument
@@ -55,6 +56,7 @@ import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.buildCodeBlock
+import com.squareup.kotlinpoet.joinToCode
 import com.squareup.kotlinpoet.ksp.writeTo
 
 internal class GenClassesManagerWriter(
@@ -151,7 +153,7 @@ internal class GenClassesManagerWriter(
     databaseFunction(METHOD_APPLY_SCHEMA_PRAGMAS)
       .addParameter(CONNECTION_PARAMETER)
       .apply {
-        if (tables.any(TableElement::hasCascadeDelete)) {
+        if (tables.any { it.foreignKeys.isNotEmpty() }) {
           addStatement("%L", execSql("PRAGMA foreign_keys = ON"))
         }
         if (tables.any { it.fullTextIndexes.isNotEmpty() }) {
@@ -260,10 +262,15 @@ internal class GenClassesManagerWriter(
       fullTextIndexes
         .flatMap(FullTextIndexElement::dropTriggerSql)
         .forEach { addStatement("%L", execSql(it)) }
-      cascadingTablesFirst(tables).forEach { table ->
-        addStatement("%L", execSql("DELETE FROM ${table.schema.qualifiedSqlIdentifier(table.tableName)}"))
-        addStatement("changedTables.add(%S)", table.tableName)
-      }
+      tables
+        .clearings()
+        .forEach { clearing ->
+          clearing.referenceClearings.forEach { addStatement("%L", execSql(it)) }
+          clearing.tableNames.forEach { tableName ->
+            addStatement("%L", execSql("DELETE FROM ${clearing.schema.qualifiedSqlIdentifier(tableName)}"))
+            addStatement("changedTables.add(%S)", tableName)
+          }
+        }
       fullTextIndexes
         .flatMap(FullTextIndexElement::clearSql)
         .forEach { addStatement("%L", execSql(it)) }
@@ -283,8 +290,18 @@ internal class GenClassesManagerWriter(
     )
   )
     .apply {
+      val tablesByType = tables.associateBy(TableElement::typeKey)
       tables
-        .flatMap(TableElement::cascadingForeignKeys)
+        .flatMap { table ->
+          table.foreignKeys
+            .filter { it.onDelete.changesRows || it.onUpdate.changesRows }
+            .map { foreignKey ->
+              foreignKey.generatedForeignKey(
+                table = table,
+                referencedTable = tablesByType.getValue(foreignKey.referencedTableTypeKey)
+              )
+            }
+        }
         .distinct()
         .forEach { addStatement("foreignKeys.add(%L)", it) }
     }
@@ -387,51 +404,34 @@ internal class GenClassesManagerWriter(
     }
 }
 
-private fun TableElement.cascadingForeignKeys() = allColumns.mapNotNull { column ->
-  column.relationship
-    ?.takeIf(RelationshipElement::onDeleteCascade)
-    ?.let { relationship ->
-      callCode(
-        callee = CodeBlock.of("%T", GENERATED_FOREIGN_KEY),
-        arguments = listOf(
-          namedArgument("table", "%S", tableName),
-          namedArgument("columns", "arrayOf(%S)", column.columnName),
-          namedArgument("referencedTable", "%S", relationship.referencedTableName),
-          namedArgument("referencedColumns", "arrayOf(%S)", relationship.referencedIdColumnName),
-          namedArgument("onDelete", "%T.%N", FOREIGN_KEY_ACTION, CASCADE.name)
-        )
-      )
-    }
-}
+private fun ForeignKeyElement.generatedForeignKey(
+  table: TableElement,
+  referencedTable: TableElement
+) = callCode(
+  callee = CodeBlock.of("%T", GENERATED_FOREIGN_KEY),
+  arguments = listOfNotNull(
+    namedArgument("table", "%S", table.tableName),
+    namedArgument("columns", "%L", columnNames.arrayCode()),
+    namedArgument("referencedTable", "%S", referencedTableName),
+    namedArgument("referencedColumns", "%L", referencedColumnNames.arrayCode()),
+    onDelete.takeIf(ForeignKeyAction::changesRows)?.let { action ->
+      namedArgument("onDelete", "%T.%N", FOREIGN_KEY_ACTION, action.name)
+    },
+    onUpdate.takeIf(ForeignKeyAction::changesRows)?.let { action ->
+      namedArgument("onUpdate", "%T.%N", FOREIGN_KEY_ACTION, action.name)
+    },
+    CodeBlock
+      .of("isKeySetByEntityUpdates = true")
+      .takeIf { onUpdate.changesRows && isKeySetByEntityUpdates(referencedTable) }
+  )
+)
 
-private fun cascadingTablesFirst(tables: List<TableElement>): List<TableElement> {
-  val dependents = buildMap<String, MutableList<TableElement>> {
-    tables.forEach { table ->
-      table.allColumns
-        .mapNotNull(ColumnElement::relationship)
-        .filter(RelationshipElement::onDeleteCascade)
-        .forEach { relationship ->
-          getOrPut(
-            key = relationship.referencedTableTypeKey,
-            defaultValue = ::arrayListOf
-          ).add(table)
-        }
-    }
-  }
-  val visited = hashSetOf<String>()
-  val ordered = ArrayList<TableElement>(tables.size)
+private val ForeignKeyAction.changesRows get() = this != NO_ACTION && this != RESTRICT
 
-  fun visit(table: TableElement) {
-    if (!visited.add(table.typeKey)) return
-    dependents[table.typeKey]
-      .orEmpty()
-      .forEach(::visit)
-    ordered += table
-  }
-
-  tables.forEach(::visit)
-  return ordered
-}
+private fun List<String>.arrayCode() = CodeBlock.of(
+  "arrayOf(%L)",
+  map { CodeBlock.of("%S", it) }.joinToCode()
+)
 
 private val CONNECTION_PARAMETER = ParameterSpec(name = "connection", type = SQLITE_CONNECTION)
 private val TEMPORARY_PARAMETER = ParameterSpec(name = "temporary", type = BOOLEAN)

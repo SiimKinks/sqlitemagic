@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic.fixture.model
 
-import com.siimkinks.sqlitemagic.annotation.Column
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.Id
 import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -19,7 +20,7 @@ class SqlKeywordWhere {
 
   var values: String? = null
 
-  @Column(onDeleteCascade = true)
+  @ForeignKey(onDelete = CASCADE)
   var order: SqlKeywordOrder? = null
 
   var limit: Int? = null

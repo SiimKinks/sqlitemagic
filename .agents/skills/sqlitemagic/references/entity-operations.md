@@ -164,7 +164,8 @@ With recursively handled relationships (the default), writing a `Book` also writ
   keeps the stored columns only for the `null` ones: when the model has non-null defaults, read the parent with
   `queryDeep()`, change the parent's own columns with an UPDATE statement, or make the relationship
   `handleRecursively = false` when the parent should never write it.
-- Delete removes only the object's own row; children go with `onDeleteCascade`, otherwise delete them first.
+- Delete removes only the object's own row; rows that reference it follow their
+  `@ForeignKey(onDelete = …)` ([models.md](models.md#foreign-keys)), and without a foreign key they stay.
 
 ## Tables without an ID
 

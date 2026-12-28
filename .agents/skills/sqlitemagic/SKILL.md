@@ -101,7 +101,8 @@ data class Book(
   @Id val id: Long? = null,
   val title: String,
   val pages: Int,
-  @Column(onDeleteCascade = true)
+  @Index
+  @ForeignKey(onDelete = CASCADE)
   val author: Author,
   val editor: Author? = null,
   @Column(defaultValue = "'DRAFT'")

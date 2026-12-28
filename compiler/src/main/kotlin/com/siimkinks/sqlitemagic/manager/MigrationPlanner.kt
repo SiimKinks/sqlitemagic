@@ -241,7 +241,6 @@ internal data class TableChange(
   }
   val droppedColumns = from.structure.columns.filterNot { it.lookupName in currentColumnsByName }
   val addedColumns = to.structure.columns.filterNot { it.lookupName in previousColumnNames }
-  val columnsWithoutValue = addedColumns.filter { it.requiresValueDuringRebuild(table = to.structure) }
   val replacedId = from.structure.columns
     .firstOrNull(ColumnStructure::isRowIdAlias)
     ?.let { previous ->
@@ -255,6 +254,10 @@ internal data class TableChange(
           )
         }
     }
+  val columnsWithoutValue = addedColumns.filter { column ->
+    column.requiresValueDuringRebuild(table = to.structure) ||
+        column != replacedId?.current && column.isReferencingIdIn(to.structure)
+  }
   val valueCopies = listOfNotNull(replacedId) + copiedColumns
   val rowIdCopy = rowIdCopy(
     from = from.structure,
@@ -374,6 +377,9 @@ private fun TableStructure.rowIdSource(rowIdColumn: ColumnStructure?) = rowIdCol
 private fun TableStructure.rowIdPseudoColumn() = ROW_ID_PSEUDO_COLUMNS
   .takeUnless { isWithoutRowId }
   ?.firstOrNull { pseudoColumn -> columns.none { it.lookupName == pseudoColumn } }
+
+private fun ColumnStructure.isReferencingIdIn(table: TableStructure) = isRowIdAlias && !autoIncrement &&
+    table.foreignKeys.any { lookupName in it.columns.normalizedNames() }
 
 private val ColumnStructure.isRowIdAlias get() = id && sqlType == INTEGER.name
 

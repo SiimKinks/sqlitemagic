@@ -10,6 +10,8 @@ import com.google.devtools.ksp.symbol.Origin.JAVA_LIB
 import com.google.devtools.ksp.validate
 import com.siimkinks.sqlitemagic.annotation.Column
 import com.siimkinks.sqlitemagic.annotation.Embedded
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction
 import com.siimkinks.sqlitemagic.annotation.FullText
 import com.siimkinks.sqlitemagic.annotation.FullTextDetail
 import com.siimkinks.sqlitemagic.annotation.FullTextIndex
@@ -28,6 +30,7 @@ import com.siimkinks.sqlitemagic.annotation.View
 import com.siimkinks.sqlitemagic.annotation.ViewColumn
 import com.siimkinks.sqlitemagic.annotation.ViewOption
 import com.siimkinks.sqlitemagic.annotation.ViewQuery
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeySeed
 import kotlin.reflect.KCallable
 import kotlin.reflect.KClass
 
@@ -82,7 +85,6 @@ internal class ConsumedAnnotations {
       value = argument(Column::value),
       defaultValue = argument(Column::defaultValue),
       handleRecursively = argument(Column::handleRecursively),
-      onDeleteCascade = argument(Column::onDeleteCascade),
       belongsToIndex = argument(Column::belongsToIndex)
     )
   }
@@ -130,6 +132,21 @@ internal class ConsumedAnnotations {
     )
   }
 
+  fun foreignKeys(symbol: KSAnnotated) = scan(symbol)[ForeignKey::class.simpleName]
+    ?.map { annotation ->
+      with(annotation) {
+        ForeignKeySeed(
+          references = argument<KSType>(ForeignKey::references).referencedDeclaration(),
+          columns = stringArguments(ForeignKey::columns),
+          referencedColumns = stringArguments(ForeignKey::referencedColumns),
+          onDelete = enumArgument<ForeignKeyAction>(ForeignKey::onDelete),
+          onUpdate = enumArgument<ForeignKeyAction>(ForeignKey::onUpdate),
+          isDeferred = argument(ForeignKey::deferred)
+        )
+      }
+    }
+    .orEmpty()
+
   private fun scan(symbol: KSAnnotated) = declarations.getOrPut(symbol) {
     buildMap<String, MutableList<KSAnnotation>> {
       val property = symbol.normalizePropertySymbol()
@@ -173,6 +190,7 @@ internal val CONSUMED_ANNOTATION_NAMES = listOf(
   View::class,
   Column::class,
   Embedded::class,
+  ForeignKey::class,
   FullText::class,
   FullTextIndex::class,
   Id::class,
@@ -190,6 +208,14 @@ internal fun KSAnnotation.isConsumedAnnotation() = shortName.asString() in CONSU
 
 private inline fun <reified T> KSAnnotation.argument(property: KCallable<*>) =
   checkNotNull(getArgument(property).value) as T
+
+private fun KSAnnotation.stringArguments(property: KCallable<*>) = argument<List<*>>(property).map(Any?::toString)
+
+private fun KSType.referencedDeclaration() = declaration
+  .resolveClassDeclaration()
+  ?.takeUnless { it.qualifiedName?.asString() in UNDEFINED_REFERENCES }
+
+private val UNDEFINED_REFERENCES = setOf("kotlin.Nothing", "java.lang.Void")
 
 private inline fun <reified T : Enum<T>> KSAnnotation.enumArgument(property: KCallable<*>) = enumValueOf<T>(
   argument<Any>(property).annotationEnumName()

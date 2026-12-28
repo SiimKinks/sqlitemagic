@@ -14,6 +14,7 @@ import com.siimkinks.sqlitemagic.annotation.RowId
 import com.siimkinks.sqlitemagic.annotation.Unique
 import com.siimkinks.sqlitemagic.annotation.ViewColumn
 import com.siimkinks.sqlitemagic.element.RoundTypeElement
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeySeed
 import com.siimkinks.sqlitemagic.model.PropertyPath
 import com.siimkinks.sqlitemagic.model.RoundPropertyMetadata
 import com.siimkinks.sqlitemagic.model.RoundPropertyShape
@@ -29,7 +30,8 @@ internal data class ViewPropertyRoundAnnotations(
   val index: Index?,
   val unique: Unique?,
   val rowId: RowId?,
-  val fullText: List<FullText>
+  val fullText: List<FullText>,
+  val foreignKeys: List<ForeignKeySeed>
 ) {
   companion object {
     internal fun from(
@@ -48,7 +50,8 @@ internal data class ViewPropertyRoundAnnotations(
         index = index(symbol),
         unique = unique(symbol),
         rowId = rowId(symbol),
-        fullText = fullTexts(symbol)
+        fullText = fullTexts(symbol),
+        foreignKeys = foreignKeys(symbol)
       )
     }
   }

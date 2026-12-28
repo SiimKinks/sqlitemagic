@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic.fixture.model
 
-import com.siimkinks.sqlitemagic.annotation.Column
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.Id
 import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -11,7 +12,7 @@ class EntityWithRelationship {
 
   var value: String? = null
 
-  @Column(onDeleteCascade = true)
+  @ForeignKey(onDelete = CASCADE)
   var relatedEntity: SimpleMutableEntity? = null
 
   var count: Int? = null

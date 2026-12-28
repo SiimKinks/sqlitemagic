@@ -1,6 +1,8 @@
 package com.siimkinks.sqlitemagic
 
 import com.siimkinks.sqlitemagic.annotation.Column
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.Id
 import com.siimkinks.sqlitemagic.annotation.Index
 import com.siimkinks.sqlitemagic.annotation.Table
@@ -13,10 +15,8 @@ import com.siimkinks.sqlitemagic.annotation.Table
 data class MigrationEntry(
   @Id
   val id: Long? = null,
-  @Column(
-    onDeleteCascade = true,
-    belongsToIndex = "migration_entry_account_reference"
-  )
+  @Column(belongsToIndex = "migration_entry_account_reference")
+  @ForeignKey(onDelete = CASCADE)
   val account: MigrationAccount,
   @Column(belongsToIndex = "migration_entry_account_reference")
   val reference: String,

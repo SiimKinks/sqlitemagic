@@ -825,12 +825,17 @@ internal class ConnectionPool(
     if (installedVersion == newVersion) {
       return
     }
-    val turnsOnForeignKeys = installedVersion in 1..<newVersion &&
-        connection
-          .prepare("PRAGMA foreign_keys")
-          .use { it.step() && it.getLong(0) == 0L }
-    if (turnsOnForeignKeys) {
-      connection.execSQL("PRAGMA foreign_keys = ON")
+    val enforcedForeignKeys = connection
+      .prepare("PRAGMA foreign_keys")
+      .use { it.step() && it.getLong(0) == 1L }
+    val enforcesForeignKeys = when {
+      installedVersion in 1..<newVersion -> true
+      installedVersion > newVersion && schema.recreatesOnDowngrade -> false
+      else -> enforcedForeignKeys
+    }
+    val switchesForeignKeys = enforcesForeignKeys != enforcedForeignKeys
+    if (switchesForeignKeys) {
+      connection.execSQL("PRAGMA foreign_keys = $enforcesForeignKeys")
     }
     connection.execSQL("BEGIN EXCLUSIVE")
     try {
@@ -860,8 +865,8 @@ internal class ConnectionPool(
       }
       throw failure
     }
-    if (turnsOnForeignKeys) {
-      connection.execSQL("PRAGMA foreign_keys = OFF")
+    if (switchesForeignKeys) {
+      connection.execSQL("PRAGMA foreign_keys = $enforcedForeignKeys")
     }
   }
 

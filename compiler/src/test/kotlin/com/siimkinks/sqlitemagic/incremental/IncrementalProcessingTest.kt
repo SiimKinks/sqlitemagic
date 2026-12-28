@@ -96,6 +96,45 @@ internal class IncrementalProcessingTest {
       }
     ),
     scenario(
+      name = "foreign keys",
+      Edit("references a table") {
+        write("Tag.kt", table(name = "Tag", property = "@ForeignKey(Author::class) val author: Long"))
+      },
+      Edit("renames the referenced table") {
+        write(
+          "Author.kt",
+          """
+            package test
+
+            import com.siimkinks.sqlitemagic.annotation.*
+
+            @Table("writer")
+            data class Author(@Id @Column val id: Long, @Column val name: String)
+          """
+        )
+      },
+      Edit("references several columns") {
+        write(
+          "Tag.kt",
+          """
+            package test
+
+            import com.siimkinks.sqlitemagic.annotation.*
+
+            @Table
+            @ForeignKey(Author::class, columns = ["id", "name"], referencedColumns = ["id", "name"])
+            data class Tag(@Id val id: Long, val name: String)
+          """
+        )
+      },
+      Edit("renames the class of a referenced table") {
+        delete("Author.kt")
+        write("Writer.kt", table(name = "Writer", property = "val name: String"))
+        write("Tag.kt", table(name = "Tag", property = "@ForeignKey(Writer::class) val writer: Long"))
+      },
+      Edit("removes the foreign key") { write("Tag.kt", table(name = "Tag")) }
+    ),
+    scenario(
       name = "transformers",
       Edit("adds a transformed column") {
         author(property = "val email: Email")

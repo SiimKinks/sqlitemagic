@@ -87,13 +87,14 @@ internal class ConnectionPoolTest {
   }
 
   @Test
-  fun `only an upgrade turns on foreign keys, and restores the setting afterwards`() {
-    fun open(path: String, version: Int, enforced: Boolean?): List<Long> {
+  fun `upgrades enforce foreign keys, recreating downgrades do not, and the setting is restored afterwards`() {
+    fun open(path: String, version: Int, recreates: Boolean, enforced: Boolean?): List<Long> {
       val duringMigration = mutableListOf<Long>()
       val afterMigration = pool(
         fileName = path,
         schema = RecordingSchema(
           version = version,
+          recreatesOnDowngrade = recreates,
           onUpgrade = { duringMigration += it.long("PRAGMA foreign_keys") },
           onDowngrade = { duringMigration += it.long("PRAGMA foreign_keys") }
         ),
@@ -106,10 +107,11 @@ internal class ConnectionPoolTest {
 
     val results = listOf(null, true).associateWith { enforced ->
       val path = folder.databasePath("enforced-$enforced.db")
-      listOf(1, 2, 1).map { version ->
+      listOf(1 to false, 3 to false, 2 to false, 1 to true).map { (version, recreates) ->
         open(
           path = path,
           version = version,
+          recreates = recreates,
           enforced = enforced
         )
       }
@@ -117,8 +119,8 @@ internal class ConnectionPoolTest {
 
     assertThat(results).isEqualTo(
       mapOf(
-        null to listOf(listOf(0L), listOf(1L, 0L), listOf(0L, 0L)),
-        true to listOf(listOf(1L), listOf(1L, 1L), listOf(1L, 1L))
+        null to listOf(listOf(0L), listOf(1L, 0L), listOf(0L, 0L), listOf(0L, 0L)),
+        true to listOf(listOf(1L), listOf(1L, 1L), listOf(1L, 1L), listOf(0L, 1L))
       )
     )
   }

@@ -22,8 +22,8 @@ asks. Apply these in order of impact.
 - **Do not load related objects you will not use.** Leave off `queryDeep()` unless the code reads related objects'
   values: without it, a related model that can be built from its ID alone is read as ID-only. One with other required
   properties is always joined; select columns instead when the code does not need it. A `handleRecursively = false`
-  relationship is always read as ID-only, `queryDeep()` included; the flag also changes writes (it keeps
-  `onDeleteCascade`, so the parent row must be written first), so choose it for who owns the related rows, not to save
+  relationship is always read as ID-only, `queryDeep()` included; the flag also changes writes (with a
+  `@ForeignKey`, the related row must be written first), so choose it for who owns the related rows, not to save
   a read.
 - **Count, test and aggregate in SQL.** `count()` instead of `execute().size`; `takeFirst()` or `EXISTS` instead of
   reading a list to check emptiness; `SUM`/`MAX`/`GROUP_BY` instead of folding in Kotlin.
@@ -50,11 +50,11 @@ asks. Apply these in order of impact.
 
 ## Index for the queries you run
 
-- Index every `onDeleteCascade` column as the first column of an index (`@Index` on `val author: Author`): each
-  parent delete looks up its children by it, a full scan of the child table without one, and the build warns when
-  the index is missing. Index other foreign keys that queries filter or join by, and columns that `WHERE` plus
-  `ORDER_BY … LIMIT` use together, as one composite index; its columns follow property declaration order, so declare
-  them in that order.
+- Index the columns of every `@ForeignKey` as the first columns of an index (`@Index` on `val author: Author`): each
+  delete of a referenced row looks up the rows that reference it, a full scan of their table without one, as does each
+  entity update when the key is not the `@Id` or `@RowId`. The build warns when the index is missing. Index other
+  relationships that queries filter or join by, and columns that `WHERE` plus `ORDER_BY … LIMIT` use together, as one
+  composite index; its columns follow property declaration order, so declare them in that order.
 - Unique lookups (`@Unique`, unique indexes) are indexed already, as is the `@Id`.
 - Expressions over a column (`LOWER(x)`, `x + 1`, `CAST`) and leading-wildcard `LIKE "%…"` cannot use a plain index;
   store a normalized column when such a lookup is frequent.

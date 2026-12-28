@@ -20,7 +20,6 @@ internal fun mockRelationshipElement(
     referencedIdTransformer = null,
     referencedIdIsNullable = false,
     isHandledRecursively = isHandledRecursively,
-    onDeleteCascade = false,
     canConstructWithOnlyId = true,
     needsGeneratedId = false,
     referencedTableNames = GenerationNames("ReferencedTable"),

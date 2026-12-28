@@ -3,8 +3,11 @@ package com.siimkinks.sqlitemagic.model
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.GenerationNames
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.NO_ACTION
 import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
 import com.siimkinks.sqlitemagic.element.mockParsedType
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyElement
 import com.siimkinks.sqlitemagic.internal.SqliteIdentifier
 import com.siimkinks.sqlitemagic.internal.SqliteSchema
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaIdentity
@@ -116,7 +119,9 @@ internal class ModelCollectionStepTest {
                 index = null,
                 belongsToIndex = null,
                 isRowId = false,
-                fullTextMemberships = emptyList()
+                fullTextMemberships = emptyList(),
+                isInForeignKey = false,
+                foreignKeys = emptyList()
               )
             ),
             ColumnPropertyElement(
@@ -142,7 +147,9 @@ internal class ModelCollectionStepTest {
                 ),
                 belongsToIndex = "books_title",
                 isRowId = false,
-                fullTextMemberships = emptyList()
+                fullTextMemberships = emptyList(),
+                isInForeignKey = false,
+                foreignKeys = emptyList()
               )
             ),
             ColumnPropertyElement(
@@ -165,12 +172,15 @@ internal class ModelCollectionStepTest {
                 index = null,
                 belongsToIndex = "books_title",
                 isRowId = false,
-                fullTextMemberships = emptyList()
+                fullTextMemberships = emptyList(),
+                isInForeignKey = false,
+                foreignKeys = emptyList()
               )
             )
           ),
           isPublic = true,
-          fullTextIndexes = emptyList()
+          fullTextIndexes = emptyList(),
+          tableForeignKeys = emptyList()
         )
       )
     assertThat(environment.tableRoundElementsForCurrentRound.values.single().table)
@@ -188,6 +198,8 @@ internal class ModelCollectionStepTest {
 
             import com.siimkinks.sqlitemagic.annotation.Column
             import com.siimkinks.sqlitemagic.annotation.Embedded
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -198,10 +210,8 @@ internal class ModelCollectionStepTest {
             )
 
             data class Metadata(
-              @Column(
-                handleRecursively = false,
-                onDeleteCascade = true
-              )
+              @Column(handleRecursively = false)
+              @ForeignKey(onDelete = CASCADE)
               val owner: Owner
             )
 
@@ -228,7 +238,6 @@ internal class ModelCollectionStepTest {
       referencedIdTransformer = null,
       referencedIdIsNullable = false,
       isHandledRecursively = false,
-      onDeleteCascade = true,
       canConstructWithOnlyId = true,
       needsGeneratedId = false,
       referencedTableNames = GenerationNames("Owner"),
@@ -289,14 +298,27 @@ internal class ModelCollectionStepTest {
                     index = null,
                     belongsToIndex = null,
                     isRowId = false,
-                    fullTextMemberships = emptyList()
+                    fullTextMemberships = emptyList(),
+                    isInForeignKey = true,
+                    foreignKeys = listOf(
+                      ForeignKeyElement(
+                        columnNames = listOf("meta_owner"),
+                        referencedTableTypeKey = ownerType.typeKey,
+                        referencedTableName = "owner",
+                        referencedColumnNames = listOf("id"),
+                        onDelete = CASCADE,
+                        onUpdate = NO_ACTION,
+                        isDeferred = false
+                      )
+                    )
                   )
                 )
               )
             )
           ),
           isPublic = true,
-          fullTextIndexes = emptyList()
+          fullTextIndexes = emptyList(),
+          tableForeignKeys = emptyList()
         )
       )
   }

@@ -9,6 +9,8 @@ internal fun schemaTables() = SourceFile.kotlin(
     package $PACKAGE
 
     import com.siimkinks.sqlitemagic.annotation.Column
+    import com.siimkinks.sqlitemagic.annotation.ForeignKey
+    import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
     import com.siimkinks.sqlitemagic.annotation.Id
     import com.siimkinks.sqlitemagic.annotation.Table
     import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
@@ -16,7 +18,7 @@ internal fun schemaTables() = SourceFile.kotlin(
     @Table("children")
     data class Child(
       @Id(autoIncrement = false) val id: String,
-      @Column(handleRecursively = true, onDeleteCascade = true) val parent: Parent
+      @Column(handleRecursively = true) @ForeignKey(onDelete = CASCADE) val parent: Parent
     )
 
     @Table("parents")

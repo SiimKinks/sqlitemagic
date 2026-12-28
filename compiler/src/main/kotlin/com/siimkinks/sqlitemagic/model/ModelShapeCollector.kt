@@ -4,6 +4,7 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.siimkinks.sqlitemagic.annotation.Column
 import com.siimkinks.sqlitemagic.annotation.Embedded
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
 import com.siimkinks.sqlitemagic.annotation.FullText
 import com.siimkinks.sqlitemagic.annotation.Id
 import com.siimkinks.sqlitemagic.annotation.RowId
@@ -23,6 +24,7 @@ internal data class CollectedModelShape(
 internal val EXPLICIT_PERSISTENCE_ANNOTATIONS = setOf(
   checkNotNull(Column::class.simpleName),
   checkNotNull(Embedded::class.simpleName),
+  checkNotNull(ForeignKey::class.simpleName),
   checkNotNull(FullText::class.simpleName),
   checkNotNull(Id::class.simpleName),
   checkNotNull(RowId::class.simpleName)
@@ -88,12 +90,14 @@ internal class ModelShapeCollector(
     )
     val selected = when {
       annotations.embedded != null -> true
-      annotations.ignoreColumn != null && annotations.rowId == null && annotations.fullText.isEmpty() -> false
+      annotations.ignoreColumn != null && annotations.rowId == null && annotations.fullText.isEmpty() &&
+          annotations.foreignKeys.isEmpty() -> false
       persistAll -> true
       else -> annotations.column != null ||
           annotations.id != null ||
           annotations.rowId != null ||
-          annotations.fullText.isNotEmpty()
+          annotations.fullText.isNotEmpty() ||
+          annotations.foreignKeys.isNotEmpty()
     }
     if (!selected) return@mapNotNull null
     PropertyRoundElement(

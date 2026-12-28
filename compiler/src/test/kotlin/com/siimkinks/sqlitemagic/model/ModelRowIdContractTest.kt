@@ -257,6 +257,8 @@ internal class ModelRowIdContractTest {
             package $PACKAGE
 
             import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.RowId
             import com.siimkinks.sqlitemagic.annotation.Table
@@ -302,7 +304,7 @@ internal class ModelRowIdContractTest {
             @Table
             data class Attachment(
               @Id val id: Long? = null,
-              @Column(onDeleteCascade = true) val note: Note
+              @ForeignKey(onDelete = CASCADE) val note: Note
             )
           """
         )

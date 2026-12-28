@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic
 
 import com.siimkinks.sqlitemagic.annotation.Column
 import com.siimkinks.sqlitemagic.annotation.Database
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
 import com.siimkinks.sqlitemagic.annotation.FullTextIndex
 import com.siimkinks.sqlitemagic.annotation.Index
 import com.siimkinks.sqlitemagic.annotation.SubmoduleDatabase
@@ -21,5 +22,6 @@ internal object AnnotationNames {
   val VIEW_ANNOTATION = View::class.qualifiedName!!
   val VIEW_QUERY_ANNOTATION = ViewQuery::class.qualifiedName!!
   val INDEX_ANNOTATION = Index::class.qualifiedName!!
+  val FOREIGN_KEY_ANNOTATION = ForeignKey::class.qualifiedName!!
   val FULL_TEXT_INDEX_ANNOTATION = FullTextIndex::class.qualifiedName!!
 }

@@ -7,6 +7,8 @@ import com.siimkinks.sqlitemagic.TodoItemFtsTable.Companion.TODO_ITEM_FTS
 import com.siimkinks.sqlitemagic.TodoItemTable.Companion.TODO_ITEM
 import com.siimkinks.sqlitemagic.UPDATE
 import com.siimkinks.sqlitemagic.annotation.Column
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.FullText
 import com.siimkinks.sqlitemagic.annotation.FullTextIndex
 import com.siimkinks.sqlitemagic.annotation.Id
@@ -26,7 +28,7 @@ data class TodoItem(
   @FullText
   val title: String,
   @Index
-  @Column(onDeleteCascade = true)
+  @ForeignKey(onDelete = CASCADE)
   val list: TodoList,
   @Column(defaultValue = "0")
   val completed: Boolean = false

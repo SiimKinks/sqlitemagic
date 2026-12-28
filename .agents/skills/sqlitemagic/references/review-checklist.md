@@ -53,10 +53,10 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 - [ ] Non-null properties wherever a value is required; nullable only for real absence.
 - [ ] Auto-increment IDs are `@Id val id: Long? = null`; client-assigned IDs say `autoIncrement = false`.
 - [ ] Enums and other custom types have one transformer pair; enums are stored by name or explicit code.
-- [ ] `onDeleteCascade` on child relationships whose rows must die with the parent; cycles broken with
-  `handleRecursively = false` (which keeps that relationship's `onDeleteCascade`: the parent row is written first).
-- [ ] Every `onDeleteCascade` column leads an index; indexes on foreign keys and columns that frequent queries filter
-  and sort by; no speculative indexes.
+- [ ] `@ForeignKey` on every relationship and ID column that must not dangle, with the `onDelete` action the feature
+  needs; relationship cycles broken with `handleRecursively = false` (the referenced row is then written first).
+- [ ] The columns of every foreign key lead an index; indexes on columns that frequent queries filter and sort by; no
+  speculative indexes.
 - [ ] A schema change to a released app comes with a raised `@Database(version)`, the generated release script, its
   reviewed warnings and a migration test ([migrations.md](migrations.md)).
 - [ ] No hand edits to generated code, `db/` state or debug scripts.

@@ -352,6 +352,8 @@ internal class GenClassesManagerContractTest {
             package $PACKAGE
 
             import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -361,13 +363,13 @@ internal class GenClassesManagerContractTest {
             @Table("books")
             data class Book(
               @Id val id: Long?,
-              @Column(handleRecursively = false, onDeleteCascade = true) val author: Author
+              @Column(handleRecursively = false) @ForeignKey(onDelete = CASCADE) val author: Author
             )
 
             @Table("chapters")
             data class Chapter(
               @Id val id: Long?,
-              @Column(onDeleteCascade = true) val book: Book
+              @ForeignKey(onDelete = CASCADE) val book: Book
             )
 
             @Table("reviews")
@@ -379,7 +381,7 @@ internal class GenClassesManagerContractTest {
             @Table("folders")
             data class Folder(
               @Id val id: Long?,
-              @Column(handleRecursively = false, onDeleteCascade = true) val parent: Folder?
+              @Column(handleRecursively = false) @ForeignKey(onDelete = CASCADE) val parent: Folder?
             )
           """
         )
@@ -415,7 +417,7 @@ internal class GenClassesManagerContractTest {
       @Table("book")
       data class Book(
         @Id val id: Long?,
-        @Index @Column(onDeleteCascade = true) val author: Author
+        @Index @ForeignKey(onDelete = CASCADE) val author: Author
       )
     """
     val temporaryTables = """
@@ -425,13 +427,13 @@ internal class GenClassesManagerContractTest {
       @Table("book", options = [TEMPORARY])
       data class DraftBook(
         @Id val id: Long?,
-        @Index @Column(onDeleteCascade = true) val author: DraftAuthor
+        @Index @ForeignKey(onDelete = CASCADE) val author: DraftAuthor
       )
 
       @Table("chapter", options = [TEMPORARY])
       data class DraftChapter(
         @Id val id: Long?,
-        @Index @Column(onDeleteCascade = true) val book: DraftBook
+        @Index @ForeignKey(onDelete = CASCADE) val book: DraftBook
       )
     """
     compiler
@@ -441,7 +443,8 @@ internal class GenClassesManagerContractTest {
           contents = """
             package $PACKAGE
 
-            import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Index
             import com.siimkinks.sqlitemagic.annotation.Table
@@ -580,6 +583,8 @@ internal class GenClassesManagerContractTest {
             package $PACKAGE
 
             import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -589,26 +594,26 @@ internal class GenClassesManagerContractTest {
             @Table("folders")
             data class Folder(
               @Id val id: Long?,
-              @Column(handleRecursively = false, onDeleteCascade = true) val pinned: Shortcut?
+              @Column(handleRecursively = false) @ForeignKey(onDelete = CASCADE) val pinned: Shortcut?
             )
 
             @Table("shortcuts")
             data class Shortcut(
               @Id val id: Long?,
-              @Column(handleRecursively = false, onDeleteCascade = true) val folder: Folder?
+              @Column(handleRecursively = false) @ForeignKey(onDelete = CASCADE) val folder: Folder?
             )
 
             @Table("books")
             data class Book(
               @Id val id: Long?,
-              @Column(onDeleteCascade = true) val author: Author
+              @ForeignKey(onDelete = CASCADE) val author: Author
             )
 
             @Table("chapters")
             data class Chapter(
               @Id val id: Long?,
-              @Column(onDeleteCascade = true) val book: Book,
-              @Column(onDeleteCascade = true) val author: Author
+              @ForeignKey(onDelete = CASCADE) val book: Book,
+              @ForeignKey(onDelete = CASCADE) val author: Author
             )
 
             @Table("reviews")
@@ -627,21 +632,23 @@ internal class GenClassesManagerContractTest {
             .map { it.groupValues[1] }
             .toList()
         )
-          .containsExactly("chapters", "books", "authors", "shortcuts", "folders", "reviews")
+          .containsExactly("folders", "shortcuts", "chapters", "books", "authors", "reviews")
           .inOrder()
       }
   }
 
   @Test
-  fun `warns about cascading relationships that no index covers`() {
+  fun `warns about foreign keys that no index covers`() {
     val result = compiler.compile(
       SourceFile.kotlin(
-        name = "CascadeIndexes.kt",
+        name = "ForeignKeyIndexes.kt",
         contents = """
           package $PACKAGE
 
           import com.siimkinks.sqlitemagic.annotation.Column
           import com.siimkinks.sqlitemagic.annotation.Embedded
+          import com.siimkinks.sqlitemagic.annotation.ForeignKey
+          import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
           import com.siimkinks.sqlitemagic.annotation.Id
           import com.siimkinks.sqlitemagic.annotation.Index
           import com.siimkinks.sqlitemagic.annotation.Table
@@ -650,13 +657,13 @@ internal class GenClassesManagerContractTest {
           @Table("authors")
           data class Author(@Id val id: Long?)
 
-          data class Credits(@Column(onDeleteCascade = true) val editor: Author)
+          data class Credits(@ForeignKey(onDelete = CASCADE) val editor: Author)
 
           @Index("leading_index")
           @Table("leading_books")
           data class LeadingBook(
             @Id val id: Long?,
-            @Column(belongsToIndex = "leading_index", onDeleteCascade = true) val author: Author,
+            @Column(belongsToIndex = "leading_index") @ForeignKey(onDelete = CASCADE) val author: Author,
             @Column(belongsToIndex = "leading_index") val title: String
           )
 
@@ -665,16 +672,16 @@ internal class GenClassesManagerContractTest {
           data class TrailingBook(
             @Id val id: Long?,
             @Column(belongsToIndex = "trailing_index") val title: String,
-            @Column(belongsToIndex = "trailing_index", onDeleteCascade = true) val author: Author
+            @Column(belongsToIndex = "trailing_index") @ForeignKey(onDelete = CASCADE) val author: Author
           )
 
           @Table("books")
           data class Book(
             @Id val id: Long?,
-            @Index @Column(onDeleteCascade = true) val indexed: Author,
-            @Unique @Column(onDeleteCascade = true) val unique: Author,
-            val withoutCascade: Author,
-            @Column(onDeleteCascade = true) val unindexed: Author,
+            @Index @ForeignKey(onDelete = CASCADE) val indexed: Author,
+            @Unique @ForeignKey(onDelete = CASCADE) val unique: Author,
+            val withoutForeignKey: Author,
+            @ForeignKey(onDelete = CASCADE) val unindexed: Author,
             @Embedded val credits: Credits
           )
         """
@@ -683,7 +690,7 @@ internal class GenClassesManagerContractTest {
       .isOk()
 
     assertThat(
-      Regex("""(\S+) uses onDeleteCascade without an index""")
+      Regex("""@ForeignKey of (\S+) has no index""")
         .findAll(result.messages)
         .map { it.groupValues[1] }
         .toList()
@@ -746,6 +753,8 @@ internal class GenClassesManagerContractTest {
             package $PACKAGE
 
             import com.siimkinks.sqlitemagic.annotation.Column
+            import com.siimkinks.sqlitemagic.annotation.ForeignKey
+            import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
             import com.siimkinks.sqlitemagic.annotation.Id
             import com.siimkinks.sqlitemagic.annotation.Table
 
@@ -759,7 +768,7 @@ internal class GenClassesManagerContractTest {
             @Table("select")
             data class Select(
               @Id val id: Long?,
-              @Column(handleRecursively = true, onDeleteCascade = true) val order: Order
+              @Column(handleRecursively = true) @ForeignKey(onDelete = CASCADE) val order: Order
             )
           """
         ),

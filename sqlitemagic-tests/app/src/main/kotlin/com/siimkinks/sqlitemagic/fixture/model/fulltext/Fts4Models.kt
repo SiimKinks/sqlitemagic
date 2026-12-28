@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic.fixture.model.fulltext
 
-import com.siimkinks.sqlitemagic.annotation.Column
+import com.siimkinks.sqlitemagic.annotation.ForeignKey
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.FullText
 import com.siimkinks.sqlitemagic.annotation.FullTextIndex
 import com.siimkinks.sqlitemagic.annotation.FullTextRole.LANGUAGE_ID
@@ -28,7 +29,7 @@ data class Letter(
   @FullText val body: String?,
   @FullText(role = UNINDEXED) val tag: String,
   @FullText(role = LANGUAGE_ID) val language: Int,
-  @Column(onDeleteCascade = true) val author: LetterAuthor
+  @ForeignKey(onDelete = CASCADE) val author: LetterAuthor
 )
 
 @Table

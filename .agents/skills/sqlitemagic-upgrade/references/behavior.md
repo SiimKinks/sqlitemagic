@@ -162,8 +162,8 @@ object, so writing back a parent read this way sets the related object's other c
   `ignoreNullValues()`.
 - A relationship whose stored ID references a missing row reads, in a deep read, as an object holding only the ID
   where its model allows that, as `null` when the property is nullable, and otherwise throws `SQLException` naming the
-  relationship. Legacy read it from the missing row's NULL columns. Foreign keys are enforced only when some table
-  has an `onDeleteCascade` relationship, so installed data can hold such IDs where rows were deleted directly. Find
+  relationship. Legacy read it from the missing row's NULL columns. Foreign keys are enforced only when some model
+  declares a `@ForeignKey`, so installed data can hold such IDs where rows were deleted directly. Find
   deep reads of non-null relationships whose targets are deleted independently; delete or repair the dangling rows in
   the release's migration SQL, or make the property nullable.
 
@@ -265,11 +265,11 @@ of a non-null property, where generated readers read `0`/`false` or failed. Colu
 `@ObjectToDbValue` function returns, and the next generated migration rebuilds each affected table once. The rebuild
 fills an existing NULL with the column's default (`''`, `0`, `0.0`, `false`, an empty blob or `@Column(defaultValue)`),
 so a NULL that an encoder stored for a real value reads back as the decoded default. A required relationship, a unique
-column and a column of a unique index have no default, so the rebuild leaves out the rows that hold NULL there
-(`INSERT INTO … SELECT … WHERE … IS NOT NULL`) and their `ON DELETE CASCADE` dependents. A new non-null column without
-a default has no value for existing rows, so its migration recreates the table empty. Afterwards SQLite rejects a NULL
-written to such a column, including one an encoder returns for a non-null property. Selected values keep the
-property's type, as legacy typed them.
+column, a column of a unique index and one with a `@ForeignKey` have no default, so the rebuild leaves out the rows
+that hold NULL there (`INSERT INTO … SELECT … WHERE … IS NOT NULL`) and their `ON DELETE CASCADE` dependents. A new
+non-null column without a default has no value for existing rows, so its migration recreates the table empty. Afterwards
+SQLite rejects a NULL written to such a column, including one an encoder returns for a non-null property. Selected
+values keep the property's type, as legacy typed them.
 
 - Find: raw SQL or other writers that store NULL in columns of non-null properties, `@ObjectToDbValue` functions that
   can return null for a non-null value, and the "Migration deletes …" warnings that `preview<Variant>DbMigration`
@@ -310,7 +310,7 @@ property's type, as legacy typed them.
 | `REPLACE`, `TRIM`, `FORMAT` and `GROUP_CONCAT` arguments bind as `?` (literals only in views) | update tests asserting SQL text |
 | Generated SQL quotes identifiers and qualifies tables (`"main"."book"`) | update tests asserting SQL text |
 | `x AS ""` renders `AS ""`, a column named `""` (legacy dropped the alias) | drop empty aliases |
-| Raw `UPDATE.RAW`/`DELETE.RAW` notify only tables declared with `notifies(…)` and the tables that `onDeleteCascade` and registered triggers reach from them | declare tables observed elsewhere |
+| Raw `UPDATE.RAW`/`DELETE.RAW` notify only tables declared with `notifies(…)` and the tables that foreign key actions and registered triggers reach from them | declare tables observed elsewhere |
 | The default downgrade drops the newer version's views as well as tables | none |
 | Migration scripts run inside the upgrade's transaction, so a script line with `COMMIT`, `END` or `ROLLBACK` fails the upgrade before it runs and SQLite fails a `BEGIN` line; `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` still work | delete `BEGIN`, `COMMIT`, `END` and `ROLLBACK` lines from hand-written scripts |
 | With migration testing disabled, `migrate<Variant>Db` publishes the release under the `@Database` version instead of one above the latest release, and fails when that version is already released | raise `@Database(version)` before running it |

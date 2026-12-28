@@ -20,7 +20,7 @@ class RawMutationQuery internal constructor(
    * Define tables that this statement changes.
    *
    * Observed queries of these tables are re-run after the statement changes any rows, together with queries of the
-   * tables that `ON DELETE CASCADE` and registered triggers reach from them. Calling this method again replaces the
+   * tables that foreign key actions and registered triggers reach from them. Calling this method again replaces the
    * previously defined tables.
    *
    * @param table Table that this statement changes

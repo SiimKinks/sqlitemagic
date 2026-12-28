@@ -16,6 +16,7 @@ internal class DatabaseSchema(
   private val triggers: RegisteredTriggers
 ) : SchemaCallback {
   override val version get() = database.dbVersion
+  override val recreatesOnDowngrade get() = downgrader is DefaultDbDowngrader
 
   override fun applyDefaultPragmas(connection: SQLiteConnection) {
     if (!triggers.isEmpty) {

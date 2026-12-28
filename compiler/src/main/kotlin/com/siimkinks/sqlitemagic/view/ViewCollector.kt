@@ -226,6 +226,7 @@ internal class ViewCollector(
       propertyAnnotations.unique != null -> "@Unique"
       propertyAnnotations.rowId != null -> "@RowId"
       propertyAnnotations.fullText.isNotEmpty() -> "@FullText"
+      propertyAnnotations.foreignKeys.isNotEmpty() -> "@ForeignKey"
       else -> null
     }
     if (tableOnlyAnnotation != null) {

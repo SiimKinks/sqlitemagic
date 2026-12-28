@@ -31,7 +31,7 @@ SqliteMagic.builder(this)
 | Rule that spans rows or columns | `WHEN`, then `RAISE(ABORT, …)` |
 
 When one function makes the change, a Kotlin transaction is easier to read and debug. A trigger is worth it when many
-statements write the table, or when rows go through `ON DELETE CASCADE`, which Kotlin code never sees but triggers do.
+statements write the table, or when rows go through a foreign key action, which Kotlin code never sees but triggers do.
 Do not use one to observe changes: `observe()` does that.
 
 ## Register
@@ -104,6 +104,8 @@ is skipped after a `BEFORE` trigger wrote to another table.
 - **`CONFLICT_REPLACE` deletes rows**, so it runs DELETE triggers. The conflict algorithm of a write also replaces the
   ones of the statements in its triggers. `ON_CONFLICT … DO_NOTHING` keeps its meaning. `CONFLICT_ABORT` on an entity
   operation is the default and replaces nothing.
+- **Foreign key actions run triggers too.** In a trigger that `SET_NULL`, `SET_DEFAULT` or an `onUpdate` action runs, a
+  statement with `CONFLICT_IGNORE` or `CONFLICT_REPLACE` throws on a conflict instead. `ON_CONFLICT … DO_NOTHING` works.
 - **Guard with `AFTER` and `RAISE(ABORT)`.** A `BEFORE` trigger must not change or delete the row being written: SQLite
   leaves the result undefined, and a full-text index of the table can break. A generated ID is not known yet in
   `BEFORE INSERT`.

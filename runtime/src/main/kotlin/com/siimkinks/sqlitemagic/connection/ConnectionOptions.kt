@@ -12,6 +12,7 @@ internal class ConnectionOptions(
 
 internal interface SchemaCallback {
   val version: Int
+  val recreatesOnDowngrade get() = false
 
   fun applyDefaultPragmas(connection: SQLiteConnection) = Unit
 

@@ -7,6 +7,7 @@ import com.siimkinks.sqlitemagic.annotation.FullTextIndex
 import com.siimkinks.sqlitemagic.annotation.TableOption
 import com.siimkinks.sqlitemagic.element.ParsedType
 import com.siimkinks.sqlitemagic.element.TypeKey
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeySeed
 import com.siimkinks.sqlitemagic.index.compositeIndexIncludes
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaIdentity
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaProvider
@@ -26,13 +27,13 @@ internal data class ColumnSeed(
   val transformer: TransformerElement?,
   val relationshipTypeKey: TypeKey?,
   val isHandledRecursively: Boolean,
-  val onDeleteCascade: Boolean,
   val idAnnotation: KSAnnotation?,
   val isUnique: Boolean,
   val index: FieldIndexElement?,
   val belongsToIndex: String?,
   val isRowId: Boolean,
-  val fullText: List<FullText>
+  val fullText: List<FullText>,
+  val foreignKeys: List<ForeignKeySeed>
 ) : PropertySeed
 
 internal data class EmbeddedSeed(
@@ -51,6 +52,7 @@ internal data class TableSeed(
   val options: Set<TableOption>,
   val uniqueCompositeIndexName: String?,
   val fullTextIndexes: List<FullTextIndex>,
+  val foreignKeys: List<ForeignKeySeed>,
   val construction: ModelConstruction,
   val propertySeeds: List<PropertySeed>,
   val isPublic: Boolean
@@ -62,7 +64,17 @@ internal data class TableSeed(
   val hasRowId = propertySeeds
     .filterIsInstance<ColumnSeed>()
     .any(ColumnSeed::isRowId)
+  val columnSeeds get() = propertySeeds.flatMap(PropertySeed::columnSeeds)
 
   fun isInUniqueIndex(column: ColumnSeed) = column.index?.isUnique == true ||
       uniqueCompositeIndexName?.compositeIndexIncludes(column.belongsToIndex) == true
+
+  fun isInForeignKey(column: ColumnSeed) = column.foreignKeys.isNotEmpty() || foreignKeys.any { foreignKey ->
+    foreignKey.columns.any { it.equals(other = column.columnName, ignoreCase = true) }
+  }
+}
+
+private fun PropertySeed.columnSeeds(): List<ColumnSeed> = when (this) {
+  is ColumnSeed -> listOf(this)
+  is EmbeddedSeed -> properties.flatMap(PropertySeed::columnSeeds)
 }

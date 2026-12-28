@@ -1,5 +1,6 @@
 package com.siimkinks.sqlitemagic.manager
 
+import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexElement
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.MAIN
@@ -37,7 +38,7 @@ internal data class ColumnStructure(
         id = isId,
         autoIncrement = id?.isAutoIncrement == true,
         name = columnName,
-        onDeleteCascade = relationship?.onDeleteCascade == true,
+        onDeleteCascade = foreignKeys.any { it.onDelete == CASCADE },
         sqlType = sqlStorageType.affinity.name,
         schema = schemaSql(),
         notNull = declaresNotNull,

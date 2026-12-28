@@ -225,18 +225,7 @@ internal object MigrationSqlRenderer {
       disposableIndices
         .filter { it.structure.forTable in rebuiltReferencingTableNames }
         .mapTo(destination = migrationStatements) { dropMainSchemaIndexSql(it.name) }
-      mutualReferences
-        .mapNotNull { (table, foreignKey) -> table.nullableColumn(foreignKey)?.let { table.name to it.name } }
-        .distinct()
-        .groupBy(
-          keySelector = { (tableName, _) -> tableName },
-          valueTransform = { (_, columnName) -> quoteSqlIdentifier(columnName) }
-        )
-        .mapTo(destination = migrationStatements) { (tableName, columns) ->
-          "UPDATE ${storedName(tableName)} SET " +
-              columns.joinToString { "$it = NULL" } +
-              " WHERE ${columns.joinToString(separator = " OR ") { "$it IS NOT NULL" }}"
-        }
+      migrationStatements += mutualReferences.clearingSql(::storedName)
       indexMutualReferences(
         tables = tables,
         storedNames = temporaryTableNames,
@@ -301,15 +290,6 @@ internal object MigrationSqlRenderer {
         "ON ${quoteSqlIdentifier(tableName)} (${columns.quotedNames()})"
   }
 
-  private fun List<TableStructure>.mutualReferences(): List<Pair<TableStructure, SchemaForeignKey>> {
-    val tableNames = mapTo(destination = hashSetOf()) { it.name.normalizedSqlIdentifier() }
-    return flatMap { table ->
-      table.foreignKeys
-        .filter { it.normalizedReferencedTable in tableNames }
-        .map(table::to)
-    }
-  }
-
   private fun TableChange.rowCopy(
     sourceName: String,
     tablesCopiedTogether: Set<String>
@@ -318,8 +298,8 @@ internal object MigrationSqlRenderer {
     val copiedReferences = references.filter { reference ->
       reference.deletesRows && reference.columns.all { it.lookupName in valueCopiesByName }
     }
-    val checkedReferences = copiedReferences.filter {
-      it.foreignKey.normalizedReferencedTable !in tablesCopiedTogether
+    val (referencesCopiedTogether, checkedReferences) = copiedReferences.partition {
+      it.foreignKey.normalizedReferencedTable in tablesCopiedTogether
     }
     val conditions = nullRowColumns.map { "${quoteSqlIdentifier(it.name)} IS NOT NULL" } +
         checkedReferences.map { reference ->
@@ -337,7 +317,7 @@ internal object MigrationSqlRenderer {
       checkedReferences = checkedReferences,
       selfReferences = when {
         tablesCopiedTogether.size == 1 -> selfReferences(
-          references = copiedReferences - checkedReferences,
+          references = referencesCopiedTogether,
           valueCopiesByName = valueCopiesByName
         )?.takeIf { conditions.isNotEmpty() || it.mayMissRowsIn(from.structure) }
         else -> null
@@ -481,7 +461,7 @@ internal object MigrationSqlRenderer {
   private fun RowCopy.missingReferenceCondition(rows: String): String? {
     val conditions = change.references
       .filter(TableReference::deletesRows)
-      .minus(checkedReferences + selfReferences?.references.orEmpty())
+      .minus(checkedReferences.toSet() + selfReferences?.references.orEmpty())
       .map { it.missingCondition(rows) }
     return when {
       conditions.isEmpty() -> null
@@ -579,18 +559,6 @@ private fun TableChange.requiredReferences() = references
   .filter(TableReference::deletesRows)
   .mapTo(destination = linkedSetOf()) { it.foreignKey.normalizedReferencedTable }
 
-private fun TableStructure.requiredReferences() = foreignKeys
-  .filter { nullableColumn(it) == null }
-  .mapTo(
-    destination = linkedSetOf(),
-    transform = SchemaForeignKey::normalizedReferencedTable
-  )
-
-private fun TableStructure.nullableColumn(foreignKey: SchemaForeignKey): ColumnStructure? {
-  val columnNames = foreignKey.columns.normalizedNames()
-  return columns.firstOrNull { it.lookupName in columnNames && !it.notNull && !it.id && !it.rowId }
-}
-
 private fun List<TableStructure>.indexedKeys(): List<ReferencedKey> {
   val tablesByName = associateBy { it.name.normalizedSqlIdentifier() }
   return flatMap(TableStructure::foreignKeys)
@@ -629,8 +597,6 @@ private fun SelfReferences.mayMissRowsIn(table: TableStructure): Boolean {
     column.defaultsNull || listOf(column.previous.lookupName) to listOf(key.lookupName) !in previousReferences
   }
 }
-
-private fun List<String>.normalizedNames() = map(String::normalizedSqlIdentifier)
 
 private data class ReferencedKey(
   val table: TableStructure,

@@ -52,7 +52,7 @@ spelling reference a file needs, not all of them up front:
    Setup, reactive, transaction and type API:
 
    ```bash
-   grep -rnE --include='*.kt' --include='*.java' 'sqliteFactory|OpenHelperFactory|SupportSQLite|DbDowngrader|toCursor|getFromCurrentPosition|\bCursor\b|scheduleRxQueriesOn|\.observe\(\)|\.run\(\)|(List|SingleItem|Count)QueryObservable|inTransaction|newTransaction|markSuccessful|OperationFailedException|SQLiteConstraintException|BooleanTransformer|logQueryTime|logWarning|Compiled[A-Za-z]*(Select|Update|Delete)|Query\.Mapper|OrderingTerm|\bNotNullable\b|(Numeric|Boolean|Complex|Function|Raw|Selection)Column\b|\bMigrationDatabase\b' <source roots>
+   grep -rnE --include='*.kt' --include='*.java' 'sqliteFactory|OpenHelperFactory|SupportSQLite|DbDowngrader|toCursor|getFromCurrentPosition|\bCursor\b|scheduleRxQueriesOn|\.observe\(\)|\.run\(\)|(List|SingleItem|Count)QueryObservable|inTransaction|newTransaction|markSuccessful|OperationFailedException|SQLiteConstraintException|BooleanTransformer|logQueryTime|logWarning|Compiled[A-Za-z]*(Select|Update|Delete)|Query\.Mapper|OrderingTerm|\bNotNullable\b|(Numeric|Boolean|Complex|Function|Raw|Selection)Column\b|\bMigrationDatabase\b|onDeleteCascade' <source roots>
    ```
 
    Also list the build files that declare SqliteMagic, `androidx.sqlite` or RxJava, hand-written migration scripts

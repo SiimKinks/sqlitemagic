@@ -4,6 +4,7 @@ import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_POSITION
 import com.siimkinks.sqlitemagic.GenerationNames
 import com.siimkinks.sqlitemagic.annotation.TableOption
 import com.siimkinks.sqlitemagic.element.ParsedType
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyElement
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexElement
 import com.siimkinks.sqlitemagic.internal.SqliteSchema
 import com.siimkinks.sqlitemagic.internal.SqliteSchemaIdentity
@@ -19,7 +20,8 @@ internal data class TableElement(
   val construction: ModelConstruction,
   val properties: List<PropertyElement>,
   val isPublic: Boolean,
-  val fullTextIndexes: List<FullTextIndexElement>
+  val fullTextIndexes: List<FullTextIndexElement>,
+  val tableForeignKeys: List<ForeignKeyElement>
 ) : ParsedType by parsedType, SqliteSchemaProvider by identity {
   init {
     val expectedSchema = when {
@@ -39,6 +41,7 @@ internal data class TableElement(
   val generationNames = GenerationNames(artifactStem)
 
   val allColumns = properties.flatMap(PropertyElement::flattenedColumns)
+  val foreignKeys = allColumns.flatMap(ColumnElement::foreignKeys) + tableForeignKeys
 
   val partialRequirements by lazy {
     collectPartialRequirements(
@@ -67,7 +70,6 @@ internal data class TableElement(
   val supportsIdentityOperations = identityColumns.isNotEmpty()
   val requiresByColumnTerminal = supportsIdentityOperations && !supportsDefaultIdentity
   val hasRecursiveRelationships = recursiveRelationshipColumns.isNotEmpty()
-  val hasCascadeDelete get() = allColumns.any { it.relationship?.onDeleteCascade == true }
 
   val tablePositionPropertyName get() = "${FIELD_TABLE_POSITION}_$artifactStem"
 

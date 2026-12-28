@@ -75,7 +75,7 @@ internal class GenClassesManagerStep(
         return Failed
       }
       database
-        .unindexedCascadeWarnings()
+        .foreignKeyWarnings()
         .forEach(environment.logger::warn)
       DebugMigrationCoordinator(
         configuration = DebugMigrationConfiguration.from(environment.options),

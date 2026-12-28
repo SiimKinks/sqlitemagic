@@ -4,8 +4,14 @@ Change Log
 Version 3.1.1 _(unreleased)_
 ---------------------------------
 
-* New: The compiler warns when an `onDeleteCascade` column lacks an index. To avoid a full scan of the child table
-  for each parent row you delete, add `@Index` to the property or put it first in a composite index
+* Breaking: `@Column(onDeleteCascade = true)` is now `@ForeignKey(onDelete = CASCADE)`. The schema stays the same, so
+  no migration is needed
+* New: Define foreign keys with `@ForeignKey`, with every SQLite action for `onDelete` and `onUpdate`, and `deferred`
+  checks. It works on relationships, on other properties, such as `@ForeignKey(Author::class) val authorId: Long`, and
+  on the table class for several columns. Generated migrations support all of them, and observers of the tables that
+  an action changes are notified
+* New: The compiler warns when a foreign key lacks an index. To avoid a full scan of the table for each referenced row
+  you delete, add `@Index` to the property or put it first in a composite index
 * New: Read rows together with lists of their related rows. `query.asList()` turns a query into a value of
   `SELECT.COLUMNS`: with `books` from `(SELECT FROM BOOK WHERE (BOOK.AUTHOR IS AUTHOR.ID)).asList()`,
   `SELECT.COLUMNS(AUTHOR, books) FROM AUTHOR` returns `Row2<Author, List<Book>>`. Lists have their own filters, order,
@@ -45,7 +51,7 @@ Version 3.1.1 _(unreleased)_
   and a parent row has a `NULL` text ID
 * Fix: Generated migrations that rebuild tables with `onDeleteCascade` no longer slow down quadratically when a table
   references itself, tables reference each other, or many rows reference missing parents
-* Changed: Adding a nullable `onDeleteCascade` relationship as the last property of a model now only adds its column.
+* Changed: Adding a nullable relationship with a foreign key as the last property of a model now only adds its column.
   Previously the generated migration rebuilt the table and all tables that reference it
 * Changed: Raw statements also notify observers of the tables that `ON DELETE CASCADE` reaches from the tables in
   `notifies(…)`, so you no longer list them. Previously only the listed tables were notified

@@ -15,6 +15,7 @@ import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
 import com.siimkinks.sqlitemagic.element.ParsedType
 import com.siimkinks.sqlitemagic.element.TypeKey
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyResolver
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexResolver
 import com.siimkinks.sqlitemagic.model.AutoIncrementMode.AUTOMATIC
 import com.siimkinks.sqlitemagic.model.AutoIncrementMode.DISABLED
@@ -26,7 +27,8 @@ internal class TableSeedResolver(
   private val environment: Environment,
   private val tableSeeds: Map<TypeKey, TableSeed>,
   private val reporter: ModelCollectionReporter,
-  private val fullTextIndexResolver: FullTextIndexResolver
+  private val fullTextIndexResolver: FullTextIndexResolver,
+  private val foreignKeyResolver: ForeignKeyResolver
 ) {
   private val resolvedIdColumns = mutableMapOf<TypeKey, ColumnElement?>()
 
@@ -43,6 +45,7 @@ internal class TableSeedResolver(
           resolvingIds = emptySet()
         )
       }
+      val columns = properties.flatMap(PropertyElement::flattenedColumns)
       TableElement(
         parsedType = seed.parsedType,
         identity = seed.identity,
@@ -54,7 +57,11 @@ internal class TableSeedResolver(
         isPublic = seed.isPublic,
         fullTextIndexes = fullTextIndexResolver.resolve(
           seed = seed,
-          columns = properties.flatMap(PropertyElement::flattenedColumns)
+          columns = columns
+        ),
+        tableForeignKeys = foreignKeyResolver.resolve(
+          tableSeed = seed,
+          columns = columns
         )
       ).also { table ->
         validateTableColumns(
@@ -155,6 +162,7 @@ internal class TableSeedResolver(
       )
       return null
     }
+    val isInForeignKey = tableSeed.isInForeignKey(seed)
     val autoIncrementMode = seed.idAnnotation?.autoIncrementMode()
     val id = autoIncrementMode?.let { mode ->
       val withoutRowId = WITHOUT_ROWID in tableSeed.options
@@ -170,7 +178,11 @@ internal class TableSeedResolver(
         )
       }
       IdElement(
-        isAutoIncrement = !withoutRowId && compatible && mode != DISABLED,
+        isAutoIncrement = !withoutRowId && compatible && when (mode) {
+          AUTOMATIC -> !isInForeignKey
+          ENABLED -> true
+          DISABLED -> false
+        },
         canAssignGeneratedId = seed.access.isMutable,
         isNotNullKey = withoutRowId || storageType.affinity == INTEGER,
         isPrimaryKey = !tableSeed.hasRowId
@@ -185,7 +197,7 @@ internal class TableSeedResolver(
       isModelPathNullable = seed.isModelPathNullable,
       defaultValue = seed.explicitDefaultValue ?: when {
         seed.isModelPathNullable -> "NULL"
-        relationship != null || tableSeed.isInUniqueIndex(seed) -> null
+        relationship != null || tableSeed.isInUniqueIndex(seed) || isInForeignKey -> null
         else -> storageType.defaultValue
       },
       hasExplicitDefault = seed.explicitDefaultValue != null,
@@ -201,7 +213,12 @@ internal class TableSeedResolver(
           index = fullText.index,
           role = fullText.role
         )
-      }
+      },
+      isInForeignKey = isInForeignKey,
+      foreignKeys = foreignKeyResolver.resolve(
+        tableSeed = tableSeed,
+        column = seed
+      )
     )
   }
 
@@ -284,14 +301,14 @@ internal class TableSeedResolver(
     targetId: ColumnElement
   ): RelationshipElement? {
     val targetTypeName = targetType.qualifiedName.substringAfterLast('.')
-    if (!isValidRelationshipSchema(
-        source = source,
-        sourceTableOptions = sourceTableOptions,
-        targetTableOptions = targetTableOptions,
-        targetName = targetTypeName
+    if (TEMPORARY !in sourceTableOptions && TEMPORARY in targetTableOptions) {
+      reporter.error(
+        message = "Persistent table relationships cannot target temporary tables: " +
+            "${source.diagnosticPath}; $targetTypeName",
+        symbol = source.roundElement.sourceDeclaration
       )
-    ) return null
-
+      return null
+    }
     val canConstructWithOnlyId = targetConstruction.canConstructWithOnly(targetId.access.path)
     if (targetId.relationship?.canConstructWithOnlyId == false) {
       reporter.error(
@@ -319,35 +336,12 @@ internal class TableSeedResolver(
       referencedIdTransformer = targetId.transformer,
       referencedIdIsNullable = targetId.isValueNullable || targetId.serializedValueCanBeNull,
       isHandledRecursively = source.isHandledRecursively,
-      onDeleteCascade = source.onDeleteCascade,
       canConstructWithOnlyId = canConstructWithOnlyId,
       needsGeneratedId = targetId.id?.run { isAutoIncrement && !canAssignGeneratedId } == true ||
           targetId.needsGeneratedRelationshipId,
       referencedTableNames = GenerationNames(targetArtifactStem),
       referencedIdRelationship = targetId.relationship
     )
-  }
-
-  private fun isValidRelationshipSchema(
-    source: ColumnSeed,
-    sourceTableOptions: Set<TableOption>,
-    targetTableOptions: Set<TableOption>,
-    targetName: String
-  ): Boolean {
-    val sourceIsTemporary = TEMPORARY in sourceTableOptions
-    val targetIsTemporary = TEMPORARY in targetTableOptions
-    return when {
-      !sourceIsTemporary && targetIsTemporary -> reporter.error(
-        message = "Persistent table relationships cannot target temporary tables: " +
-            "${source.diagnosticPath}; $targetName",
-        symbol = source.roundElement.sourceDeclaration
-      )
-      sourceIsTemporary && !targetIsTemporary && source.onDeleteCascade -> reporter.error(
-        message = "Cross-schema relationships cannot use onDeleteCascade: ${source.diagnosticPath}; $targetName",
-        symbol = source.roundElement.sourceDeclaration
-      )
-      else -> true
-    }
   }
 
   private fun validateTableColumns(

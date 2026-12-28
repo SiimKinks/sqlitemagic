@@ -393,7 +393,8 @@ internal class FullTextSchemaTest {
             contents = """
               package $PACKAGE
 
-              import com.siimkinks.sqlitemagic.annotation.Column
+              import com.siimkinks.sqlitemagic.annotation.ForeignKey
+              import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
               import com.siimkinks.sqlitemagic.annotation.FullTextDetail.COLUMN
               import com.siimkinks.sqlitemagic.annotation.FullText
               import com.siimkinks.sqlitemagic.annotation.FullTextIndex
@@ -419,7 +420,7 @@ internal class FullTextSchemaTest {
               @FullTextIndex(tokenize = "porter unicode61", detail = COLUMN)
               data class Comment(
                 @Id val id: Long? = null,
-                @Column(onDeleteCascade = true) val article: Article,
+                @ForeignKey(onDelete = CASCADE) val article: Article,
                 @FullText val text: String
               )
 
@@ -436,7 +437,7 @@ internal class FullTextSchemaTest {
               @FullTextIndex(version = FTS4, tokenize = "porter", prefix = [2], matchinfo = FTS3, order = DESC)
               data class Remark(
                 @Id val id: Long? = null,
-                @Column(onDeleteCascade = true) val paper: Paper,
+                @ForeignKey(onDelete = CASCADE) val paper: Paper,
                 @FullText val text: String,
                 @FullText(role = UNINDEXED) val tag: String,
                 @FullText(role = LANGUAGE_ID) val language: Int

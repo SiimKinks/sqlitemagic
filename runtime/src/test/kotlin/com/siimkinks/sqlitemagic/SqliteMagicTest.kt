@@ -245,11 +245,14 @@ internal class SqliteMagicTest {
   }
 
   @Test
-  fun `default downgrade callback recreates the configured database schema`() {
+  fun `default downgrade callback recreates the schema of a newer database with enforced foreign keys`() {
     BundledSQLiteDriver()
       .open(folder.databasePath())
       .use { connection ->
-        connection.execSQL("CREATE TABLE newer_item (id INTEGER)")
+        connection.execSQL("CREATE TABLE newer_item (id INTEGER PRIMARY KEY)")
+        connection.execSQL("CREATE TABLE newer_part (item INTEGER REFERENCES newer_item (id))")
+        connection.execSQL("INSERT INTO newer_item VALUES (1)")
+        connection.execSQL("INSERT INTO newer_part VALUES (1)")
         connection.execSQL("PRAGMA user_version = 7")
       }
     val fixture = BootstrapFixture(
@@ -261,6 +264,7 @@ internal class SqliteMagicTest {
     )
 
     val tables = fixture.builder
+      .configureConnection { it.execSQL("PRAGMA foreign_keys = ON") }
       .open()
       .write { pooled ->
         pooled.connection.query("SELECT name FROM sqlite_master WHERE type = 'table'") { statement ->

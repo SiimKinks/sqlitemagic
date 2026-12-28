@@ -716,13 +716,13 @@ internal class MigrationExecutionTest {
       mapOf(
         "INTEGER NOT NULL DEFAULT 5" to (listOf(listOf(1L), emptyList()) to warnings),
         "INTEGER DEFAULT 5" to (listOf(listOf(1L), emptyList()) to warnings),
-        "INTEGER DEFAULT NULL" to (listOf(listOf(1L), listOf(1L)) to emptyList<String>())
+        "INTEGER DEFAULT NULL" to (listOf(listOf(1L), listOf(1L)) to emptyList())
       )
     )
   }
 
   @Test
-  fun `a new integer ID that references another table deletes rows without a parent`() {
+  fun `a new integer ID that references another table deletes the rows, which have no reference`() {
     val users = "users" to listOf("id INTEGER PRIMARY KEY")
     val change = SchemaChange(
       previous = structure(users, "profiles" to listOf("bio TEXT")),
@@ -735,13 +735,13 @@ internal class MigrationExecutionTest {
     migratedDatabase(
       previous = change.previous,
       current = change.current,
-      rows = listOf("INSERT INTO users VALUES (42)", "INSERT INTO profiles VALUES ('bio')")
+      rows = listOf("INSERT INTO users VALUES (1)", "INSERT INTO profiles VALUES ('bio')")
     ).use { connection ->
       assertThat(connection.longs("SELECT user FROM profiles")).isEmpty()
     }
     assertThat(change.plan().warnings).containsExactly(
-      "Migration deletes rows of profiles whose new foreign key column(s) get a value that references a " +
-          "missing row: user. Edit the migration SQL to keep them."
+      "Migration deletes all rows of profiles because existing rows have no value for its new column(s): user. " +
+          "Edit the migration SQL to keep them."
     )
   }
 

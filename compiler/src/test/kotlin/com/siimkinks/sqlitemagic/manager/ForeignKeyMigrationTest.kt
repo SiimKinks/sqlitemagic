@@ -136,6 +136,29 @@ internal class ForeignKeyMigrationTest {
     ).isEqualTo(expected.split(' '))
   }
 
+  @ParameterizedTest(name = "{0}")
+  @ValueSource(strings = ["RESTRICT", "SET NULL", "SET DEFAULT"])
+  fun `an old table is dropped after its required references to itself point to their own rows`(action: String) {
+    val nodes = listOf("id INTEGER PRIMARY KEY", "root INTEGER NOT NULL REFERENCES nodes(id) ON DELETE $action")
+    val change = SchemaChange(
+      previous = structure("nodes" to nodes + "old TEXT"),
+      current = structure("nodes" to nodes)
+    )
+
+    val rows = change.migrate(
+      rows = listOf("INSERT INTO nodes VALUES (1, 1, 'a'), (2, 1, 'b')"),
+      query = "SELECT id || ':' || root FROM nodes ORDER BY id"
+    )
+    val updates = change
+      .plan()
+      .statements
+      .filter { it.startsWith("UPDATE") }
+
+    assertThat(rows to updates).isEqualTo(
+      listOf("1:1", "2:1") to listOf("""UPDATE "nodes_" SET "root" = "id" WHERE "root" <> "id"""")
+    )
+  }
+
   @Test
   fun `left out rows do not count for a new unique constraint`() {
     val id = "id INTEGER PRIMARY KEY"

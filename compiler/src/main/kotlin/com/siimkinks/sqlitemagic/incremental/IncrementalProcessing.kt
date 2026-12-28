@@ -11,6 +11,7 @@ import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.siimkinks.sqlitemagic.AnnotationNames.COLUMN_ANNOTATION
 import com.siimkinks.sqlitemagic.AnnotationNames.DATABASE_ANNOTATION
 import com.siimkinks.sqlitemagic.AnnotationNames.DB_VALUE_TO_OBJECT_ANNOTATION
+import com.siimkinks.sqlitemagic.AnnotationNames.FOREIGN_KEY_ANNOTATION
 import com.siimkinks.sqlitemagic.AnnotationNames.FULL_TEXT_INDEX_ANNOTATION
 import com.siimkinks.sqlitemagic.AnnotationNames.INDEX_ANNOTATION
 import com.siimkinks.sqlitemagic.AnnotationNames.OBJECT_TO_DB_VALUE_ANNOTATION
@@ -30,6 +31,7 @@ private val PROCESSED_ANNOTATIONS = listOf(
   OBJECT_TO_DB_VALUE_ANNOTATION,
   DB_VALUE_TO_OBJECT_ANNOTATION,
   TABLE_ANNOTATION,
+  FOREIGN_KEY_ANNOTATION,
   FULL_TEXT_INDEX_ANNOTATION,
   VIEW_ANNOTATION,
   VIEW_QUERY_ANNOTATION,
@@ -266,6 +268,7 @@ internal class IncrementalProcessing(
       ?.units
       ?.values
       .orEmpty()
+      .asSequence()
       .filter { unit -> unit.sources.any(cleanSources::containsKey) }
       .flatMap(GeneratedUnit::files)
       .map(GeneratedFile::name)
@@ -276,6 +279,7 @@ internal class IncrementalProcessing(
           text = "// $GENERATION_COMMENT\n"
         )
       }
+      .toList()
     write(
       files = abandonedFiles,
       sources = null

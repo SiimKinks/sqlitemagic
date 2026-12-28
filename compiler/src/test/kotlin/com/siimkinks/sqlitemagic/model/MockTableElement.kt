@@ -24,5 +24,6 @@ internal fun mockTableElement(
   construction = mockModelConstruction(),
   properties = properties,
   isPublic = true,
-  fullTextIndexes = emptyList()
+  fullTextIndexes = emptyList(),
+  tableForeignKeys = emptyList()
 )

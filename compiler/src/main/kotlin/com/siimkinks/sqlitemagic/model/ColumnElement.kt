@@ -4,6 +4,7 @@ import com.siimkinks.sqlitemagic.GenerationNames
 import com.siimkinks.sqlitemagic.SqlAffinity.BLOB
 import com.siimkinks.sqlitemagic.annotation.FullTextRole
 import com.siimkinks.sqlitemagic.element.ParsedType
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyElement
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.ALWAYS
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.DEEP
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.ID_ONLY
@@ -43,7 +44,6 @@ internal data class RelationshipElement(
   val referencedIdTransformer: TransformerElement?,
   val referencedIdIsNullable: Boolean,
   val isHandledRecursively: Boolean,
-  val onDeleteCascade: Boolean,
   val canConstructWithOnlyId: Boolean,
   val needsGeneratedId: Boolean,
   val referencedTableNames: GenerationNames,
@@ -80,7 +80,9 @@ internal data class ColumnElement(
   val index: FieldIndexElement?,
   val belongsToIndex: String?,
   val isRowId: Boolean,
-  val fullTextMemberships: List<FullTextMembership>
+  val fullTextMemberships: List<FullTextMembership>,
+  val isInForeignKey: Boolean,
+  val foreignKeys: List<ForeignKeyElement>
 ) : PropertyMetadata {
   init {
     require(transformer == null || relationship == null) {
@@ -92,7 +94,10 @@ internal data class ColumnElement(
   val isNotNullKey get() = id?.isNotNullKey == true || isRowId
   val isSqlNullable get() = isModelPathNullable && !isNotNullKey
   val declaresNotNull get() = !isModelPathNullable && !isNotNullKey
-  val schemaDefaultValue get() = defaultValue.takeUnless { isId || isUnique || isRowId }
+  val schemaDefaultValue
+    get() = defaultValue.takeUnless {
+      isId || isRowId || isUnique && !(isInForeignKey && hasExplicitDefault)
+    }
   val isSetByUpdate get() = !isId && !isRowId
   val isRelationship get() = relationship != null
   val isHandledRecursively get() = relationship?.isHandledRecursively == true

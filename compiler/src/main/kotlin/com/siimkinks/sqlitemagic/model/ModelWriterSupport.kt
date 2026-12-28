@@ -8,6 +8,7 @@ import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_STATEMENT_BINDER
 import com.siimkinks.sqlitemagic.WriterTypes.OPT_IN_INTERNAL_API
 import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyElement
 import com.siimkinks.sqlitemagic.utils.quoteSqlIdentifier
 import com.siimkinks.sqlitemagic.writer.OriginatingFiles
 import com.squareup.kotlinpoet.CodeBlock
@@ -35,12 +36,13 @@ internal fun TableElement.schemaSql(
     TEMPORARY in options -> "CREATE TEMPORARY TABLE IF NOT EXISTS"
     else -> "CREATE TABLE IF NOT EXISTS"
   }
-  val columns = columnSchemas.joinToString(separator = ", ")
+  val definitions = (columnSchemas + tableForeignKeys.map(ForeignKeyElement::tableConstraintSql))
+    .joinToString(separator = ", ")
   val suffix = when {
     WITHOUT_ROWID in options -> " WITHOUT ROWID"
     else -> ""
   }
-  return "$createPrefix ${quoteSqlIdentifier(tableName)} ($columns)$suffix"
+  return "$createPrefix ${quoteSqlIdentifier(tableName)} ($definitions)$suffix"
 }
 
 internal fun ColumnElement.schemaSql() = buildString {
@@ -61,15 +63,7 @@ internal fun ColumnElement.schemaSql() = buildString {
     isUnique || isId -> append(" UNIQUE")
   }
   schemaDefaultValue?.let { append(" DEFAULT $it") }
-  relationship
-    ?.takeIf(RelationshipElement::onDeleteCascade)
-    ?.let { relationship ->
-      append(" REFERENCES ")
-      append(quoteSqlIdentifier(relationship.referencedTableName))
-      append('(')
-      append(quoteSqlIdentifier(relationship.referencedIdColumnName))
-      append(") ON DELETE CASCADE")
-    }
+  foreignKeys.forEach { append(" ${it.referencesSql()}") }
 }
 
 internal fun TableElement.readExpression(column: ColumnElement): CodeBlock {

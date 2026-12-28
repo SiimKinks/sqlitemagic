@@ -3,6 +3,8 @@ package com.siimkinks.sqlitemagic.model
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.element.TypeKey
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeySeed
+import com.siimkinks.sqlitemagic.foreignkey.typeKey
 import com.siimkinks.sqlitemagic.transformer.TransformerElement
 import com.siimkinks.sqlitemagic.writer.OriginatingFiles
 import com.siimkinks.sqlitemagic.writer.OriginatingFilesAccumulator
@@ -32,6 +34,25 @@ internal class OriginatingFilesCollector(
         propertySeed = property,
         visitedTableTypes = visitedTableTypes
       )
+    }
+    tableSeed.foreignKeys.forEach(::add)
+  }
+
+  private fun add(foreignKey: ForeignKeySeed) {
+    val typeKey = foreignKey.references?.typeKey() ?: return
+    when (val referencedSeed = tableSeeds[typeKey]) {
+      null -> originatingFiles.markIncomplete()
+      else -> {
+        originatingFiles.add(referencedSeed.classDeclaration.containingFile)
+        referencedSeed.propertySeeds.forEach(::addSources)
+      }
+    }
+  }
+
+  private fun addSources(propertySeed: PropertySeed) {
+    originatingFiles.add(propertySeed.roundElement.sourceDeclaration.containingFile)
+    if (propertySeed is EmbeddedSeed) {
+      propertySeed.properties.forEach(::addSources)
     }
   }
 
@@ -80,6 +101,7 @@ internal class OriginatingFilesCollector(
           }
       }
     }
+    columnSeed.foreignKeys.forEach(::add)
     columnSeed.transformer?.let { transformer ->
       add(
         transformer = transformer,

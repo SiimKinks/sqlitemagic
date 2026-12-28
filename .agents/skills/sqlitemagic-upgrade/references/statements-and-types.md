@@ -228,6 +228,10 @@ notified.
   generated migrations and the `migration-testing` helper instead ([database-upgrade](database-upgrade.md)).
 - Entity `byColumn(…)` takes the generated unique column of the entity's own table, as before; a unique column of
   another table fails at the call, and a hand-written `Unique` no longer compiles.
+- `@Column(onDeleteCascade = true)` becomes `@ForeignKey(onDelete = CASCADE)` on the same property, with imports of
+  `annotation.ForeignKey` and `annotation.ForeignKeyAction.CASCADE`. The foreign key stays the same when the
+  relationship is handled recursively; otherwise see
+  [database-upgrade.md](database-upgrade.md#what-changes-in-the-schema).
 
 ## Removed without replacement
 

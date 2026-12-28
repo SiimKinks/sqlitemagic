@@ -12,6 +12,7 @@ import com.siimkinks.sqlitemagic.annotation.TableOption.TEMPORARY
 import com.siimkinks.sqlitemagic.annotation.TableOption.WITHOUT_ROWID
 import com.siimkinks.sqlitemagic.element.TypeKey
 import com.siimkinks.sqlitemagic.element.toParsedType
+import com.siimkinks.sqlitemagic.foreignkey.ForeignKeyResolver
 import com.siimkinks.sqlitemagic.fulltext.FullTextIndexResolver
 import com.siimkinks.sqlitemagic.fulltext.fullTextIndexName
 import com.siimkinks.sqlitemagic.internal.SqliteIdentifier
@@ -67,7 +68,12 @@ internal class ModelCollector(
       environment = environment,
       tableSeeds = tableSeeds,
       reporter = reporter,
-      fullTextIndexResolver = fullTextIndexResolver
+      fullTextIndexResolver = fullTextIndexResolver,
+      foreignKeyResolver = ForeignKeyResolver(
+        environment = environment,
+        tableSeeds = tableSeeds,
+        reporter = reporter
+      )
     ).resolve()
     validateRelationshipCycles(tables)
     if (reporter.hasErrors) return false
@@ -178,6 +184,7 @@ internal class ModelCollector(
         ?.takeIf(Index::unique)
         ?.value,
       fullTextIndexes = annotations.fullTextIndexes(declaration),
+      foreignKeys = annotations.foreignKeys(declaration),
       construction = shape.construction,
       propertySeeds = logicalProperties,
       isPublic = declaration.isEffectivelyPublic()
@@ -214,9 +221,16 @@ internal class ModelCollector(
       diagnosticPath = "$tableDisplayName.${propertyPath.displayName}"
     )
     if (isInvalidRowId) return null
-    if (propertyAnnotations.fullText.isNotEmpty() && propertyAnnotations.ignoreColumn != null) {
+    val annotationOfIgnoredColumn = when {
+      propertyAnnotations.ignoreColumn == null -> null
+      propertyAnnotations.fullText.isNotEmpty() -> "@FullText"
+      propertyAnnotations.foreignKeys.isNotEmpty() -> "@ForeignKey"
+      else -> null
+    }
+    if (annotationOfIgnoredColumn != null) {
       reporter.error(
-        message = "@FullText cannot be combined with @IgnoreColumn: $tableDisplayName.${propertyPath.displayName}",
+        message = "$annotationOfIgnoredColumn cannot be combined with @IgnoreColumn: " +
+            "$tableDisplayName.${propertyPath.displayName}",
         symbol = property.sourceDeclaration
       )
       return null
@@ -267,7 +281,6 @@ internal class ModelCollector(
       transformer = transformer,
       relationshipTypeKey = relationshipTypeKey,
       isHandledRecursively = columnAnnotation?.handleRecursively ?: true,
-      onDeleteCascade = columnAnnotation?.onDeleteCascade ?: false,
       idAnnotation = propertyAnnotations.id,
       isUnique = propertyAnnotations.unique != null,
       index = index,
@@ -275,7 +288,8 @@ internal class ModelCollector(
         ?.belongsToIndex
         ?.takeIf(String::isNotEmpty),
       isRowId = isRowId,
-      fullText = propertyAnnotations.fullText
+      fullText = propertyAnnotations.fullText,
+      foreignKeys = propertyAnnotations.foreignKeys
     )
   }
 
@@ -312,7 +326,7 @@ internal class ModelCollector(
   ): PropertySeed? {
     val conflictingAnnotation = property.annotations.run {
       column != null || id != null || ignoreColumn != null || index != null || unique != null || rowId != null ||
-          fullText.isNotEmpty()
+          fullText.isNotEmpty() || foreignKeys.isNotEmpty()
     }
     if (conflictingAnnotation) {
       reporter.error(

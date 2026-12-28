@@ -28,5 +28,7 @@ internal fun mockColumnElement(
   index = null,
   belongsToIndex = null,
   isRowId = false,
-  fullTextMemberships = emptyList()
+  fullTextMemberships = emptyList(),
+  isInForeignKey = false,
+  foreignKeys = emptyList()
 )
