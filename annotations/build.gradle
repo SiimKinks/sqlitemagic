@@ -1,10 +1,5 @@
 plugins {
-  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.kotlin.multiplatform)
 }
 
-apply from: '../buildsystem/maven-push.gradle'
-
-tasks.withType(Test).configureEach {
-  scanForTestClasses = false
-  include "**/*Test.class"
-}
+apply from: '../buildsystem/multiplatform.gradle'

@@ -1,0 +1,13 @@
+def mockitoAgentConfiguration = configurations.create('mockitoAgent')
+
+dependencies {
+  mockitoAgent(rootProject.libs.mockito) {
+    transitive = false
+  }
+}
+
+tasks.withType(Test).configureEach {
+  scanForTestClasses = false
+  include '**/*Test.class'
+  jvmArgs "-javaagent:${mockitoAgentConfiguration.singleFile.absolutePath}"
+}

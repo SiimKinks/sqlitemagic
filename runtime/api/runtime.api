@@ -194,10 +194,22 @@ public final class com/siimkinks/sqlitemagic/ConditionalsKt {
 }
 
 public abstract interface annotation class com/siimkinks/sqlitemagic/ConflictAlgorithm : java/lang/annotation/Annotation {
+	public static final field CONFLICT_ABORT I
+	public static final field CONFLICT_FAIL I
+	public static final field CONFLICT_IGNORE I
+	public static final field CONFLICT_NONE I
+	public static final field CONFLICT_REPLACE I
+	public static final field CONFLICT_ROLLBACK I
 	public static final field Companion Lcom/siimkinks/sqlitemagic/ConflictAlgorithm$Companion;
 }
 
 public final class com/siimkinks/sqlitemagic/ConflictAlgorithm$Companion {
+	public static final field CONFLICT_ABORT I
+	public static final field CONFLICT_FAIL I
+	public static final field CONFLICT_IGNORE I
+	public static final field CONFLICT_NONE I
+	public static final field CONFLICT_REPLACE I
+	public static final field CONFLICT_ROLLBACK I
 	public final fun getCONFLICT_VALUES ()[Ljava/lang/String;
 }
 
@@ -2624,6 +2636,10 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/SqliteSchemaP
 	public abstract fun getSchema ()Lcom/siimkinks/sqlitemagic/internal/SqliteSchema;
 }
 
+public abstract class com/siimkinks/sqlitemagic/internal/StacklessException : java/lang/RuntimeException {
+	public fun <init> ()V
+}
+
 public final class com/siimkinks/sqlitemagic/internal/Storage {
 }
 
@@ -2657,7 +2673,7 @@ public final class com/siimkinks/sqlitemagic/internal/ViewBlock {
 public final class com/siimkinks/sqlitemagic/internal/WriterCall {
 }
 
-public final class com/siimkinks/sqlitemagic/internal/WriterWait : java/lang/RuntimeException {
+public final class com/siimkinks/sqlitemagic/internal/WriterWait : com/siimkinks/sqlitemagic/internal/StacklessException {
 }
 
 public final class com/siimkinks/sqlitemagic/migration/MigrationException : java/lang/IllegalStateException {

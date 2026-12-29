@@ -1,0 +1,24 @@
+apply from: "${rootDir}/buildsystem/maven-push.gradle"
+
+kotlin {
+  jvm()
+  iosArm64()
+  iosSimulatorArm64()
+
+  targets.configureEach { target ->
+    mavenPublication {
+      artifactId = "$POM_ARTIFACT_ID-${target.name.toLowerCase()}"
+    }
+  }
+
+  compilerOptions {
+    optIn.add('com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi')
+    freeCompilerArgs.add('-Xexpect-actual-classes')
+  }
+}
+
+tasks.withType(Jar).configureEach {
+  from(rootProject.file('LICENSE')) {
+    into "META-INF/$POM_ARTIFACT_ID"
+  }
+}

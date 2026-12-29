@@ -1,60 +1,50 @@
 plugins {
-  id 'java-library'
-  id 'java-test-fixtures'
-  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.kotlin.multiplatform)
 }
 
-apply from: '../buildsystem/maven-push.gradle'
-
-def mockitoAgentConfiguration = configurations.create('mockitoAgent')
-
-dependencies {
-  implementation project(':annotations')
-
-  implementation rootProject.ext.androidJar
-  implementation libs.android.annotations
-  api libs.android.sqlite
-
-  testFixturesImplementation project(':annotations')
-  testFixturesImplementation rootProject.ext.androidJar
-  testFixturesImplementation libs.android.sqlite
-  testFixturesImplementation libs.android.sqlite.bundled.jvm
-  testFixturesImplementation libs.mockito.kotlin
-
-  testImplementation libs.junit
-  testImplementation libs.mockito.kotlin
-  testImplementation libs.truth
-  testImplementation libs.android.sqlite.bundled.jvm
-
-  mockitoAgent(libs.mockito) {
-    transitive = false
-  }
-}
+apply from: '../buildsystem/multiplatform.gradle'
+apply from: '../buildsystem/jvm-tests.gradle'
 
 kotlin {
-  compilerOptions {
-    optIn.add('com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi')
-  }
   abiValidation {
     enabled = true
   }
-}
 
-components.java.withVariantsFromConfiguration(configurations.testFixturesApiElements) { skip() }
-components.java.withVariantsFromConfiguration(configurations.testFixturesRuntimeElements) { skip() }
+  def testFixtures = jvm().compilations.create('testFixtures') {
+    associateWith(jvm().compilations.main)
+  }
+  jvm().compilations.test.associateWith(testFixtures)
 
-tasks.named('check') {
-  dependsOn(kotlin.abiValidation.checkTaskProvider)
-}
-
-tasks.withType(Jar).configureEach {
-  from(rootProject.file('LICENSE')) {
-    into 'META-INF/sqlitemagic'
+  sourceSets {
+    commonMain.dependencies {
+      implementation project(':annotations')
+      implementation libs.android.annotations
+      api libs.android.sqlite
+    }
+    jvmMain.dependencies {
+      implementation rootProject.ext.androidJar
+    }
+    iosTest.dependencies {
+      implementation kotlin('test')
+      implementation libs.android.sqlite.bundled
+    }
+    jvmTestFixtures.dependencies {
+      implementation libs.android.sqlite.bundled.jvm
+      implementation libs.mockito.kotlin
+    }
+    jvmTest.dependencies {
+      implementation libs.junit
+      implementation libs.mockito.kotlin
+      implementation libs.truth
+      implementation libs.android.sqlite.bundled.jvm
+    }
   }
 }
 
-tasks.withType(Test).configureEach {
-  scanForTestClasses = false
-  include '**/*Test.class'
-  jvmArgs "-javaagent:${mockitoAgentConfiguration.singleFile.absolutePath}"
+def testFixturesClasses = configurations.create('jvmTestFixturesClasses') {
+  canBeResolved = false
 }
+artifacts.add(
+    testFixturesClasses.name,
+    kotlin.jvm().compilations.testFixtures.compileTaskProvider.flatMap { it.destinationDirectory }
+)

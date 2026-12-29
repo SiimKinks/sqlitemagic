@@ -11,10 +11,10 @@ usage() {
   printf 'Runs use incremental task checks and the Gradle build cache by default.\n'
   printf '  --fresh                   Rerun tasks and disable the build cache for this run\n'
   printf '  compiler                  Compiler JVM tests\n'
-  printf '  runtime                   Runtime JVM tests and ABI check\n'
+  printf '  runtime                   Runtime JVM and iOS tests and ABI check\n'
   printf '  rxjava2                   RxJava 2 adapter JVM tests and ABI check\n'
   printf '  rxjava3                   RxJava 3 adapter JVM tests and ABI check\n'
-  printf '  coroutines                Coroutines adapter JVM tests and ABI check\n'
+  printf '  coroutines                Coroutines adapter JVM and iOS tests and ABI check\n'
   printf '  gradle-plugin             Gradle plugin unit and consumer integration tests\n'
   printf '  gradle-plugin-unit        Gradle plugin unit and task-cache tests, without publication\n'
   printf '  gradle-plugin-integration Gradle plugin consumer integration tests, with publication\n'
@@ -27,6 +27,7 @@ usage() {
   printf '%s --clean removes saved run logs and test results/reports without running tests.\n' "${0##*/}"
   printf '%s --clean runtime removes those results before running selected suites.\n' "${0##*/}"
   printf 'Consumer, Android, and sample suites first publish current artifacts to Maven local.\n'
+  printf 'iOS tests run on Apple silicon Macs with Xcode; other hosts only compile them.\n'
   printf 'Test runs require the configured JDK and Android SDK.\n'
   printf 'Connected Android verification also requires Python 3.\n'
   printf 'A connected emulator or device is only needed when selecting Android tests.\n'
@@ -109,11 +110,22 @@ fi
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
 
+case "$(uname -sm)" in
+  'Darwin arm64')
+    ios_test_task=iosSimulatorArm64Test
+    ios_tests_run=1
+    ;;
+  *)
+    ios_test_task=compileTestKotlinIosSimulatorArm64
+    ios_tests_run=0
+    ;;
+esac
+
 root_tasks=()
 nested_tasks=()
 sample_tasks=()
 if [ "$select_all" -eq 1 ]; then
-  root_tasks=(test checkKotlinAbi ":gradle-plugin:integrationTest")
+  root_tasks=(test jvmTest "$ios_test_task" checkKotlinAbi ":gradle-plugin:integrationTest")
   select_consumer=1
   select_android=1
   select_sample=1
@@ -122,7 +134,7 @@ else
     root_tasks+=(":compiler:test")
   fi
   if [ "$select_runtime" -eq 1 ]; then
-    root_tasks+=(":migration-testing:test" ":runtime:test" ":runtime:checkKotlinAbi")
+    root_tasks+=(":migration-testing:test" ":runtime:jvmTest" ":runtime:$ios_test_task" ":runtime:checkKotlinAbi")
   fi
   if [ "$select_rxjava2" -eq 1 ]; then
     root_tasks+=(":rxjava2:test" ":rxjava2:checkKotlinAbi")
@@ -131,7 +143,7 @@ else
     root_tasks+=(":rxjava3:test" ":rxjava3:checkKotlinAbi")
   fi
   if [ "$select_coroutines" -eq 1 ]; then
-    root_tasks+=(":coroutines:test" ":coroutines:checkKotlinAbi")
+    root_tasks+=(":coroutines:jvmTest" ":coroutines:$ios_test_task" ":coroutines:checkKotlinAbi")
   fi
   if [ "$select_plugin_unit" -eq 1 ]; then
     root_tasks+=(":gradle-plugin:test")
@@ -360,6 +372,9 @@ fi
 printf '\nTest run summary:\n'
 printf '  Publication: %s\n' "$publication_status"
 printf '  Root JVM tests and ABI checks [%s]: %s\n' "${root_tasks[*]-}" "$root_status"
+if [ "$ios_tests_run" -eq 0 ] && [ "$((select_all + select_runtime + select_coroutines))" -gt 0 ]; then
+  printf '  iOS tests: compiled only, running them needs an Apple silicon Mac\n'
+fi
 android_engines=''
 if [ "$select_android" -eq 1 ]; then
   android_engines=' (connected on framework and bundled SQLite)'

@@ -1,4 +1,5 @@
-def mockitoAgentConfiguration = configurations.create('mockitoAgent')
+apply from: "${rootDir}/buildsystem/jvm-tests.gradle"
+
 def runtimeProject = project(':runtime')
 
 dependencies {
@@ -7,17 +8,13 @@ dependencies {
   compileOnly rootProject.ext.androidJar
   compileOnly rootProject.libs.android.annotations
 
-  testImplementation testFixtures(runtimeProject)
+  testImplementation project(path: ':runtime', configuration: 'jvmTestFixturesClasses')
   testImplementation rootProject.ext.androidJar
   testImplementation rootProject.libs.android.sqlite
   testImplementation rootProject.libs.android.sqlite.bundled.jvm
   testImplementation rootProject.libs.junit
   testImplementation rootProject.libs.mockito.kotlin
   testImplementation rootProject.libs.truth
-
-  mockitoAgent(rootProject.libs.mockito) {
-    transitive = false
-  }
 }
 
 kotlin {
@@ -34,18 +31,12 @@ tasks.named('check') {
 }
 
 tasks.named('compileTestKotlin') {
-  friendPaths.from(provider { runtimeProject.sourceSets.main.output.classesDirs })
-  friendPaths.from(provider { runtimeProject.sourceSets.testFixtures.output.classesDirs })
+  friendPaths.from(provider { runtimeProject.tasks.named('jvmJar') })
+  friendPaths.from(provider { runtimeProject.kotlin.jvm().compilations.testFixtures.output.classesDirs })
 }
 
 tasks.withType(Jar).configureEach {
   from(rootProject.file('LICENSE')) {
     into "META-INF/$POM_ARTIFACT_ID"
   }
-}
-
-tasks.withType(Test).configureEach {
-  scanForTestClasses = false
-  include '**/*Test.class'
-  jvmArgs "-javaagent:${mockitoAgentConfiguration.singleFile.absolutePath}"
 }

@@ -194,5 +194,5 @@ import, except the arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the `SET` 
 (`SET(BOOK.PAGES, BOOK.PAGES + 1)`): both are top-level (`com.siimkinks.sqlitemagic.plus`, `…SET`), and without them the
 member `SET` reports a type mismatch rather than an unresolved name. Reactive `observe()`, `await()` and their operators
 come from the adapter's package (`com.siimkinks.sqlitemagic.coroutines`, `.rxjava3` or `.rxjava2`). Conflict algorithm
-constants are Android's `SQLiteDatabase.CONFLICT_*`. A DSL word reported "unresolved" is usually a missing import of a
-top-level function, not a missing feature.
+constants are Android's `SQLiteDatabase.CONFLICT_*` or the equal ones of `ConflictAlgorithm`. A DSL word reported
+"unresolved" is usually a missing import of a top-level function, not a missing feature.

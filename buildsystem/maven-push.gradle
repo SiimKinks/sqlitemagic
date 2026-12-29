@@ -1,9 +1,20 @@
 apply plugin: 'maven-publish'
 apply plugin: 'org.jetbrains.dokka'
 
-java {
-  withSourcesJar()
-  withJavadocJar()
+def isMultiplatform = plugins.hasPlugin('org.jetbrains.kotlin.multiplatform')
+
+if (isMultiplatform) {
+  tasks.register('javadocJar', Jar) {
+    archiveClassifier = 'javadoc'
+  }
+} else {
+  java {
+    withSourcesJar()
+    withJavadocJar()
+  }
+  tasks.named('javadoc') {
+    enabled = false
+  }
 }
 
 dokka {
@@ -21,23 +32,26 @@ if (!providers.gradleProperty('sqlitemagic.skipDocs').getOrElse('false').toBoole
   }
 }
 
-tasks.named('javadoc') {
-  enabled = false
-}
-
 def publicationName = plugins.hasPlugin('java-gradle-plugin') ? 'pluginMaven' : 'mavenJava'
 
 publishing {
   publications {
-    if (publicationName == 'mavenJava') {
+    if (publicationName == 'mavenJava' && !isMultiplatform) {
       mavenJava(MavenPublication) {
         from components.java
       }
     }
 
     withType(MavenPublication).configureEach { publication ->
-      if (publication.name == publicationName) {
-        publication.artifactId = POM_ARTIFACT_ID
+      if (isMultiplatform || publication.name == publicationName) {
+        if (isMultiplatform) {
+          publication.artifact(tasks.named('javadocJar'))
+          if (publication.name == 'kotlinMultiplatform') {
+            publication.artifactId = POM_ARTIFACT_ID
+          }
+        } else {
+          publication.artifactId = POM_ARTIFACT_ID
+        }
         publication.pom { pom ->
           pom.name = POM_NAME
           pom.description = POM_DESCRIPTION

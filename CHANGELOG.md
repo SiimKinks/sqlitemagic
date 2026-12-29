@@ -21,6 +21,8 @@ Version 3.1.1 _(unreleased)_
 * New: Define SQL triggers with `TRIGGER("name") AFTER UPDATE ON BOOK WHEN { … } BEGIN { … }` and register them with
   `triggers(…)` on the connection builder. They run in the registered order, and you can add, edit or remove them
   without a migration. Observers of the tables that a trigger changes are notified
+* New: `ConflictAlgorithm` has the `CONFLICT_*` constants, with the same values as Android's `SQLiteDatabase`
+* Fix: Inserting, updating or persisting entities no longer fails when a column name contains `%`
 * Fix: In a nested query, a column of the enclosing query's table now always refers to the enclosing row. Previously,
   if SqliteMagic joined another occurrence of that table automatically, the column could refer to the joined row
 * Fix: Inserting, updating or deleting entities in a persistent table no longer modifies a temporary table with
