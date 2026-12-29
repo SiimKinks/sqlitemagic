@@ -7,6 +7,6 @@ plugins {
 }
 
 tasks.named<Wrapper>("wrapper") {
-  gradleVersion = "9.9.0"
+  gradleVersion = "9.9.4"
   distributionUrl = "https://services.gradle.org/distributions/gradle-$gradleVersion-all.zip"
 }
