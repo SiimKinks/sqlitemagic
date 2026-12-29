@@ -10,6 +10,8 @@ import com.siimkinks.sqlitemagic.connection.MEMORY_DATABASE
 import com.siimkinks.sqlitemagic.internal.AdapterSettingKey
 import com.siimkinks.sqlitemagic.internal.LogUtil.logInfo
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
+import com.siimkinks.sqlitemagic.migration.EmbeddedMigrationScripts
+import com.siimkinks.sqlitemagic.migration.MigrationScripts
 import kotlin.time.Duration
 
 object SqliteMagic {
@@ -275,14 +277,24 @@ object SqliteMagic {
           name.isNullOrEmpty() -> database.dbName
           else -> name
         }
-        logInfo("Initializing database with [name=$name, version=${database.dbVersion}, logging=$loggingEnabled]")
+        val debugVersion = database.debugDbVersion?.takeIf { context.isDebuggable() }
+        val version = debugVersion ?: database.dbVersion
+        logInfo("Initializing database with [name=$name, version=$version, logging=$loggingEnabled]")
         DbConnectionImpl(
           database = database,
           schema = DatabaseSchema(
-            scripts = context.migrationScripts(),
+            scripts = EmbeddedMigrationScripts(
+              database = database,
+              isDebug = debugVersion != null || database.isDebug,
+              fallback = when (debugVersion) {
+                null -> context.migrationScripts()
+                else -> MigrationScripts { null }
+              }
+            ),
             database = database,
             downgrader = downgrader,
-            triggers = triggers
+            triggers = triggers,
+            version = version
           ),
           driver = driver,
           fileName = when (name) {

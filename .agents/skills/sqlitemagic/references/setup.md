@@ -10,14 +10,16 @@ Dependencies, the SQLite driver, initialization, connection tuning, modules and 
 - [Choose a driver](#choose-a-driver)
 - [Connections and their defaults](#connections-and-their-defaults)
 - [Models in several modules](#models-in-several-modules)
+- [Modules shared between Android and iOS](#modules-shared-between-android-and-ios)
 - [Logging and downgrades](#logging-and-downgrades)
 
 ## Dependencies
 
 SqliteMagic 3 supports Android API 24 and newer, Kotlin and KSP. Its artifacts are built with Kotlin 2.4, so the
-module needs a Kotlin compiler that reads its metadata: Kotlin 2.3 or newer. Apply the KSP plugin next to the
-SqliteMagic plugin; the plugin adds the runtime, annotations and KSP processor. Every `com.siimkinks.sqlitemagic:*`
-artifact uses the plugin's version.
+module needs a Kotlin compiler that reads its metadata: Kotlin 2.3 or newer. The Gradle plugin needs Gradle 9.1 or
+newer and KSP 2.3.14 or newer; older KSP versions sometimes fail to resolve classes when several modules build in
+parallel. Apply the KSP plugin next to the SqliteMagic plugin; the plugin adds the runtime, annotations and KSP
+processor. Every `com.siimkinks.sqlitemagic:*` artifact uses the plugin's version.
 
 ```kotlin
 plugins {
@@ -52,7 +54,6 @@ sqlitemagic {
   configureAutomatically = true          // add runtime, annotations and processor dependencies
   publicKotlinExtensionFunctions = false // generated insert()/update()/… are internal unless this is true
   migrateDebugDatabase = true            // debug builds migrate automatically when the schema changes
-  mainModulePath = null                  // library module with models: path of the app module, e.g. "app"
   migrationTesting {
     enabled = true                       // generate JVM migration test support in application modules
     releaseVariant = null                // release variant whose history tests validate; null = first release variant
@@ -177,13 +178,89 @@ their parents along cascade relationships where possible. Observers are notified
 
 ## Models in several modules
 
-- A library module with models applies the same plugins, declares `@SubmoduleDatabase("name")` on one class, and sets
-  `mainModulePath` to the application module's path and usually `publicKotlinExtensionFunctions = true`.
+- A library module with models applies the same plugins, declares `@SubmoduleDatabase("name")` on one class, and
+  usually sets `publicKotlinExtensionFunctions = true`.
 - The application's `@Database` lists them:
   `@Database(name = …, version = …, submodules = [FeatureDatabase::class])`.
+- The application needs each listed module as a dependency, directly or through the `api` of another module. Flavors and
+  build types match as for any other dependency, including `matchingFallbacks` and `missingDimensionStrategy`.
+- To test a library module on its own, declare a `@Database(submodules = [FeatureDatabase::class])` in its
+  `androidTest` sources and add the processor and annotations there:
+  `kspAndroidTest("com.siimkinks.sqlitemagic:sqlitemagic-compiler:<sqlitemagic version>")` and
+  `androidTestCompileOnly("com.siimkinks.sqlitemagic:sqlitemagic-annotations:<sqlitemagic version>")`.
 - Transformers declared in another module are registered with `externalTransformers = [ThatObject::class]` on
   `@Database` or `@SubmoduleDatabase`, naming the class or object that holds the functions.
 - Generated tables, columns and `SqlType` selectors live in `com.siimkinks.sqlitemagic` in every module.
+
+## Modules shared between Android and iOS
+
+A Kotlin Multiplatform module can hold the models, the queries and the database of an Android and an iOS app. Apply
+the SqliteMagic and KSP plugins to it; the plugin adds the runtime, annotations and KSP processor to `commonMain`:
+
+```kotlin
+plugins {
+  kotlin("multiplatform")
+  id("com.android.kotlin.multiplatform.library")
+  id("com.google.devtools.ksp")
+  id("com.siimkinks.sqlitemagic")
+}
+
+kotlin {
+  android {
+    namespace = "com.example.shared"
+    compileSdk = 37
+    minSdk = 24
+  }
+  iosArm64()
+  iosSimulatorArm64()
+
+  sourceSets {
+    commonMain.dependencies {
+      implementation("androidx.sqlite:sqlite-bundled:<androidx.sqlite version>")
+      implementation("com.siimkinks.sqlitemagic:sqlitemagic-coroutines:<sqlitemagic version>") // if used
+    }
+  }
+}
+```
+
+Only creating the builder differs by platform, so pass it to shared code:
+
+```kotlin
+// commonMain
+@Database(
+  name = "library.db",
+  version = 1
+)
+object LibraryDatabase
+
+fun openDatabase(builder: SqliteMagic.DatabaseSetupBuilder) = builder
+  .database(SqliteMagicDatabase())
+  .driver(BundledSQLiteDriver())
+  .openDefaultConnection()
+
+// androidMain, called when the Android app starts
+fun openDatabase(application: Application) = openDatabase(SqliteMagic.builder(application))
+
+// iosMain, called when the iOS app starts
+fun openDatabase() = openDatabase(SqliteMagic.builder())
+```
+
+- An app that uses the SqliteMagic API itself, such as for queries outside the shared module, also depends on
+  `com.siimkinks.sqlitemagic:sqlitemagic`.
+- Models, `@Database` and transformers go to `commonMain`; the plugin processes no other source set. Its code is
+  generated into `commonMain`, so shared queries use it like in an Android module.
+- `SqliteMagic.builder()` on iOS keeps the database in Application Support; pass a directory to keep it elsewhere,
+  such as in an app group.
+- Drivers: `BundledSQLiteDriver` works on both platforms, `NativeSQLiteDriver` (`androidx.sqlite:sqlite-framework`)
+  uses the SQLite of iOS. `FrameworkSQLiteDriver` and the RxJava adapters are for Android only.
+- A blocking `execute()` in a coroutine `withTransaction { … }` belongs to the transaction only while the block stays
+  on the transaction's dispatcher on iOS. After `withContext(…)` it times out or misses the transaction's changes; use
+  `await()` and `runQueryOnce()` there, which work on both platforms.
+- The module needs an Android or JVM target next to its iOS targets.
+- A shared module can also be a submodule (`@SubmoduleDatabase`) of another shared module or of an
+  Android application module. An Android library module cannot be a submodule of a shared module.
+- Migrations live in the shared module and work differently there:
+  [migrations.md](migrations.md#modules-shared-between-android-and-ios).
 
 ## Logging and downgrades
 

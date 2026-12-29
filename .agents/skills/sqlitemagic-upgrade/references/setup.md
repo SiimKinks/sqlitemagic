@@ -15,8 +15,9 @@ compiles only against the new runtime and regenerated code. The upgrade of datab
 ## Dependencies
 
 Keep the `com.google.devtools.ksp` plugin next to the SqliteMagic plugin and raise the SqliteMagic plugin to 3.x. The
-plugin still adds the runtime, annotations and KSP processor; the `sqlitemagic { }` options are unchanged. Every
-`com.siimkinks.sqlitemagic:*` artifact a module declares uses the plugin's version.
+plugin still adds the runtime, annotations and KSP processor; the `sqlitemagic { }` options are unchanged, except that
+`mainModulePath` is gone: delete it. Every `com.siimkinks.sqlitemagic:*` artifact a module declares uses the plugin's
+version.
 
 ```kotlin
 dependencies {
@@ -36,7 +37,8 @@ dependencies {
   their own: the runtime brings `androidx.sqlite` for the generated code; a JVM test driver such as
   `androidx.sqlite:sqlite-bundled-jvm` keeps its own version.
 - Remove `androidx.sqlite:sqlite-framework`, which only served `sqliteFactory(…)`.
-- The toolchain is the one 2.0 needed: minimum Android API 24 and a Kotlin compiler that reads Kotlin 2.4 metadata.
+- The Gradle plugin needs Gradle 9.1 and KSP 2.3.14, or newer. The rest of the toolchain is the one 2.0 needed: minimum
+  Android API 24 and a Kotlin compiler that reads Kotlin 2.4 metadata.
 - The adapters bring neither RxJava nor coroutines: a module that uses their types keeps declaring RxJava or
   `kotlinx-coroutines-core`, as before. A module that declared RxJava only for the runtime's signatures can drop it.
 

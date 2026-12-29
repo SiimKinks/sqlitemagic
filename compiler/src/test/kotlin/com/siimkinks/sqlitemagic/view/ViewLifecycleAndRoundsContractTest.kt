@@ -239,7 +239,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
 
     temporaryDirectory
-      .resolve("db/latest.struct")
+      .resolve("db/latest-debug.struct")
       .readText()
       .assertContains(
         """"temporaryViews"""",
@@ -283,13 +283,12 @@ internal class ViewLifecycleAndRoundsContractTest {
         """"temporaryViews"""",
         "temporary_lifecycle_view"
       )
-    assertThat(structureOutputDirectory.resolve("feature.changed").exists()).isFalse()
   }
 
   @Test
   fun `renaming only a temporary view updates current ownership without a persistent migration`() {
     val options = debugMigrationOptions(projectDirectory = temporaryDirectory)
-    val structureFile = temporaryDirectory.resolve("db/latest.struct")
+    val structureFile = temporaryDirectory.resolve("db/latest-debug.struct")
 
     compiler
       .compile(
@@ -329,7 +328,7 @@ internal class ViewLifecycleAndRoundsContractTest {
 
   @Test
   fun `publishes current persistent view ownership over a legacy snapshot and recreates current views`() {
-    val structureFile = temporaryDirectory.resolve("db/latest.struct")
+    val structureFile = temporaryDirectory.resolve("db/latest-debug.struct")
     structureFile
       .createParentDirectories()
       .writeText(
@@ -561,7 +560,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
     val structure = DatabaseStructureJson.read(
       temporaryDirectory
-        .resolve("db/latest.struct")
+        .resolve("db/latest-debug.struct")
         .readText()
     )
     assertThat(structure.tables.keys).containsExactly("late_lifecycle_rows")
@@ -621,7 +620,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
     val structure = DatabaseStructureJson.read(
       temporaryDirectory
-        .resolve("db/latest.struct")
+        .resolve("db/latest-debug.struct")
         .readText()
     )
     assertThat(structure.tables).isEmpty()
@@ -707,7 +706,7 @@ internal class ViewLifecycleAndRoundsContractTest {
   }
 
   private fun assertNoDebugPublication() = listOf(
-    "db/latest.struct",
+    "db/latest-debug.struct",
     "db/latest_debug.version",
     "src/debug/assets/1001.sql",
     "src/debug/assets/1001.views"

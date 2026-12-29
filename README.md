@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Simple yet powerful SQLite database layer for Android that makes database handling feel like magic.
+Simple yet powerful SQLite database layer for Android and iOS that makes database handling feel like magic.
 
 * Simple, intuitive & **typesafe API**
 * SQL-first [Kotlin](https://kotlinlang.org/) DSL – queries read like SQL while the compiler checks clause order,
@@ -26,8 +26,13 @@ Simple yet powerful SQLite database layer for Android that makes database handli
 
 ## Getting Started
 
-SqliteMagic 3.x is built for Kotlin Android projects that use KSP. It supports Android API 24 and newer. Its artifacts
-are built with Kotlin 2.4, so consuming modules need a Kotlin compiler that reads its metadata: Kotlin 2.3 or newer.
+SqliteMagic supports Android API 24 and newer. It needs Gradle 9.1, KSP 2.3.14 and Kotlin 2.3, or newer versions of
+them.
+
+The Android setup follows below. To share models, queries and migrations with iOS, put them in `commonMain` and
+follow the [Kotlin Multiplatform setup][shared-setup].
+
+[shared-setup]: .agents/skills/sqlitemagic/references/setup.md#modules-shared-between-android-and-ios
 
 ### Build From Source
 
@@ -536,7 +541,8 @@ are re-run. See [Triggers](.agents/skills/sqlitemagic/references/triggers.md) fo
 
 ### Migrate Database
 
-Debug databases migrate automatically when the schema changes. When releasing a new database version, raise
+Debug databases migrate automatically when the schema changes. Each Android flavor keeps its own debug history.
+When releasing a new database version in an Android application module, raise
 `@Database(version)` and run `./gradlew migrateReleaseDb` (`migrateFreeReleaseDb` with flavors). It records the release
 schema in `db/releases` and generates its migration script into `src/release/assets`; review the script and commit
 both. The rest of `db/` and the debug migration scripts are local build state to keep
@@ -544,6 +550,11 @@ both. The rest of `db/` and the debug migration scripts are local build state to
 
 To see what the next release would contain, run `./gradlew previewReleaseDbMigration` at any time, without raising the
 version first. It prints the schema changes since the latest release, the migration warnings and the migration SQL.
+
+In a module shared between Android and iOS, the tasks are `migrateDb` and `previewDbMigration`, and the migration
+scripts are in `db/migrations`. Raise `@Database(version)`, run `migrateDb` in the module containing `@Database`, then
+review and commit `db/migrations` and `db/releases`. Build the release in a separate Gradle run, so that it includes
+the new script.
 
 Application modules also get generated JVM migration test support. Add a JVM SQLite driver, such as
 `androidx.sqlite:sqlite-bundled-jvm`, and a test framework to the unit tests, then validate every recorded release

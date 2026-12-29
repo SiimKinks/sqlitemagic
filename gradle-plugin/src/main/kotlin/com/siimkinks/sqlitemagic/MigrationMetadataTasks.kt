@@ -199,14 +199,10 @@ abstract class CleanSqliteMagicMetadata : DefaultTask() {
 
   @TaskAction
   fun clean() {
-    val databaseRoot = databaseDirectory.get().asFile
-    databaseRoot.listFiles()
+    databaseDirectory.get().asFile
+      .listFiles()
       .orEmpty()
-      .filter { file ->
-        file.isFile && (file.name == "latest.struct" ||
-            file.name.startsWith("latest_") && file.extension in setOf("struct", "version") ||
-            file.extension == "changed")
-      }
+      .filterNot { it.name == "releases" || it.name == "migrations" }
       .forEach(::deleteMetadata)
     val buildRoot = buildDirectory.get().asFile
     listOf("sqlitemagic", "kspCaches", "generated/ksp")

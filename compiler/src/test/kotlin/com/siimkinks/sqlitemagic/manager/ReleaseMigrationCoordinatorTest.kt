@@ -96,9 +96,8 @@ internal class ReleaseMigrationCoordinatorTest {
     val warnings = mutableListOf<String>()
 
     ReleaseMigrationCoordinator.migrate(
-      projectDir = temporaryDirectory.toFile(),
       databaseDirectory = databaseDirectory.toFile(),
-      variantName = "release",
+      scriptsDirectory = temporaryDirectory.toFile().resolve("src/release/assets"),
       databaseVersion = 4,
       warn = warnings::add
     )
@@ -305,9 +304,8 @@ internal class ReleaseMigrationCoordinatorTest {
     )
 
     ReleaseMigrationCoordinator.migrate(
-      projectDir = temporaryDirectory.toFile(),
       databaseDirectory = databaseDirectory.toFile(),
-      variantName = "release",
+      scriptsDirectory = temporaryDirectory.toFile().resolve("src/release/assets"),
       databaseVersion = 1,
       currentStructureFiles = listOf(feature.toFile(), stagedMain.toFile())
     )
@@ -529,9 +527,8 @@ internal class ReleaseMigrationCoordinatorTest {
   private fun readStructure(file: Path) = checkNotNull(DatabaseStructureJson.read(file.toFile()))
 
   private fun migrate(databaseVersion: Int = 1) = ReleaseMigrationCoordinator.migrate(
-    projectDir = temporaryDirectory.toFile(),
     databaseDirectory = databaseDirectory.toFile(),
-    variantName = "release",
+    scriptsDirectory = temporaryDirectory.toFile().resolve("src/release/assets"),
     databaseVersion = databaseVersion
   )
 }

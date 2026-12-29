@@ -9,9 +9,10 @@ internal object DatabaseStructureJson {
     ignoreUnknownKeys = true
   }
 
-  fun read(file: File): DatabaseStructure? = runCatching {
-    read(file.readText())
-  }.getOrNull()
+  fun read(file: File): DatabaseStructure? = file
+    .takeIf(File::isFile)
+    ?.readText()
+    ?.let(::read)
 
   fun read(value: String): DatabaseStructure = json.decodeFromString(value)
 

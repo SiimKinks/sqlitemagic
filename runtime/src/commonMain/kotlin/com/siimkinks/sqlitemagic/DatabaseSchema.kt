@@ -13,9 +13,9 @@ internal class DatabaseSchema(
   private val scripts: MigrationScripts,
   private val database: GeneratedDatabase,
   private val downgrader: DbDowngrader,
-  private val triggers: RegisteredTriggers
+  private val triggers: RegisteredTriggers,
+  override val version: Int = database.dbVersion
 ) : SchemaCallback {
-  override val version get() = database.dbVersion
   override val recreatesOnDowngrade get() = downgrader is DefaultDbDowngrader
 
   override fun applyDefaultPragmas(connection: SQLiteConnection) {

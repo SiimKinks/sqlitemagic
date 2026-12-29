@@ -174,7 +174,7 @@ internal class IndexCodeGenerationContractTest {
       }
 
     Files
-      .readString(temporaryDirectory.resolve("db/latest.struct"))
+      .readString(temporaryDirectory.resolve("db/latest-debug.struct"))
       .assertContains(
         """"indices"""",
         "book_lookup",

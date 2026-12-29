@@ -69,9 +69,8 @@ internal class ReleaseMigrationPreviewTest {
 
     val preview = preview(databaseVersion = 4)
     ReleaseMigrationCoordinator.migrate(
-      projectDir = projectDirectory,
       databaseDirectory = databaseDirectory,
-      variantName = "release",
+      scriptsDirectory = projectDirectory.resolve("src/release/assets"),
       databaseVersion = 5
     )
 
@@ -361,7 +360,7 @@ internal class ReleaseMigrationPreviewTest {
   private fun preview(databaseVersion: Int) = ReleaseMigrationCoordinator.preview(
     projectDir = projectDirectory,
     databaseDirectory = databaseDirectory,
-    variantName = "release",
+    scriptsDirectory = projectDirectory.resolve("src/release/assets"),
     databaseVersion = databaseVersion
   )
 

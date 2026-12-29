@@ -203,3 +203,33 @@ internal data class DatabaseStructure(
     fullTextIndices = LinkedHashMap(fullTextIndices).apply { putAll(other.fullTextIndices) }
   )
 }
+
+internal fun aggregateStructures(
+  structures: List<DatabaseStructure>
+): DatabaseStructure {
+  val tables = linkedMapOf<String, TableStructure>()
+  val indices = linkedMapOf<String, IndexStructure>()
+  val temporaryTables = linkedMapOf<String, TableStructure>()
+  val temporaryIndices = linkedMapOf<String, IndexStructure>()
+  val views = linkedMapOf<String, ViewStructure>()
+  val temporaryViews = linkedMapOf<String, ViewStructure>()
+  val fullTextIndices = linkedMapOf<String, FullTextIndexStructure>()
+  structures.forEach { structure ->
+    tables.putAll(structure.tables)
+    indices.putAll(structure.indices)
+    temporaryTables.putAll(structure.temporaryTables)
+    temporaryIndices.putAll(structure.temporaryIndices)
+    views.putAll(structure.views)
+    temporaryViews.putAll(structure.temporaryViews)
+    fullTextIndices.putAll(structure.fullTextIndices)
+  }
+  return DatabaseStructure(
+    tables = tables,
+    indices = indices,
+    temporaryTables = temporaryTables,
+    temporaryIndices = temporaryIndices,
+    views = views,
+    temporaryViews = temporaryViews,
+    fullTextIndices = fullTextIndices
+  )
+}

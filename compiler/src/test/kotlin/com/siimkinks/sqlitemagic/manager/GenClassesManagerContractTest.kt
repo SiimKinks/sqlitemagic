@@ -731,7 +731,7 @@ internal class GenClassesManagerContractTest {
       .assertGeneratedSources("SqliteMagicDatabase.kt")
 
     temporaryDirectory
-      .resolve("db/latest.struct")
+      .resolve("db/latest-debug.struct")
       .readText()
       .assertContains(
         """"parents"""",
@@ -741,6 +741,43 @@ internal class GenClassesManagerContractTest {
         "session_owners",
         "session_cache"
       )
+  }
+
+  @Test
+  fun `reads the migration scripts of a shared database from its generated sources`() {
+    DatabaseStructureJson.write(
+      file = temporaryDirectory.resolve("db/latest-shared.struct").toFile(),
+      structure = DatabaseStructure()
+    )
+
+    compiler
+      .compile(
+        schemaTables(),
+        SourceFile.kotlin(
+          name = "SqliteMagicDatabaseScripts.kt",
+          contents = """
+            package com.siimkinks.sqlitemagic
+
+            internal object SqliteMagicDatabaseScripts {
+              fun migrationScript(name: String, isDebug: Boolean): List<String>? = null
+            }
+          """
+        ),
+        kspOptions = debugMigrationOptions(
+          projectDirectory = temporaryDirectory,
+          isShared = true
+        )
+      )
+      .isOk()
+      .withGeneratedSource("SqliteMagicDatabase.kt") {
+        it.assertContainsUnwrapped(
+          "override val dbVersion: Int = 1",
+          "override val debugDbVersion: Int = 1_001",
+          "override val isDebug: Boolean = false",
+          "override fun migrationScript(name: String, isDebug: Boolean): List<String>? = " +
+              "SqliteMagicDatabaseScripts.migrationScript(name, isDebug)"
+        )
+      }
   }
 
   @Test
@@ -775,7 +812,9 @@ internal class GenClassesManagerContractTest {
         kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
       )
       .isOk()
-    val structure = checkNotNull(DatabaseStructureJson.read(temporaryDirectory.resolve("db/latest.struct").toFile()))
+    val structure = checkNotNull(
+      DatabaseStructureJson.read(temporaryDirectory.resolve("db/latest-debug.struct").toFile())
+    )
 
     val remainingRows = BundledSQLiteDriver()
       .open(":memory:")
@@ -799,7 +838,7 @@ internal class GenClassesManagerContractTest {
   @Test
   fun `restores debug migration state when manager generation fails`() {
     val structureFile = temporaryDirectory
-      .resolve("db/latest.struct")
+      .resolve("db/latest-debug.struct")
       .toFile()
     DatabaseStructureJson.write(
       file = structureFile,
@@ -807,8 +846,6 @@ internal class GenClassesManagerContractTest {
     )
     val versionFile = temporaryDirectory.resolve("db/latest_debug.version")
     versionFile.writeText("1007")
-    val marker = temporaryDirectory.resolve("db/feature.changed")
-    marker.writeText("old_feature_view\n")
 
     SqliteMagicCompilation
       .compile(
@@ -825,8 +862,6 @@ internal class GenClassesManagerContractTest {
       .isEqualTo(DatabaseStructure())
     assertThat(versionFile.readText())
       .isEqualTo("1007")
-    assertThat(marker.readText())
-      .isEqualTo("old_feature_view\n")
     assertThat(temporaryDirectory.resolve("src/debug/assets/1008.sql").exists())
       .isFalse()
   }

@@ -5,9 +5,11 @@ import com.siimkinks.sqlitemagic.migration.MigrationMetadataJson
 import com.siimkinks.sqlitemagic.migration.MigrationScriptValidation
 import com.siimkinks.sqlitemagic.migration.ReleaseSchemaSnapshot
 import org.gradle.api.DefaultTask
+import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileTree
 import org.gradle.api.file.RegularFile
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
@@ -39,6 +41,9 @@ abstract class ExportSqliteMagicReleaseSchema : DefaultTask() {
   abstract val classDirectories: ListProperty<Directory>
 
   @get:Classpath
+  abstract val dependencyClasspath: ConfigurableFileCollection
+
+  @get:Classpath
   abstract val toolingClasspath: ConfigurableFileCollection
 
   @get:Classpath
@@ -68,6 +73,7 @@ abstract class ExportSqliteMagicReleaseSchema : DefaultTask() {
         spec.classpath(
           classJars.get().map(RegularFile::getAsFile),
           classDirectories.get().map(Directory::getAsFile),
+          dependencyClasspath,
           bootClasspath,
           toolingClasspath
         )
@@ -111,8 +117,9 @@ abstract class PrepareSqliteMagicMigrationTests : DefaultTask() {
 
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
-  val committedInputs: List<File>
-    get() = listOf(releaseDirectory.get().asFile.resolve("manifest.json")) + retainedResources().values
+  val committedInputs: FileTree
+    get() = releaseDirectory.asFileTree.matching { it.include("manifest.json", "**/*.struct") } +
+        assetsDirectory.asFileTree.matching { it.include("**/*.sql") }
 
   @TaskAction
   fun prepare() {
@@ -128,12 +135,13 @@ abstract class PrepareSqliteMagicMigrationTests : DefaultTask() {
     )
     val targetRoot = resourceDirectory.resolve(namespace)
     check(targetRoot.mkdirs())
-    val manifestFile = releaseDirectory.get().asFile.resolve("manifest.json")
-    if (manifestFile.isFile) manifestFile.copyTo(targetRoot.resolve("manifest.json"))
-    retainedResources().forEach { (name, file) ->
-      val destination = targetRoot.resolve(name)
-      check(destination.parentFile.isDirectory || destination.parentFile.mkdirs())
-      file.copyTo(destination)
+    committedInputs.visit { entry ->
+      if (entry.isDirectory) return@visit
+      val root = when (entry.file.extension) {
+        "struct" -> targetRoot.resolve("schemas")
+        else -> targetRoot
+      }
+      entry.file.copyTo(root.resolve(entry.relativePath.pathString))
     }
     compiledSchema.get().asFile.copyTo(targetRoot.resolve("current.schema.json"))
     val descriptor = sourceRoot.resolve("com/siimkinks/sqlitemagic/SqliteMagicMigrationDatabase.kt")
@@ -147,21 +155,6 @@ abstract class PrepareSqliteMagicMigrationTests : DefaultTask() {
         migrationTaskPath = migrationTaskPath.get()
       )
     )
-  }
-
-  // Inventory directories without parsing the manifest, so malformed evidence cannot block unrelated test compilation.
-  // Added and restored files change this input collection and invalidate cached resources.
-  private fun retainedResources(): Map<String, File> {
-    val releases = releaseDirectory.get().asFile
-    val assets = assetsDirectory.get().asFile
-    val schemas = releases
-      .walkTopDown()
-      .filter { it.isFile && it.extension == "struct" }
-      .associateBy { "schemas/${it.relativeTo(releases).invariantSeparatorsPath}" }
-    val scripts = assets.walkTopDown()
-      .filter { it.isFile && it.extension == "sql" }
-      .associateBy { it.relativeTo(assets).invariantSeparatorsPath }
-    return schemas + scripts
   }
 }
 
@@ -180,8 +173,8 @@ abstract class SqliteMagicReleaseTask : DefaultTask() {
   @get:Optional
   abstract val selectedRelease: Property<String>
 
-  @get:Input
-  abstract val assetsBuildType: Property<String>
+  @get:Internal
+  abstract val scriptsDirectory: DirectoryProperty
 
   @get:Internal
   abstract val assetsDirectory: DirectoryProperty
@@ -215,7 +208,7 @@ abstract class SqliteMagicReleaseTask : DefaultTask() {
     val missingFiles = (currentStructures.files + databaseVersionFile.get().asFile).filterNot(File::isFile)
     check(missingFiles.isEmpty()) {
       "Missing generated SqliteMagic metadata: ${missingFiles.joinToString()}. " +
-          "Run ${path.substringBeforeLast(':')}:cleanSqliteMagicMetadata, then rerun $path " +
+          "Run cleanSqliteMagicMetadata, then rerun $path " +
           "to rebuild KSP metadata for the application and configured schema submodules."
     }
   }
@@ -228,11 +221,10 @@ abstract class SqliteMagicReleaseTask : DefaultTask() {
 
   protected fun currentStructureFiles() = currentStructures.files.sortedBy(File::getName)
 
-  protected fun evidenceAssetsDirectory() = assetsDirectory.orNull?.asFile
-    ?: projectDirectory
-      .get()
-      .asFile
-      .resolve("src/${assetsBuildType.get()}/assets")
+  protected fun evidenceAssetsDirectory(): File = assetsDirectory
+    .orElse(scriptsDirectory)
+    .get()
+    .asFile
 }
 
 @DisableCachingByDefault(because = "Explicitly publishes reviewed release evidence into consumer source directories")
@@ -243,9 +235,8 @@ abstract class PublishSqliteMagicRelease : SqliteMagicReleaseTask() {
     val compiledRelease = compiledRelease()
     checkGeneratedMetadata()
     ReleaseMigrationCoordinator.migrate(
-      projectDir = projectDirectory.get().asFile,
       databaseDirectory = databaseDirectory.get().asFile,
-      variantName = assetsBuildType.get(),
+      scriptsDirectory = scriptsDirectory.get().asFile,
       databaseVersion = databaseVersion(),
       currentStructureFiles = currentStructureFiles(),
       compiledRelease = compiledRelease,
@@ -268,7 +259,7 @@ abstract class PreviewSqliteMagicReleaseMigration : SqliteMagicReleaseTask() {
     val preview = ReleaseMigrationCoordinator.preview(
       projectDir = projectDirectory.get().asFile,
       databaseDirectory = databaseDirectory.get().asFile,
-      variantName = assetsBuildType.get(),
+      scriptsDirectory = scriptsDirectory.get().asFile,
       databaseVersion = databaseVersion(),
       currentStructureFiles = currentStructureFiles(),
       compiledRelease = compiledRelease,
@@ -287,21 +278,13 @@ abstract class PreviewSqliteMagicReleaseMigration : SqliteMagicReleaseTask() {
   }
 }
 
-@DisableCachingByDefault(because = "Publishes mutable current compiler structures shared by the configured modules")
-abstract class PublishSqliteMagicStructures : DefaultTask() {
-  @get:InputFiles
-  @get:PathSensitive(PathSensitivity.RELATIVE)
-  abstract val stagedDirectories: ConfigurableFileCollection
-
-  @get:Internal
-  abstract val destinationDirectory: DirectoryProperty
-
-  @TaskAction
-  fun publish() = publishStagedStructures(
-    stagedDirectories = stagedDirectories.files.toList(),
-    destination = destinationDirectory.get().asFile
-  )
-}
+internal fun Task.skipInSubmodule(structureStagingDirectory: File) =
+  onlyIf("only the module with @Database has releases") {
+    structureStagingDirectory
+      .list()
+      .orEmpty()
+      .none { it.startsWith("latest_") }
+  }
 
 internal fun migrationResourceRoot(
   databaseId: String,
@@ -315,10 +298,10 @@ internal fun migrationResourceRoot(
   return "sqlitemagic/migrations/${encode(databaseId)}/${encode(releaseVariant)}/"
 }
 
-private fun readUtf8(file: File) = MigrationScriptValidation.readUtf8(file.inputStream())
+internal fun readUtf8(file: File) = MigrationScriptValidation.readUtf8(file.inputStream())
 private fun readSchema(file: File): ReleaseSchemaSnapshot = MigrationMetadataJson.readSchema(readUtf8(file))
 
-private fun kotlinLiteral(value: String) = buildString {
+internal fun kotlinLiteral(value: String) = buildString {
   append('"')
   value.forEach { character ->
     when (character) {

@@ -25,5 +25,4 @@ android {
 
 sqlitemagic {
   publicKotlinExtensionFunctions = true
-  mainModulePath = "app/"
 }

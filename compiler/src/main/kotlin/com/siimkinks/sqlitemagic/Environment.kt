@@ -11,10 +11,10 @@ import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MAIN_MODULE_PATH
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PUBLIC_EXTENSIONS
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_SHARED
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_INPUT_DIRS
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_OUTPUT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
@@ -177,7 +177,7 @@ internal class Environment(symbolProcessorEnvironment: SymbolProcessorEnvironmen
     val view = roundElement.view
     val previous = viewElements[view.typeKey]
     when {
-      viewElements[view.typeKey] == view -> return
+      previous == view -> return
       else -> {
         viewElements[view.typeKey] = view
         viewRoundElementsForCurrentRound += roundElement
@@ -192,7 +192,7 @@ internal class Environment(symbolProcessorEnvironment: SymbolProcessorEnvironmen
   fun addIndexElement(roundElement: IndexRoundElement) {
     val index = roundElement.index
     val key = index.normalizedKey
-    when (val existing = indexElements[key]) {
+    when (indexElements[key]) {
       null -> {
         indexElements[key] = index
         indexRoundElementsForCurrentRound += roundElement
@@ -222,12 +222,12 @@ internal data class CompilerOptions(
   val migrateDebug: Boolean,
   val projectDir: String?,
   val variantName: String?,
-  val mainModulePath: String?,
   val structureInputDirectories: List<String> = emptyList(),
   val structureOutputDirectory: String? = null,
   val incrementalStateDirectory: String? = null,
   val librariesFingerprint: String? = null,
   val publicExtensions: Boolean,
+  val isShared: Boolean = false
 ) {
   companion object {
     fun from(options: Map<String, String>) = CompilerOptions(
@@ -242,7 +242,6 @@ internal data class CompilerOptions(
         ?: true,
       projectDir = options[OPTION_PROJECT_DIR].takeUnless(String?::isNullOrEmpty),
       variantName = options[OPTION_VARIANT_NAME].takeUnless(String?::isNullOrEmpty),
-      mainModulePath = options[OPTION_MAIN_MODULE_PATH].takeUnless(String?::isNullOrEmpty),
       structureInputDirectories = options[OPTION_STRUCTURE_INPUT_DIRS]
         ?.split(File.pathSeparator)
         ?.filter(String::isNotEmpty)
@@ -253,6 +252,7 @@ internal data class CompilerOptions(
         .takeUnless(String?::isNullOrEmpty),
       librariesFingerprint = options[OPTION_LIBRARIES_FINGERPRINT],
       publicExtensions = options[OPTION_PUBLIC_EXTENSIONS].toBoolean(),
+      isShared = options[OPTION_SHARED].toBoolean()
     )
   }
 }

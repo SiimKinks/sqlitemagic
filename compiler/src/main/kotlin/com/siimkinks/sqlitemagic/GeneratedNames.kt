@@ -6,11 +6,13 @@ internal object GeneratedNames {
 
   const val CLASS_NAME_MAIN_GENERATED_CLASSES_MANAGER = "SqliteMagicDatabase"
   const val CLASS_NAME_GENERATED_CLASSES_MANAGER = "GeneratedClassesManager"
+  const val CLASS_NAME_SUFFIX_MIGRATION_SCRIPTS = "Scripts"
   const val CLASS_MODEL_DAO = "Dao"
   const val CLASS_TABLE_STRUCTURE = "Table"
   const val CLASS_RELATIONSHIP_ID_ENCODINGS = "RelationshipIdEncodings"
 
   const val PROPERTY_DB_VERSION = "dbVersion"
+  const val PROPERTY_DEBUG_DB_VERSION = "debugDbVersion"
   const val PROPERTY_DB_NAME = "dbName"
   const val PROPERTY_SUBMODULE_NAMES = "submoduleNames"
   const val PROPERTY_IS_DEBUG = "isDebug"
@@ -67,4 +69,5 @@ internal object GeneratedNames {
   const val METHOD_COLLECT_GENERATED_VIEWS = "collectGeneratedViews"
   const val METHOD_CREATE_SCHEMA_INDEXES = "createSchemaIndexes"
   const val METHOD_COLLECT_FOREIGN_KEYS = "collectForeignKeys"
+  const val METHOD_MIGRATION_SCRIPT = "migrationScript"
 }

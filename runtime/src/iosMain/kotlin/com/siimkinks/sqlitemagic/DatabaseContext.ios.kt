@@ -7,6 +7,7 @@ import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
+import kotlin.experimental.ExperimentalNativeApi
 
 actual open class DatabaseContext internal constructor(
   internal val directory: String
@@ -40,3 +41,6 @@ internal actual fun DatabaseContext.databasePath(name: String): String {
 }
 
 internal actual fun DatabaseContext.migrationScripts() = MigrationScripts { null }
+
+@OptIn(ExperimentalNativeApi::class)
+internal actual fun DatabaseContext.isDebuggable() = Platform.isDebugBinary

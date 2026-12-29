@@ -19,9 +19,8 @@ internal class DatabaseStateTest {
       name = "debug migrations of a module with staged structures",
       variantOptions = { copy(structureInputDirectories = listOf("$projectDir/staged")) },
       expected = setOf(
-        "db/latest.struct",
+        "db/latest-debug.struct",
         "db/latest_debug.version",
-        "db/feature.changed",
         "src/debug/assets/1001.sql",
         "staged/latest_feature.struct"
       )
@@ -38,9 +37,36 @@ internal class DatabaseStateTest {
       expected = setOf("staged/latest_feature.struct")
     ),
     StateCase(
+      name = "submodule",
+      variantOptions = {
+        copy(
+          migrateDebug = false,
+          structureOutputDirectory = "$projectDir/staged"
+        )
+      },
+      expected = setOf("staged/latest_feature.struct")
+    ),
+    StateCase(
+      name = "shared module",
+      variantOptions = {
+        copy(
+          isDebugVariant = false,
+          variantName = "shared",
+          isShared = true,
+          structureInputDirectories = listOf("$projectDir/staged")
+        )
+      },
+      expected = setOf(
+        "db/latest-shared.struct",
+        "db/latest_shared.version",
+        "db/debug/1001.sql",
+        "staged/latest_feature.struct"
+      )
+    ),
+    StateCase(
       name = "module without staged structures",
       variantOptions = { copy(migrateDebug = false) },
-      expected = setOf("db/latest_feature.struct")
+      expected = emptySet()
     )
   ).map { case ->
     dynamicTest(case.name) {
@@ -78,12 +104,14 @@ internal class DatabaseStateTest {
 
   private companion object {
     val FILES = listOf(
-      "db/latest.struct",
+      "db/latest-debug.struct",
+      "db/latest-shared.struct",
       "db/latest_debug.version",
-      "db/latest_paid.version",
+      "db/latest_shared.version",
       "db/latest_feature.struct",
-      "db/feature.changed",
       "db/notes.txt",
+      "db/debug/1001.sql",
+      "db/migrations/2.sql",
       "src/debug/assets/1001.sql",
       "src/debug/assets/seed.json",
       "src/release/assets/2.sql",

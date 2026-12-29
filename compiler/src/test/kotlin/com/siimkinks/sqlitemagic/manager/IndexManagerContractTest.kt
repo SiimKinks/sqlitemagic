@@ -185,7 +185,7 @@ internal class IndexManagerContractTest {
     assertThat(temporaryDirectory.resolve("db/latest_debug.version").exists()).isFalse()
     assertThat(temporaryDirectory.resolve("src/debug/assets/1001.sql").exists()).isFalse()
     temporaryDirectory
-      .resolve("db/latest.struct")
+      .resolve("db/latest-debug.struct")
       .readText()
       .assertContains(
         """"temporaryTables"""",
@@ -197,21 +197,20 @@ internal class IndexManagerContractTest {
 
   @Test
   fun `publishes the current submodule structure when automatic debug migration is disabled`() {
-    val mainDirectory = temporaryDirectory.resolve("main")
-    val submoduleDirectory = temporaryDirectory.resolve("feature")
+    val stagedDirectory = temporaryDirectory.resolve("staged")
 
     compiler
       .compile(
         indexedSubmodule(),
         kspOptions = debugMigrationOptions(
-          projectDirectory = submoduleDirectory,
+          projectDirectory = temporaryDirectory.resolve("feature"),
           migrateDebug = false,
-          mainModuleDirectory = mainDirectory
+          structureOutputDirectory = stagedDirectory
         )
       )
       .isOk()
 
-    val publishedStructure = mainDirectory.resolve("db/latest_feature.struct")
+    val publishedStructure = stagedDirectory.resolve("latest_feature.struct")
     assertThat(publishedStructure.exists()).isTrue()
     publishedStructure
       .readText()

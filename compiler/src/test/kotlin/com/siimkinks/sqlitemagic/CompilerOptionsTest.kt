@@ -6,10 +6,10 @@ import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MAIN_MODULE_PATH
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PUBLIC_EXTENSIONS
+import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_SHARED
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_INPUT_DIRS
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_OUTPUT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
@@ -29,7 +29,6 @@ internal class CompilerOptionsTest {
         OPTION_MIGRATE_DEBUG to "false",
         OPTION_PROJECT_DIR to "/project",
         OPTION_VARIANT_NAME to "demoDebug",
-        OPTION_MAIN_MODULE_PATH to "/main",
         OPTION_STRUCTURE_INPUT_DIRS to listOf(
           "/staged/one",
           "/staged/two"
@@ -37,7 +36,8 @@ internal class CompilerOptionsTest {
         OPTION_STRUCTURE_OUTPUT_DIR to "/staged/output",
         OPTION_INCREMENTAL_STATE_DIR to "/caches/sqlitemagic",
         OPTION_LIBRARIES_FINGERPRINT to "fingerprint",
-        OPTION_PUBLIC_EXTENSIONS to "true"
+        OPTION_PUBLIC_EXTENSIONS to "true",
+        OPTION_SHARED to "true"
       )
     )
 
@@ -50,7 +50,6 @@ internal class CompilerOptionsTest {
         migrateDebug = false,
         projectDir = "/project",
         variantName = "demoDebug",
-        mainModulePath = "/main",
         structureInputDirectories = listOf(
           "/staged/one",
           "/staged/two"
@@ -58,7 +57,8 @@ internal class CompilerOptionsTest {
         structureOutputDirectory = "/staged/output",
         incrementalStateDirectory = "/caches/sqlitemagic",
         librariesFingerprint = "fingerprint",
-        publicExtensions = true
+        publicExtensions = true,
+        isShared = true
       )
     )
   }
@@ -74,7 +74,6 @@ internal class CompilerOptionsTest {
         migrateDebug = true,
         projectDir = null,
         variantName = null,
-        mainModulePath = null,
         structureInputDirectories = emptyList(),
         structureOutputDirectory = null,
         publicExtensions = false

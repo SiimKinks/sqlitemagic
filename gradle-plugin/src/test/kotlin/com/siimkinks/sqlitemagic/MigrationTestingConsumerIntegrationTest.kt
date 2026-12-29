@@ -162,7 +162,7 @@ internal class MigrationTestingConsumerIntegrationTest {
         )
         val cleanup = run(
           project = project,
-          arguments = listOf(":app:cleanSqliteMagicMetadata", "--configuration-cache")
+          arguments = listOf("cleanSqliteMagicMetadata", "--configuration-cache")
         )
         assertThat(cleanup.task(":submodule:cleanSqliteMagicMetadata")?.outcome).isEqualTo(SUCCESS)
         val adoptionArguments = listOf(":app:generateSqliteMagicMigrationManifest", "--configuration-cache")

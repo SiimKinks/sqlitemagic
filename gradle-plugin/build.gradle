@@ -43,6 +43,7 @@ dependencies {
   compileOnly gradleApi()
   compileOnly libs.android.gradle
   compileOnly libs.ksp.gradle.plugin
+  compileOnly libs.kotlin.gradle.plugin.api
 
   implementation project(':compiler')
   implementation project(':runtime')

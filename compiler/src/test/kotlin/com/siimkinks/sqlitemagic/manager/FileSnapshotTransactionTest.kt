@@ -25,19 +25,7 @@ internal class FileSnapshotTransactionTest {
     transaction.restore(IOException("publication failed"))
 
     assertThat(first).isSameInstanceAs(second)
-    assertThat(first.text).isEqualTo("first\n")
     assertThat(file.readBytes()).isEqualTo(original)
-  }
-
-  @Test
-  fun `snapshot lines follow buffered file reading for terminated and blank lines`() {
-    val file = temporaryDirectory.resolve("lines.txt").toFile()
-    val transaction = FileSnapshotTransaction()
-    file.writeText("first\n\nlast\n")
-
-    assertThat(transaction.snapshot(file).readLines())
-      .containsExactly("first", "", "last")
-      .inOrder()
   }
 
   @Test

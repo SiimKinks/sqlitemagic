@@ -92,7 +92,8 @@ internal class PersistentViewStructurePublicationTest {
       currentStructure = current,
       previousStructure = previous,
       outputStructureFile = structureFile.toFile(),
-      migrationOutputFile = sqlFile.toFile()
+      migrationOutputFile = sqlFile.toFile(),
+      transaction = FileSnapshotTransaction()
     ).migrate()
 
     assertThat(migrationHappened).isTrue()

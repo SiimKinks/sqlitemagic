@@ -420,15 +420,19 @@ public abstract interface class com/siimkinks/sqlitemagic/GeneratedDatabase {
 	public fun createTemporarySchema (Landroidx/sqlite/SQLiteConnection;)V
 	public abstract fun getDbName ()Ljava/lang/String;
 	public abstract fun getDbVersion ()I
+	public fun getDebugDbVersion ()Ljava/lang/Integer;
 	public abstract fun getNrOfTables (Ljava/lang/String;)I
 	public abstract fun getSubmoduleNames ()[Ljava/lang/String;
 	public abstract fun isDebug ()Z
 	public abstract fun migrateViews (Landroidx/sqlite/SQLiteConnection;)V
+	public fun migrationScript (Ljava/lang/String;Z)Ljava/util/List;
 }
 
 public final class com/siimkinks/sqlitemagic/GeneratedDatabase$DefaultImpls {
 	public static fun collectForeignKeys (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/util/List;)V
 	public static fun createTemporarySchema (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Landroidx/sqlite/SQLiteConnection;)V
+	public static fun getDebugDbVersion (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;)Ljava/lang/Integer;
+	public static fun migrationScript (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/lang/String;Z)Ljava/util/List;
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/GroupClause : com/siimkinks/sqlitemagic/ClauseHost {

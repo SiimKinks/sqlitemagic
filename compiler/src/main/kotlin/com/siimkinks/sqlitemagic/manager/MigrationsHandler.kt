@@ -7,8 +7,7 @@ internal class MigrationsHandler(
   private val previousStructure: DatabaseStructure?,
   private val outputStructureFile: File,
   private val migrationOutputFile: File,
-  private val pendingMigrationStatements: List<String> = emptyList(),
-  private val externalTransaction: FileSnapshotTransaction? = null,
+  private val transaction: FileSnapshotTransaction,
   private val warn: (String) -> Unit = {}
 ) {
   fun migrate(): Boolean {
@@ -18,15 +17,24 @@ internal class MigrationsHandler(
         current = currentStructure
       )
     }
-    MigrationArtifactsPublisher(
-      structureFile = outputStructureFile,
-      migrationFile = migrationOutputFile,
-      externalTransaction = externalTransaction
-    ).publish(
-      structure = currentStructure,
-      migrationStatements = pendingMigrationStatements + migration?.statements.orEmpty()
+    transaction.writeTextIfChanged(
+      file = outputStructureFile,
+      text = DatabaseStructureJson.write(currentStructure)
     )
+    val statements = migration?.statements.orEmpty()
+    when {
+      statements.isNotEmpty() -> transaction.writeTextIfChanged(
+        file = migrationOutputFile,
+        text = migrationScript(statements)
+      )
+      migrationOutputFile.isFile -> transaction.delete(migrationOutputFile)
+    }
     migration?.warnings?.forEach(warn)
     return migration?.diff?.hasPersistentChanges == true
   }
 }
+
+internal fun migrationScript(lines: List<String>) = lines.joinToString(
+  separator = "\n",
+  postfix = "\n"
+)

@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic.manager
 
-import java.io.BufferedReader
 import java.io.File
 
 internal class FileSnapshotTransaction {
@@ -32,6 +31,13 @@ internal class FileSnapshotTransaction {
     file.writeBytes(desiredBytes)
   }
 
+  fun delete(file: File) {
+    track(file)
+    check(file.delete()) {
+      "Failed to remove stale SqliteMagic file ${file.absolutePath}"
+    }
+  }
+
   fun restore(originalFailure: Exception) {
     mutationTargets
       .toList()
@@ -57,15 +63,8 @@ internal class FileSnapshotTransaction {
     private val bytes: ByteArray?
   ) {
     val isRegularFile = bytes != null
-    val text by lazy { bytes?.toString(Charsets.UTF_8) }
 
     fun matchesBytes(other: ByteArray) = bytes?.contentEquals(other) == true
-
-    fun readLines() = text
-      ?.reader()
-      ?.buffered()
-      ?.use(BufferedReader::readLines)
-      .orEmpty()
 
     fun restoreTo(file: File) = file.writeBytes(checkNotNull(bytes))
   }

@@ -120,7 +120,7 @@ internal class IndexStructureContractTest {
     val mainDirectory = temporaryDirectory.resolve("main")
     writeStructure(
       file = mainDirectory.resolve("db/latest_feature.struct"),
-      json = structureJson()
+      json = DatabaseStructureJson.write(databaseStructure("feature_items"))
     )
     writeStructure(
       file = mainDirectory.resolve("db/latest_unrelated.struct"),
@@ -142,11 +142,16 @@ internal class IndexStructureContractTest {
         mainDatabaseWithSharedTable(),
         kspOptions = debugMigrationOptions(
           projectDirectory = mainDirectory,
+          migrateDebug = false,
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(mainDirectory.resolve("db"))
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)
       )
       .isOk()
+    val staged = checkNotNull(DatabaseStructureJson.read(mainDirectory.resolve("output/latest.struct").toFile()))
+    assertThat(staged.tables.keys).contains("feature_items")
+    assertThat(staged.indices.keys).doesNotContain("Shared")
   }
 
   @Test
@@ -287,11 +292,12 @@ internal class IndexStructureContractTest {
   }
 
   private fun migrateRelease() = ReleaseMigrationCoordinator.migrate(
-    projectDir = temporaryDirectory.toFile(),
     databaseDirectory = temporaryDirectory
       .resolve("db")
       .toFile(),
-    variantName = "release",
+    scriptsDirectory = temporaryDirectory
+      .resolve("src/release/assets")
+      .toFile(),
     databaseVersion = 1
   )
 

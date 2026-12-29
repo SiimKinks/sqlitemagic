@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic.manager
 
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.siimkinks.sqlitemagic.Const.GENERATION_COMMENT
+import com.siimkinks.sqlitemagic.GeneratedNames.CLASS_NAME_SUFFIX_MIGRATION_SCRIPTS
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_GENERATED_VIEW
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_TABLE_SCHEMA
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_APPLY_SCHEMA_PRAGMAS
@@ -15,8 +16,10 @@ import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CREATE_SCHEMA_TABLES
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_CREATE_TEMPORARY_SCHEMA
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_GET_NR_OF_TABLES
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_MIGRATE_VIEWS
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_MIGRATION_SCRIPT
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_DB_NAME
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_DB_VERSION
+import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_DEBUG_DB_VERSION
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_IS_DEBUG
 import com.siimkinks.sqlitemagic.GeneratedNames.PROPERTY_SUBMODULE_NAMES
 import com.siimkinks.sqlitemagic.WriterTypes.EXEC_SQL
@@ -46,6 +49,7 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.INT
+import com.squareup.kotlinpoet.LIST
 import com.squareup.kotlinpoet.KModifier.CONST
 import com.squareup.kotlinpoet.KModifier.OVERRIDE
 import com.squareup.kotlinpoet.KModifier.PUBLIC
@@ -107,11 +111,15 @@ internal class GenClassesManagerWriter(
           }
         }
         .addFunction(getNrOfTables())
+        .apply {
+          if (isShared && !isSubmodule) addFunction(migrationScript())
+        }
         .addTablePositions(database)
         .apply {
           if (!isSubmodule) {
             addProperty(submoduleNames())
             addProperty(dbVersion())
+            debugVersion?.let { addProperty(debugDbVersion(it)) }
             addProperty(dbName())
             addProperty(debug())
           }
@@ -335,6 +343,17 @@ internal class GenClassesManagerWriter(
     }
     .build()
 
+  private fun GeneratedDatabaseElement.migrationScript() = databaseFunction(METHOD_MIGRATION_SCRIPT)
+    .addParameter(name = "name", type = STRING)
+    .addParameter(name = "isDebug", type = BOOLEAN)
+    .returns(LIST.parameterizedBy(STRING).copy(nullable = true))
+    .addStatement(
+      "return %T.%N(name, isDebug)",
+      className.peerClass(className.simpleName + CLASS_NAME_SUFFIX_MIGRATION_SCRIPTS),
+      METHOD_MIGRATION_SCRIPT
+    )
+    .build()
+
   private fun GeneratedDatabaseElement.submoduleNames() = PropertySpec
     .builder(name = PROPERTY_SUBMODULE_NAMES, type = STRING_ARRAY.copy(nullable = true))
     .addModifiers(OVERRIDE)
@@ -361,6 +380,12 @@ internal class GenClassesManagerWriter(
     .builder(name = PROPERTY_DB_VERSION, type = INT)
     .addModifiers(OVERRIDE)
     .initializer("%L", databaseVersion)
+    .build()
+
+  private fun debugDbVersion(version: Int) = PropertySpec
+    .builder(name = PROPERTY_DEBUG_DB_VERSION, type = INT)
+    .addModifiers(OVERRIDE)
+    .initializer("%L", version)
     .build()
 
   private fun GeneratedDatabaseElement.dbName() = PropertySpec

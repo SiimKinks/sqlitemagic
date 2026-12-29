@@ -12,6 +12,10 @@ interface GeneratedDatabase {
   @InternalSqliteMagicApi
   val dbVersion: Int
 
+  /** Debug version of a shared database, or null when the application should use [dbVersion]. */
+  @InternalSqliteMagicApi
+  val debugDbVersion: Int? get() = null
+
   @InternalSqliteMagicApi
   val submoduleNames: Array<String>?
 
@@ -38,4 +42,14 @@ interface GeneratedDatabase {
 
   @InternalSqliteMagicApi
   fun getNrOfTables(moduleName: String?): Int
+
+  /**
+   * Read a migration script embedded in this database.
+   *
+   * @param name Script file name, including the `.sql` extension
+   * @param isDebug Whether to read the debug history
+   * @return Script lines in execution order, or null when the script is absent
+   */
+  @InternalSqliteMagicApi
+  fun migrationScript(name: String, isDebug: Boolean): List<String>? = null
 }

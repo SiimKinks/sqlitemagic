@@ -13,16 +13,24 @@ internal data class DebugMigrationConfiguration(
   val enabled: Boolean,
   val projectDir: String?,
   val variantName: String?,
-  val mainModulePath: String?,
-  val structureOutputDirectory: String?
+  val structureOutputDirectory: String?,
+  val isShared: Boolean
 ) {
+  val baselinePath get() = "db/latest-$variantName.struct"
+  val versionPath get() = "db/latest_$variantName.version"
+  val scriptsPath
+    get() = when {
+      isShared -> "db/debug"
+      else -> "src/$variantName/assets"
+    }
+
   companion object {
     fun from(options: CompilerOptions) = DebugMigrationConfiguration(
-      enabled = options.isDebugVariant && options.migrateDebug,
+      enabled = (options.isDebugVariant || options.isShared) && options.migrateDebug,
       projectDir = options.projectDir,
       variantName = options.variantName,
-      mainModulePath = options.mainModulePath,
-      structureOutputDirectory = options.structureOutputDirectory
+      structureOutputDirectory = options.structureOutputDirectory,
+      isShared = options.isShared
     )
   }
 }
@@ -36,280 +44,169 @@ internal data class DebugMigrationOutcome(
   }
 }
 
-private data class DebugMigrationPublication(
-  val outcome: DebugMigrationOutcome,
-  val nextDatabaseVersion: Int,
-  val latestMigrationVersion: Int,
-  val changedMarkers: List<File>
-)
-
 internal class DebugMigrationCoordinator(
   private val configuration: DebugMigrationConfiguration,
   private val logger: KSPLogger
 ) {
   fun handle(
     database: GeneratedDatabaseElement,
-    currentStructure: DatabaseStructure,
+    structure: DatabaseStructure,
     completion: (DebugMigrationOutcome) -> Unit = {}
   ): DebugMigrationOutcome {
-    if (!configuration.enabled) {
-      val transaction = FileSnapshotTransaction()
-      try {
-        when {
-          database.isSubmodule -> submoduleStructureDirectory()
-            ?.let { structureDirectory ->
-              persistSubmoduleState(
-                structureDirectory = structureDirectory,
-                submoduleName = checkNotNull(database.submoduleName),
-                structure = currentStructure,
-                migrationHappened = false,
-                replaceExistingStructures = configuration.structureOutputDirectory != null,
-                snapshots = transaction
-              )
-            }
-          configuration.structureOutputDirectory != null -> {
-            transaction.writeTextIfChanged(
-              file = File(configuration.structureOutputDirectory, "latest.struct"),
-              text = DatabaseStructureJson.write(currentStructure)
-            )
-            transaction.writeTextIfChanged(
-              file = File(configuration.structureOutputDirectory, "latest.version"),
-              text = database.databaseVersion.toString()
-            )
-          }
-        }
-        completion(NO_DATABASE_VERSION_OVERRIDE)
-      } catch (exception: Exception) {
-        transaction.restore(exception)
-        throw exception
-      }
+    if (database.isSubmodule || !configuration.enabled) {
+      stageStructure(
+        database = database,
+        structure = structure,
+        completion = { completion(NO_DATABASE_VERSION_OVERRIDE) }
+      )
       return NO_DATABASE_VERSION_OVERRIDE
     }
 
     val projectDir = configuration.projectDir
-    val variantName = configuration.variantName
-    if (projectDir == null || variantName == null) {
+    if (projectDir == null || configuration.variantName == null) {
       logger.warn("Skipping automatic debug migrations: project directory and variant name are required")
       completion(NO_DATABASE_VERSION_OVERRIDE)
       return NO_DATABASE_VERSION_OVERRIDE
     }
 
-    val transaction = FileSnapshotTransaction()
-    val publication = try {
-      val latestDatabaseVersion = readLatestDebugVersion(
-        projectDir = projectDir,
-        mainModulePath = configuration.mainModulePath,
-        variantName = variantName,
-        isSubmodule = database.isSubmodule,
-        transaction = transaction
+    if (configuration.isShared) {
+      stageStructure(
+        database = database,
+        structure = structure
       )
-      val nextDatabaseVersion = latestDatabaseVersion + 1
-      val structureFile = File(projectDir, "db/latest.struct")
-      val migrationFileName = when (val submoduleName = database.submoduleName) {
-        null -> "$nextDatabaseVersion.sql"
-        else -> "$submoduleName$nextDatabaseVersion.sql"
-      }
-      val migrationFile = File(projectDir, "src/$variantName/assets/$migrationFileName")
-      val versionFile = File(projectDir, "db/latest_$variantName.version")
-      val changedMarkers = when {
-        database.isSubmodule -> emptyList()
-        else -> submoduleChangeMarkers(projectDir)
-      }
-      val pendingMigrationStatements = when {
-        database.isSubmodule -> transaction
-          .snapshot(migrationFile)
-          .readLines()
-        else -> emptyList()
-      }
-      val migrationHappened = MigrationsHandler(
-        currentStructure = currentStructure,
-        previousStructure = transaction
-          .snapshot(structureFile)
-          .text
-          ?.let {
-            runCatching {
-              DatabaseStructureJson.read(it)
-            }.getOrNull()
-          },
-        outputStructureFile = structureFile,
-        migrationOutputFile = migrationFile,
-        pendingMigrationStatements = pendingMigrationStatements,
-        externalTransaction = transaction,
-        warn = logger::warn
-      ).migrate()
-      val outcome = when (val submoduleName = database.submoduleName) {
-        null -> when {
-          migrationHappened || changedMarkers.isNotEmpty() -> {
-            writeMainModuleDebugVersion(
-              file = versionFile,
-              version = nextDatabaseVersion,
-              transaction = transaction
-            )
-            DebugMigrationOutcome(databaseVersionOverride = nextDatabaseVersion)
-          }
-          else -> DebugMigrationOutcome(databaseVersionOverride = latestDatabaseVersion)
-        }
-        else -> {
-          submoduleStructureDirectory()?.let { structureDirectory ->
-            persistSubmoduleState(
-              structureDirectory = structureDirectory,
-              submoduleName = submoduleName,
-              structure = currentStructure,
-              migrationHappened = migrationHappened && configuration.structureOutputDirectory == null,
-              replaceExistingStructures = configuration.structureOutputDirectory != null,
-              snapshots = transaction
-            )
-          }
-          NO_DATABASE_VERSION_OVERRIDE
-        }
-      }
-      DebugMigrationPublication(
-        outcome = outcome,
-        nextDatabaseVersion = nextDatabaseVersion,
-        latestMigrationVersion = outcome.databaseVersionOverride ?: when {
-          migrationHappened || pendingMigrationStatements.isNotEmpty() -> nextDatabaseVersion
-          else -> latestDatabaseVersion
-        },
-        changedMarkers = changedMarkers
+    }
+    val scriptsDirectory = File(projectDir, configuration.scriptsPath)
+    val transaction = FileSnapshotTransaction()
+    val databaseVersion = try {
+      migrate(
+        projectDir = projectDir,
+        scriptsDirectory = scriptsDirectory,
+        database = database,
+        structure = structure,
+        transaction = transaction
       )
     } catch (exception: Exception) {
       transaction.restore(exception)
       logger.warn("Failed to automatically migrate database: ${exception.message}")
       return DebugMigrationOutcome(isFailed = true).also(completion)
     }
+    val outcome = DebugMigrationOutcome(databaseVersionOverride = databaseVersion)
     try {
-      completion(publication.outcome)
-      if (!database.isSubmodule && publication.outcome.databaseVersionOverride == publication.nextDatabaseVersion) {
-        publication.changedMarkers.forEach { marker ->
-          transaction.track(marker)
-          check(marker.delete()) {
-            "Failed to remove consumed SqliteMagic submodule change marker ${marker.absolutePath}"
-          }
-        }
-      }
-      pruneDebugMigrationHistory(
-        assetsDirectory = File(projectDir, "src/$variantName/assets"),
-        submoduleName = database.submoduleName,
-        latestVersion = publication.latestMigrationVersion,
-        transaction = transaction
-      )
+      completion(outcome)
     } catch (exception: Exception) {
       transaction.restore(exception)
       throw exception
     }
-    return publication.outcome
+    pruneDebugMigrationHistory(
+      scriptsDirectory = scriptsDirectory,
+      latestVersion = databaseVersion
+    )
+    return outcome
   }
 
-  private fun submoduleStructureDirectory() = configuration
-    .structureOutputDirectory
-    ?.let(::File)
-    ?: configuration.mainModulePath?.let { File(it, "db") }
+  private fun migrate(
+    projectDir: String,
+    scriptsDirectory: File,
+    database: GeneratedDatabaseElement,
+    structure: DatabaseStructure,
+    transaction: FileSnapshotTransaction
+  ): Int {
+    val versionFile = File(projectDir, configuration.versionPath)
+    val latestVersion = versionFile
+      .takeIf(File::isFile)
+      ?.readText()
+      ?.toInt()
+      ?: INITIAL_DEBUG_DATABASE_VERSION
+    val nextVersion = latestVersion + 1
+    val baselineFile = File(projectDir, configuration.baselinePath)
+    val migrationHappened = MigrationsHandler(
+      currentStructure = structure,
+      previousStructure = when {
+        baselineFile.isFile -> DatabaseStructureJson.read(baselineFile)
+        else -> formerBaseline(
+          directory = File(projectDir, "db"),
+          database = database
+        )
+      },
+      outputStructureFile = baselineFile,
+      migrationOutputFile = scriptsDirectory.resolve("$nextVersion.sql"),
+      transaction = transaction,
+      warn = logger::warn
+    ).migrate()
+    if (!migrationHappened) return latestVersion
+    transaction.writeTextIfChanged(
+      file = versionFile,
+      text = nextVersion.toString()
+    )
+    return nextVersion
+  }
+
+  private fun stageStructure(
+    database: GeneratedDatabaseElement,
+    structure: DatabaseStructure,
+    completion: () -> Unit = {}
+  ) {
+    val transaction = FileSnapshotTransaction()
+    try {
+      configuration.structureOutputDirectory?.let { path ->
+        val directory = File(path)
+        val structureFile = directory.resolve(
+          database
+            .submoduleName
+            ?.let(::submoduleStructureFileName)
+            ?: "latest.struct"
+        )
+        directory
+          .listFiles()
+          .orEmpty()
+          .filter { it.isFile && it != structureFile && it.extension == "struct" }
+          .forEach(transaction::delete)
+        transaction.writeTextIfChanged(
+          file = structureFile,
+          text = DatabaseStructureJson.write(structure)
+        )
+        if (!database.isSubmodule) {
+          transaction.writeTextIfChanged(
+            file = directory.resolve("latest.version"),
+            text = database.databaseVersion.toString()
+          )
+        }
+      }
+      completion()
+    } catch (exception: Exception) {
+      transaction.restore(exception)
+      throw exception
+    }
+  }
 }
 
-private fun readLatestDebugVersion(
-  projectDir: String,
-  mainModulePath: String?,
-  variantName: String,
-  isSubmodule: Boolean,
-  transaction: FileSnapshotTransaction
-): Int {
-  val readFile = File(mainModulePath ?: projectDir, "db/latest_$variantName.version")
-  val writeFile = File(projectDir, "db/latest_$variantName.version")
-  val versionLines = when {
-    !isSubmodule && readFile == writeFile -> transaction
-      .snapshot(readFile)
-      .takeIf(FileSnapshotTransaction.Snapshot::isRegularFile)
-      ?.readLines()
-    else -> readFile
-      .takeIf(File::isFile)
-      ?.readLines()
+internal fun submoduleStructureFileName(name: String) = "latest_${name.lowercase(Locale.ROOT)}.struct"
+
+private fun formerBaseline(
+  directory: File,
+  database: GeneratedDatabaseElement
+): DatabaseStructure? {
+  val main = DatabaseStructureJson.read(directory.resolve("latest.struct")) ?: return null
+  val submodules = database.submodules.mapNotNull { module ->
+    DatabaseStructureJson.read(directory.resolve(submoduleStructureFileName(module.moduleName)))
   }
-  return versionLines
-    ?.last()
-    ?.toInt()
-    ?: INITIAL_DEBUG_DATABASE_VERSION
+  return aggregateStructures(listOf(main) + submodules)
 }
 
 private fun pruneDebugMigrationHistory(
-  assetsDirectory: File,
-  submoduleName: String?,
-  latestVersion: Int,
-  transaction: FileSnapshotTransaction
+  scriptsDirectory: File,
+  latestVersion: Int
 ) {
-  val prefix = submoduleName.orEmpty()
   val lastExpiredVersion = latestVersion - DEBUG_MIGRATION_HISTORY_LIMIT
-  assetsDirectory
+  scriptsDirectory
     .listFiles()
     .orEmpty()
     .filter { file ->
-      val version = file.nameWithoutExtension
-        .removePrefix(prefix)
-        .toIntOrNull()
+      val version = file.nameWithoutExtension.toIntOrNull()
       version != null &&
           version > INITIAL_DEBUG_DATABASE_VERSION &&
           version <= lastExpiredVersion &&
-          file.isFile && file.name == "$prefix$version.sql"
+          file.isFile && file.name == "$version.sql"
     }
-    .forEach { file ->
-      transaction.track(file)
-      check(file.delete()) {
-        "Failed to remove old SqliteMagic debug migration ${file.absolutePath}"
-      }
-    }
+    .forEach(File::delete)
 }
-
-private fun writeMainModuleDebugVersion(
-  file: File,
-  version: Int,
-  transaction: FileSnapshotTransaction
-) = transaction.writeTextIfChanged(
-  file = file,
-  text = version.toString()
-)
-
-private fun persistSubmoduleState(
-  structureDirectory: File,
-  submoduleName: String,
-  structure: DatabaseStructure,
-  migrationHappened: Boolean,
-  replaceExistingStructures: Boolean,
-  snapshots: FileSnapshotTransaction
-) {
-  val normalizedName = submoduleName.lowercase(Locale.ROOT)
-  val structureFile = structureDirectory.resolve("latest_$normalizedName.struct")
-  val changeMarker = structureDirectory.resolve("$normalizedName.changed")
-  val staleFiles = when {
-    replaceExistingStructures -> structureDirectory
-      .listFiles()
-      .orEmpty()
-      .filter { file ->
-        file.isFile &&
-            file != structureFile &&
-            (file.name.startsWith("latest_") && file.name.endsWith(".struct") || file.extension == "changed")
-      }
-    else -> emptyList()
-  }
-  if (replaceExistingStructures) {
-    staleFiles.forEach { file ->
-      snapshots.track(file)
-      check(file.delete()) {
-        "Failed to remove stale staged SqliteMagic state ${file.absolutePath}"
-      }
-    }
-  }
-  snapshots.writeTextIfChanged(
-    file = structureFile,
-    text = DatabaseStructureJson.write(structure)
-  )
-  if (migrationHappened) {
-    snapshots.writeTextIfChanged(
-      file = changeMarker,
-      text = ""
-    )
-  }
-}
-
-private fun submoduleChangeMarkers(projectDir: String) = File(projectDir, "db")
-  .listFiles { it.isFile && it.extension == "changed" }
-  .orEmpty()
-  .sortedBy(File::getName)

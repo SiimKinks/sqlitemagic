@@ -3,24 +3,22 @@ package com.siimkinks.sqlitemagic.manager
 import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.dbconfig.SubmoduleDatabaseMetadata
 import java.io.File
-import java.util.Locale
 
-internal fun validateConfiguredSubmoduleStructures(
+internal fun configuredStructure(
   environment: Environment,
   database: GeneratedDatabaseElement,
   currentStructure: DatabaseStructure
-): Boolean {
-  if (database.isSubmodule || database.submodules.isEmpty()) return true
-  val projectDir = environment.options.projectDir ?: return true
-  val stagedDirectories = environment.options.structureInputDirectories
-    .map(::File)
-    .ifEmpty { listOf(File(projectDir, "db")) }
+): DatabaseStructure? {
+  if (database.isSubmodule || database.submodules.isEmpty() || environment.options.projectDir == null) {
+    return currentStructure
+  }
+  val stagedDirectories = environment.options.structureInputDirectories.map(::File)
   val structures = buildList {
     add("main" to currentStructure)
     database.submodules
       .sortedBy(SubmoduleDatabaseMetadata::moduleName)
       .forEach { submodule ->
-        val fileName = "latest_${submodule.moduleName.lowercase(Locale.ROOT)}.struct"
+        val fileName = submoduleStructureFileName(submodule.moduleName)
         val stagedFiles = stagedDirectories
           .map { it.resolve(fileName) }
           .filter(File::isFile)
@@ -28,17 +26,18 @@ internal fun validateConfiguredSubmoduleStructures(
           stagedFiles.isEmpty() -> {
             environment.logger.error(
               "Missing staged current structure snapshot for configured submodule " +
-                  "'${submodule.moduleName}' in variant '${environment.options.variantName.orEmpty()}': " +
-                  stagedDirectories.joinToString { it.absolutePath }
+                  "'${submodule.moduleName}' in variant '${environment.options.variantName.orEmpty()}'. Apply the " +
+                  "SqliteMagic plugin in the module that declares it and add that module to this module's " +
+                  "dependencies. Searched directories: ${stagedDirectories.joinToString { it.absolutePath }}"
             )
-            return false
+            return null
           }
           stagedFiles.size > 1 -> {
             environment.logger.error(
               "Multiple staged current structure snapshots for configured submodule " +
                   "'${submodule.moduleName}': ${stagedFiles.joinToString { it.absolutePath }}"
             )
-            return false
+            return null
           }
         }
         val file = stagedFiles.single()
@@ -49,7 +48,7 @@ internal fun validateConfiguredSubmoduleStructures(
             "Malformed current structure snapshot for configured submodule " +
                 "'${submodule.moduleName}': ${exception.message.orEmpty()}"
           )
-          return false
+          return null
         }
         add(submodule.moduleName to structure)
       }
@@ -62,5 +61,6 @@ internal fun validateConfiguredSubmoduleStructures(
           "${previousOwner.objectKind.label} '${previousOwner.name}' from ${previousOwner.source}"
     })
   }
-  return conflicts.isEmpty()
+  if (conflicts.isNotEmpty()) return null
+  return aggregateStructures(structures.map(Pair<String, DatabaseStructure>::second))
 }

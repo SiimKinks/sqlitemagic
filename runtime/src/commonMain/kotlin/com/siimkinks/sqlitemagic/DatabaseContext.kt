@@ -8,3 +8,5 @@ expect open class DatabaseContext
 internal expect fun DatabaseContext.databasePath(name: String): String
 
 internal expect fun DatabaseContext.migrationScripts(): MigrationScripts
+
+internal expect fun DatabaseContext.isDebuggable(): Boolean

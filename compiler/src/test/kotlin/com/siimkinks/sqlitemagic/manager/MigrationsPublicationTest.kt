@@ -52,7 +52,8 @@ internal class MigrationsPublicationTest {
         currentStructure = current,
         previousStructure = previous,
         outputStructureFile = structureFile,
-        migrationOutputFile = migrationFile
+        migrationOutputFile = migrationFile,
+        transaction = FileSnapshotTransaction()
       ).migrate()
     }
     assertThat(migrationFile.exists())
@@ -96,7 +97,8 @@ internal class MigrationsPublicationTest {
         currentStructure = structure,
         previousStructure = structure,
         outputStructureFile = structureFile,
-        migrationOutputFile = migrationFile
+        migrationOutputFile = migrationFile,
+        transaction = FileSnapshotTransaction()
       ).migrate()
     ).isFalse()
     assertThat(migrationFile.exists())
@@ -104,63 +106,7 @@ internal class MigrationsPublicationTest {
   }
 
   @Test
-  fun `restores the structure snapshot when publishing the migration fails`() {
-    val previous = DatabaseStructure(
-      tables = mapOf(
-        "books" to migrationTable(
-          name = "books",
-          columns = listOf(
-            migrationColumn(
-              name = "id",
-              schema = "id INTEGER PRIMARY KEY"
-            )
-          )
-        )
-      )
-    )
-    val current = DatabaseStructure(
-      tables = mapOf(
-        "books" to migrationTable(
-          name = "books",
-          columns = listOf(
-            migrationColumn(
-              name = "id",
-              schema = "id INTEGER PRIMARY KEY"
-            ),
-            migrationColumn(
-              name = "title",
-              schema = "title TEXT DEFAULT ''"
-            )
-          )
-        )
-      )
-    )
-    val structureFile = temporaryDirectory
-      .resolve("db/latest.struct")
-      .toFile()
-    DatabaseStructureJson.write(
-      file = structureFile,
-      structure = previous
-    )
-    val migrationFile = temporaryDirectory
-      .resolve("src/debug/assets/1001.sql")
-      .toFile()
-    check(migrationFile.mkdirs())
-
-    assertThrows<Exception> {
-      MigrationsHandler(
-        currentStructure = current,
-        previousStructure = previous,
-        outputStructureFile = structureFile,
-        migrationOutputFile = migrationFile
-      ).migrate()
-    }
-    assertThat(DatabaseStructureJson.read(structureFile))
-      .isEqualTo(previous)
-  }
-
-  @Test
-  fun `externally owned transaction restores publication only when its owner requests it`() {
+  fun `a failed publication is restored when the owner of the transaction requests it`() {
     val previous = DatabaseStructure()
     val current = DatabaseStructure(
       tables = mapOf(
@@ -190,7 +136,7 @@ internal class MigrationsPublicationTest {
         previousStructure = previous,
         outputStructureFile = structureFile,
         migrationOutputFile = migrationFile,
-        externalTransaction = transaction
+        transaction = transaction
       ).migrate()
     }
 

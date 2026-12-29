@@ -1,6 +1,9 @@
 package com.siimkinks.sqlitemagic
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
+import android.content.res.AssetManager
 import android.util.Log
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -25,6 +28,7 @@ import org.junit.rules.TemporaryFolder
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -141,6 +145,96 @@ internal class SqliteMagicTest {
       assertWithMessage(case.label)
         .that(fixture.opened to version)
         .isEqualTo(listOf(case.expected) to 7L)
+    }
+  }
+
+  @Test
+  fun `the application selects the history of its build and migrates with the scripts of the generated database`() {
+    class HistoryCase(
+      val label: String,
+      val isDebuggable: Boolean,
+      val debugVersion: Int?,
+      val isDebugDatabase: Boolean = false,
+      val expectedVersion: Int,
+      val expectedScripts: List<String>
+    )
+
+    val cases = listOf(
+      HistoryCase(
+        label = "debuggable application of a shared database",
+        isDebuggable = true,
+        debugVersion = 1003,
+        expectedVersion = 1003,
+        expectedScripts = listOf("1001.sql embedded for debug")
+      ),
+      HistoryCase(
+        label = "release application of a shared database",
+        isDebuggable = false,
+        debugVersion = 1003,
+        expectedVersion = 1002,
+        expectedScripts = listOf("1001.sql embedded for release", "1002.sql from assets")
+      ),
+      HistoryCase(
+        label = "debuggable application of a shared database without debug migrations",
+        isDebuggable = true,
+        debugVersion = null,
+        expectedVersion = 1002,
+        expectedScripts = listOf("1001.sql embedded for release", "1002.sql from assets")
+      ),
+      HistoryCase(
+        label = "debug variant of an Android database",
+        isDebuggable = true,
+        debugVersion = null,
+        isDebugDatabase = true,
+        expectedVersion = 1002,
+        expectedScripts = listOf("1001.sql embedded for debug", "1002.sql from assets")
+      )
+    )
+    for (case in cases) {
+      val generated = object : GeneratedDatabase by TestGeneratedDatabase(tableCount = 0) {
+        override val dbVersion = 1002
+        override val debugDbVersion = case.debugVersion
+        override val isDebug = case.isDebugDatabase
+
+        override fun migrationScript(name: String, isDebug: Boolean) = when (name) {
+          "1001.sql" -> listOf(
+            "-- first line",
+            "INSERT INTO log VALUES ('$name embedded for ${if (isDebug) "debug" else "release"}');"
+          )
+          else -> null
+        }
+      }
+      val directory = folder.newFolder()
+      BundledSQLiteDriver()
+        .open(directory.resolve("test.db").path)
+        .use { connection ->
+          connection.execSQL("CREATE TABLE log (script TEXT)")
+          connection.execSQL("PRAGMA user_version = 1000")
+        }
+      val fixture = BootstrapFixture(
+        databaseDirectory = directory,
+        generated = generated
+      )
+      fixture.applicationInfo.flags = when {
+        case.isDebuggable -> FLAG_DEBUGGABLE
+        else -> 0
+      }
+
+      val connection = fixture.builder.open()
+      val scripts = connection.write { pooled ->
+        pooled
+          .connection
+          .prepare("SELECT script FROM log ORDER BY rowid")
+          .use { statement ->
+            buildList {
+              while (statement.step()) add(statement.getText(0))
+            }
+          }
+      }
+
+      assertWithMessage(case.label)
+        .that(connection.userVersion() to scripts)
+        .isEqualTo(case.expectedVersion.toLong() to case.expectedScripts)
     }
   }
 
@@ -400,6 +494,7 @@ internal class SqliteMagicTest {
 
   private fun mockGeneratedDatabase() = mock<GeneratedDatabase> {
     on { dbVersion } doReturn 1
+    on { debugDbVersion } doReturn null
   }
 
   private fun DatabaseSetupBuilder.open() = (openNewConnection() as DbConnectionImpl)
@@ -414,6 +509,7 @@ private class BootstrapFixture(
   driverFailure: RuntimeException? = null
 ) {
   val context = mock<Application>()
+  val applicationInfo = mock<ApplicationInfo>()
   val opened = mutableListOf<String>()
   val driver = object : SQLiteDriver {
     override val hasConnectionPool: Boolean
@@ -430,6 +526,14 @@ private class BootstrapFixture(
   init {
     whenever(context.getDatabasePath(any()))
       .thenAnswer { File(databaseDirectory, it.getArgument(0)) }
+    val assets = mock<AssetManager> {
+      on { open(any()) } doAnswer { invocation ->
+        "INSERT INTO log VALUES ('${invocation.getArgument<String>(0)} from assets');"
+          .byteInputStream()
+      }
+    }
+    whenever(context.assets).thenReturn(assets)
+    whenever(context.applicationInfo).thenReturn(applicationInfo)
   }
 
   val builder = SqliteMagic.builder(context)

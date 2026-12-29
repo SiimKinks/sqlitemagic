@@ -24,6 +24,20 @@ internal class ReleaseEvidencePublicationTest {
   private val manifest get() = MigrationMetadataJson.readManifest(releases.resolve("manifest.json").readText())
 
   @Test
+  fun `rejects stale staged versions even when the schema matches`() {
+    writeCurrent(databaseStructure("books"))
+    assertThrows<IllegalStateException> {
+      ReleaseMigrationCoordinator.migrate(
+        databaseDirectory = database,
+        scriptsDirectory = assets,
+        databaseVersion = 6,
+        compiledRelease = schema(7)
+      )
+    }
+    assertThat(releases.exists()).isFalse()
+  }
+
+  @Test
   fun `publishes actual compiled version with complete immutable evidence`() {
     writeCurrent(databaseStructure("books"))
     val schema = schema(version = 7)
@@ -373,7 +387,7 @@ internal class ReleaseEvidencePublicationTest {
         ReleaseMigrationCoordinator.preview(
           projectDir = directory,
           databaseDirectory = database,
-          variantName = "paidRelease",
+          scriptsDirectory = directory.resolve("src/paidRelease/assets"),
           databaseVersion = compiled.version,
           compiledRelease = compiled
         )
@@ -406,7 +420,7 @@ internal class ReleaseEvidencePublicationTest {
     val preview = ReleaseMigrationCoordinator.preview(
       projectDir = directory,
       databaseDirectory = database,
-      variantName = "paidRelease",
+      scriptsDirectory = directory.resolve("src/paidRelease/assets"),
       databaseVersion = 7,
       compiledRelease = schema(version = 7).copy(
         tableSql = current
@@ -453,7 +467,7 @@ internal class ReleaseEvidencePublicationTest {
     val preview = ReleaseMigrationCoordinator.preview(
       projectDir = directory,
       databaseDirectory = database,
-      variantName = "paidRelease",
+      scriptsDirectory = directory.resolve("src/paidRelease/assets"),
       databaseVersion = 7,
       compiledRelease = schema(version = 7)
     )
@@ -549,9 +563,8 @@ internal class ReleaseEvidencePublicationTest {
     writeCurrent(databaseStructure("books", "authors"))
 
     ReleaseMigrationCoordinator.migrate(
-      projectDir = directory,
       databaseDirectory = database,
-      variantName = "paidRelease",
+      scriptsDirectory = directory.resolve("src/paidRelease/assets"),
       databaseVersion = 8,
       compiledRelease = schema(version = 8).copy(
         tableSql = databaseStructure("books", "authors")
@@ -587,9 +600,8 @@ internal class ReleaseEvidencePublicationTest {
       .associateWith(File::readBytes)
 
     ReleaseMigrationCoordinator.migrate(
-      projectDir = directory,
       databaseDirectory = database,
-      variantName = "paidRelease",
+      scriptsDirectory = directory.resolve("src/paidRelease/assets"),
       databaseVersion = 7,
       compiledRelease = schema(version = 7),
       evidenceAssetsDirectory = merged
@@ -625,9 +637,8 @@ internal class ReleaseEvidencePublicationTest {
 
     listOf(7, 8).forEach { version ->
       ReleaseMigrationCoordinator.migrate(
-        projectDir = directory,
         databaseDirectory = database,
-        variantName = "paidRelease",
+        scriptsDirectory = directory.resolve("src/paidRelease/assets"),
         databaseVersion = version,
         compiledRelease = schema(version),
         evidenceAssetsDirectory = merged
@@ -652,9 +663,8 @@ internal class ReleaseEvidencePublicationTest {
     check(merged.mkdirs())
 
     ReleaseMigrationCoordinator.migrate(
-      projectDir = directory,
       databaseDirectory = database,
-      variantName = "paidRelease",
+      scriptsDirectory = directory.resolve("src/paidRelease/assets"),
       databaseVersion = 8,
       compiledRelease = schema(version = 8).copy(
         tableSql = databaseStructure("books", "authors")
@@ -693,9 +703,8 @@ internal class ReleaseEvidencePublicationTest {
 
     assertThrows<IllegalStateException> {
       ReleaseMigrationCoordinator.migrate(
-        projectDir = directory,
         databaseDirectory = database,
-        variantName = "paidRelease",
+        scriptsDirectory = directory.resolve("src/paidRelease/assets"),
         databaseVersion = 8,
         compiledRelease = schema(version = 8).copy(
           tableSql = databaseStructure("books", "authors")
@@ -714,9 +723,8 @@ internal class ReleaseEvidencePublicationTest {
   }
 
   private fun publish(compiled: ReleaseSchemaSnapshot) = ReleaseMigrationCoordinator.migrate(
-    projectDir = directory,
     databaseDirectory = database,
-    variantName = "paidRelease",
+    scriptsDirectory = directory.resolve("src/paidRelease/assets"),
     databaseVersion = compiled.version,
     compiledRelease = compiled
   )

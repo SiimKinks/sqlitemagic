@@ -5,18 +5,24 @@ import com.siimkinks.sqlitemagic.migration.ReleaseSchemaSnapshot
 import java.io.File
 
 object ReleaseMigrationCoordinator {
+  /**
+   * Publish the schema and migration SQL for [databaseVersion].
+   *
+   * [scriptsDirectory] receives the SQL. [evidenceAssetsDirectory] supplies the scripts packaged with the release.
+   * For Android these can differ when a flavor contributes assets.
+   */
   fun migrate(
-    projectDir: File,
     databaseDirectory: File,
-    variantName: String,
+    scriptsDirectory: File,
     databaseVersion: Int,
     currentStructureFiles: List<File>? = null,
     compiledRelease: ReleaseSchemaSnapshot? = null,
-    evidenceAssetsDirectory: File = projectDir.resolve("src/$variantName/assets"),
+    evidenceAssetsDirectory: File = scriptsDirectory,
     warn: (String) -> Unit = {}
   ) {
     val releaseStructuresDirectory = databaseDirectory.resolve("releases")
     val evidencePublisher = evidencePublisher(
+      databaseVersion = databaseVersion,
       databaseDirectory = databaseDirectory,
       evidenceAssetsDirectory = evidenceAssetsDirectory,
       compiledRelease = compiledRelease
@@ -33,9 +39,8 @@ object ReleaseMigrationCoordinator {
       return
     }
     val release = prepareRelease(
-      projectDir = projectDir,
       databaseDirectory = databaseDirectory,
-      variantName = variantName,
+      scriptsDirectory = scriptsDirectory,
       databaseVersion = databaseVersion,
       currentStructureFiles = currentStructureFiles,
       evidenceAssetsDirectory = evidenceAssetsDirectory
@@ -60,16 +65,22 @@ object ReleaseMigrationCoordinator {
     release.warnings.forEach(warn)
   }
 
+  /**
+   * Preview the next release without changing the published history or scripts.
+   *
+   * @return Proposed version, migration report and SQL, if the release needs a script
+   */
   fun preview(
     projectDir: File,
     databaseDirectory: File,
-    variantName: String,
+    scriptsDirectory: File,
     databaseVersion: Int,
     currentStructureFiles: List<File>? = null,
     compiledRelease: ReleaseSchemaSnapshot? = null,
-    evidenceAssetsDirectory: File = projectDir.resolve("src/$variantName/assets")
+    evidenceAssetsDirectory: File = scriptsDirectory
   ): ReleaseMigrationPreview {
     val evidencePublisher = evidencePublisher(
+      databaseVersion = databaseVersion,
       databaseDirectory = databaseDirectory,
       evidenceAssetsDirectory = evidenceAssetsDirectory,
       compiledRelease = compiledRelease
@@ -84,9 +95,8 @@ object ReleaseMigrationCoordinator {
       )
     }
     val release = prepareRelease(
-      projectDir = projectDir,
       databaseDirectory = databaseDirectory,
-      variantName = variantName,
+      scriptsDirectory = scriptsDirectory,
       databaseVersion = databaseVersion,
       currentStructureFiles = currentStructureFiles,
       evidenceAssetsDirectory = evidenceAssetsDirectory
@@ -103,10 +113,14 @@ object ReleaseMigrationCoordinator {
   }
 
   private fun evidencePublisher(
+    databaseVersion: Int,
     databaseDirectory: File,
     evidenceAssetsDirectory: File,
     compiledRelease: ReleaseSchemaSnapshot?
   ) = compiledRelease?.let { schema ->
+    check(schema.version == databaseVersion) {
+      "Compiled database version differs from staged database version $databaseVersion"
+    }
     ReleaseEvidencePublisher(
       releaseDirectory = databaseDirectory.resolve("releases"),
       assetsDirectory = evidenceAssetsDirectory,
@@ -115,9 +129,8 @@ object ReleaseMigrationCoordinator {
   }
 
   private fun prepareRelease(
-    projectDir: File,
     databaseDirectory: File,
-    variantName: String,
+    scriptsDirectory: File,
     databaseVersion: Int,
     currentStructureFiles: List<File>?,
     evidenceAssetsDirectory: File
@@ -141,7 +154,7 @@ object ReleaseMigrationCoordinator {
         current = currentStructure
       )
     }
-    val sqlFile = projectDir.resolve("src/$variantName/assets/$version.sql")
+    val sqlFile = scriptsDirectory.resolve("$version.sql")
     val effectiveSqlFile = evidenceAssetsDirectory.resolve("$version.sql")
     val effectiveSql = effectiveSqlFile
       .takeIf(File::isFile)
@@ -218,7 +231,7 @@ object ReleaseMigrationCoordinator {
       currentStructureFiles = currentStructureFiles
     )
     validateCurrentStructures(structures)
-    return aggregateStructures(structures)
+    return aggregateStructures(structures.map(Pair<String, DatabaseStructure>::second))
   }
 
   private fun validateCurrentStructures(structures: List<Pair<String, DatabaseStructure>>) {
@@ -237,36 +250,6 @@ object ReleaseMigrationCoordinator {
         }
       }
     }
-  }
-
-  private fun aggregateStructures(
-    structures: Iterable<Pair<String, DatabaseStructure>>
-  ): DatabaseStructure {
-    val tables = linkedMapOf<String, TableStructure>()
-    val indices = linkedMapOf<String, IndexStructure>()
-    val temporaryTables = linkedMapOf<String, TableStructure>()
-    val temporaryIndices = linkedMapOf<String, IndexStructure>()
-    val views = linkedMapOf<String, ViewStructure>()
-    val temporaryViews = linkedMapOf<String, ViewStructure>()
-    val fullTextIndices = linkedMapOf<String, FullTextIndexStructure>()
-    structures.forEach { (_, structure) ->
-      tables.putAll(structure.tables)
-      indices.putAll(structure.indices)
-      temporaryTables.putAll(structure.temporaryTables)
-      temporaryIndices.putAll(structure.temporaryIndices)
-      views.putAll(structure.views)
-      temporaryViews.putAll(structure.temporaryViews)
-      fullTextIndices.putAll(structure.fullTextIndices)
-    }
-    return DatabaseStructure(
-      tables = tables,
-      indices = indices,
-      temporaryTables = temporaryTables,
-      temporaryIndices = temporaryIndices,
-      views = views,
-      temporaryViews = temporaryViews,
-      fullTextIndices = fullTextIndices
-    )
   }
 
   private fun readCurrentStructures(

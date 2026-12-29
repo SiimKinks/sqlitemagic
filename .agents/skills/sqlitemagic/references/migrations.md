@@ -10,14 +10,17 @@ migration does to existing data and to test it.
 - [Releasing a database version](#releasing-a-database-version)
 - [Editing migration scripts](#editing-migration-scripts)
 - [Testing migrations](#testing-migrations)
+- [Modules shared between Android and iOS](#modules-shared-between-android-and-ios)
 - [Version control](#version-control)
 
 ## How it works
 
 - **Debug builds** (`migrateDebugDatabase = true`, the default) record the current schema in `db/` and generate a
   debug migration script into `src/<debug variant>/assets` (`src/debug/assets`, or `src/freeDebug/assets` with
-  flavors) whenever the models change, so a debug install upgrades on the next
-  launch. Nothing to do by hand.
+  flavors) whenever the models change. The module with `@Database` writes one script that also covers its submodules.
+  Each flavor has its own debug history, which building that flavor updates.
+- Debug migrations are best effort: when one cannot be generated, the build warns and continues, and the next launch
+  may recreate the debug database without its data.
 - **Release builds** run only the scripts of published releases. Raising `@Database(version)` without publishing a
   release runs no script: the new schema reaches fresh installs only, and upgraded installs break.
 - On open, the library runs, for every version between the installed and the current one, each submodule's
@@ -60,6 +63,7 @@ another, the warning adds that the replaced index's settings set through raw SQL
    `db/releases` and writes `src/<build type>/assets/<version>.sql` (`src/release/assets`, for every flavor).
 4. Review the script; add data fixes ([below](#editing-migration-scripts)).
 5. Run the migration tests; commit `db/releases` and the script with the model change.
+6. Build the release in a separate Gradle run; a run that also writes the script does not package it.
 
 Keep the version as a single constant (for example a `buildConfigField`) when several places need it.
 
@@ -153,15 +157,46 @@ class DatabaseMigrationTest {
   a full-text index.
 - Also upgrade a real install on a device or emulator before shipping a migration that rebuilds tables.
 
+## Modules shared between Android and iOS
+
+A shared (Kotlin Multiplatform) module has no variants and no assets, so its scripts are compiled into the generated
+code. Everything above applies, with these names and places:
+
+| | Android module | Shared module |
+| --- | --- | --- |
+| Release tasks | `preview<Variant>DbMigration`, `migrate<Variant>Db` | `previewDbMigration`, `migrateDb` |
+| Release scripts | `src/<build type>/assets` | `db/migrations` |
+| Debug scripts | `src/<debug variant>/assets` | `db/debug` |
+| Migration tests | unit tests of the application module | `androidHostTest`, enabled with `kotlin { android { withHostTest {} } }` |
+
+- The app picks its history when it opens the database: a debuggable Android app or a debug iOS binary runs the debug
+  migrations, any other the release migrations. There is nothing to configure.
+- The release tasks, the tests and all scripts belong to the module with `@Database`. When that is an Android app, the
+  changes of its shared submodules are in the app's assets.
+
+To move the database of a released Android app into a shared module, keep the database name and version and:
+
+1. Move the models and `@Database` to `commonMain`, and make the shared module depend on its submodules.
+2. Move the application's `db/releases/*.struct` to the shared module's `db/releases`, and
+   `src/<build type>/assets/*.sql` to its `db/migrations`. Delete `db/releases/manifest.json`.
+3. Run `./gradlew :shared:generateSqliteMagicMigrationManifest`, then the migration tests.
+
+Released installs keep upgrading from every version. Debug installs begin a new debug history, so their data is
+deleted on the next launch.
+
 ## Version control
 
-Commit `db/releases/` and `src/<release build type>/assets/*.sql`. Ignore the regenerated state, including the debug
-scripts of flavored variants:
+Commit `db/releases/` and the release scripts (`src/<release build type>/assets/*.sql`, or `db/migrations/*.sql` in a
+shared module). Ignore the regenerated state, including the debug scripts of flavored variants and shared modules:
 
 ```gitignore
 **/db/latest*.struct
 **/db/latest_*.version
-**/db/*.changed
+**/db/debug/
 **/src/debug/assets/*.sql
 **/src/*Debug/assets/*.sql
 ```
+
+To clear the regenerated state, run `./gradlew cleanSqliteMagicMetadata`; with a project path, such as
+`:app:cleanSqliteMagicMetadata`, it cleans only that module. It empties `db/` except `releases` and `migrations`, and
+never deletes scripts in `src/`.

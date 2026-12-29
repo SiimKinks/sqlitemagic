@@ -197,12 +197,14 @@ internal class MigrationMetadataTasksTest {
       "db/releases/manifest.json",
       "src/release/assets/141.sql",
       "src/debug/assets/1001.sql",
-      "db/notes.txt",
+      "db/migrations/2.sql",
       "src/main/kotlin/Model.kt",
       "build/unrelated.txt"
     )
     val generated = listOf(
+      "db/debug/1001.sql",
       "db/latest.struct",
+      "db/latest-eeDebug.struct",
       "db/latest_feature.struct",
       "db/latest_eeDebug.version",
       "db/feature.changed",

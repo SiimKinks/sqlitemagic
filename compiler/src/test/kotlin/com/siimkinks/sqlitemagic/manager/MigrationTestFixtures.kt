@@ -147,6 +147,7 @@ internal fun runMigrationResult(
       .resolve("db/latest.struct")
       .toFile(),
     migrationOutputFile = migrationFile,
+    transaction = FileSnapshotTransaction(),
     warn = warnings::add
   ).migrate()
   return MigrationRun(

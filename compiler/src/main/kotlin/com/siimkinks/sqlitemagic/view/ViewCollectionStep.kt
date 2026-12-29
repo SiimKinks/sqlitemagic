@@ -52,7 +52,10 @@ internal class ViewCollectionStep(
           checkNotNull(SelectQuery::class.qualifiedName)
         )
       )
-    ).asStarProjectedType()
+    ) {
+      "KSP cannot find com.siimkinks.sqlitemagic:sqlitemagic on the classpath of this module. If the module depends " +
+          "on it, KSP lost the classpath because several KSP tasks ran in parallel. Update KSP to 2.3.14 or newer."
+    }.asStarProjectedType()
     val isCollectionSuccessful = when {
       orphanQueries.isNotEmpty() -> false
       else -> ViewCollector(

@@ -11,6 +11,7 @@ import com.siimkinks.sqlitemagic.migration.MigrationViewSchema
 import com.siimkinks.sqlitemagic.migration.ReleaseSchemaResource
 import com.siimkinks.sqlitemagic.migration.ReleaseSchemaSnapshot
 import org.gradle.api.GradleException
+import org.gradle.api.Task
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -21,6 +22,28 @@ import java.nio.file.Path
 internal class MigrationTestingTasksTest {
   @TempDir
   lateinit var directory: Path
+
+  @Test
+  fun `moving a script without changing its name or bytes changes task inputs`() {
+    val fixture = fixture()
+    fun paths() = buildSet {
+      fixture.task.committedInputs.visit { entry ->
+        if (!entry.isDirectory) add(entry.relativePath.pathString)
+      }
+    }
+    val before = paths()
+    val script = fixture.projectDir.resolve("src/release/assets/2.sql")
+    val archive = script.resolveSibling("archive")
+    check(archive.mkdir())
+    check(script.renameTo(archive.resolve(script.name)))
+    assertThat(paths()).isEqualTo(
+      buildSet {
+        addAll(before)
+        remove("2.sql")
+        add("archive/2.sql")
+      }
+    )
+  }
 
   @Test
   fun `preparation packages all available history without validating old evidence or changing committed bytes`() {
@@ -74,7 +97,7 @@ internal class MigrationTestingTasksTest {
         )))
     val script = fixture.projectDir.resolve("src/release/assets/2.sql")
     check(script.delete())
-    val originalInputs = fixture.task.committedInputs
+    val originalInputs = fixture.task.committedInputs.toSet()
     fixture.task.prepare()
     val root = fixture.task.generatedResources.get().asFile.resolve(
       migrationResourceRoot(
@@ -147,7 +170,7 @@ internal class MigrationTestingTasksTest {
 
     fixture.task.prepare()
 
-    val inputs = fixture.task.committedInputs
+    val inputs = fixture.task.committedInputs.toSet()
     missing.forEach { it.writeText("restored evidence") }
     assertThat(fixture.task.committedInputs.toSet() - inputs.toSet()).containsExactlyElementsIn(missing)
     val root = fixture.task.generatedResources.get().asFile.resolve(
@@ -262,7 +285,7 @@ internal class MigrationTestingTasksTest {
         projectDirectory.set(projectDir)
         databaseDirectory.set(database)
         releaseVariant.set("paidRelease")
-        assetsBuildType.set("release")
+        scriptsDirectory.set(projectDir.resolve("src/release/assets"))
         currentStructures.from(staged)
         databaseVersionFile.set(stagedVersion)
         assetsDirectory.set(merged)
@@ -314,7 +337,7 @@ internal class MigrationTestingTasksTest {
         projectDirectory.set(projectDir)
         databaseDirectory.set(database)
         releaseVariant.set("paidRelease")
-        assetsBuildType.set("release")
+        scriptsDirectory.set(projectDir.resolve("src/release/assets"))
         currentStructures.from(staged)
         databaseVersionFile.set(stagedVersion)
         assetsDirectory.set(merged)
@@ -352,6 +375,29 @@ internal class MigrationTestingTasksTest {
       .asList()
       .containsExactly("1.struct")
     assertThat(projectDir.resolve("src").exists()).isFalse()
+  }
+
+  @Test
+  fun `publication runs after every requested preview`() {
+    val project = ProjectBuilder.builder()
+      .withProjectDir(directory.toFile())
+      .build()
+    listOf("FreeRelease", "PaidRelease").forEach { variant ->
+      project.addReleaseDbTasks(
+        variantName = variant,
+        releaseVariant = variant,
+        taskNamePart = variant,
+        scriptsPath = "src/release/assets"
+      )
+    }
+    val publication = project.tasks.getByName("migrateFreeReleaseDb")
+
+    assertThat(
+      publication
+        .mustRunAfter
+        .getDependencies(publication)
+        .map(Task::getName)
+    ).containsExactly("previewFreeReleaseDbMigration", "previewPaidReleaseDbMigration")
   }
 
   @Test
@@ -398,7 +444,7 @@ internal class MigrationTestingTasksTest {
         projectDirectory.set(fixture.projectDir)
         databaseDirectory.set(fixture.projectDir.resolve("db"))
         releaseVariant.set("release")
-        assetsBuildType.set("release")
+        scriptsDirectory.set(fixture.projectDir.resolve("src/release/assets"))
         compiledSchema.set(fixture.projectDir.resolve("compiled.schema.json"))
       }
     val before = fixture.sourceBytes()
@@ -423,7 +469,7 @@ internal class MigrationTestingTasksTest {
       projectDirectory.set(fixture.projectDir)
       databaseDirectory.set(fixture.projectDir.resolve("db"))
       releaseVariant.set("release")
-      assetsBuildType.set("release")
+      scriptsDirectory.set(fixture.projectDir.resolve("src/release/assets"))
       currentStructures.from(staged)
       databaseVersionFile.set(stagedVersion)
       compiledSchema.set(compiledSchemaFile)
@@ -478,14 +524,9 @@ internal class MigrationTestingTasksTest {
         projectDirectory.set(fixture.projectDir)
         databaseDirectory.set(fixture.projectDir.resolve("db"))
         releaseVariant.set("release")
-        assetsBuildType.set("release")
+        scriptsDirectory.set(fixture.projectDir.resolve("src/release/assets"))
       }
-    val structures = project.tasks
-      .register("publishReleaseStructures", PublishSqliteMagicStructures::class.java)
-      .get()
-      .apply { destinationDirectory.set(fixture.projectDir.resolve("db")) }
     assertThat(release.outputs.files.files).isEmpty()
-    assertThat(structures.outputs.files.files).isEmpty()
     assertThat(fixture.task.taskDependencies.getDependencies(fixture.task)).doesNotContain(release)
   }
 

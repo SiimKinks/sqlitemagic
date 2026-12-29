@@ -331,6 +331,8 @@ abstract interface com.siimkinks.sqlitemagic/GeneratedDatabase { // com.siimkink
         abstract fun <get-isDebug>(): kotlin/Boolean // com.siimkinks.sqlitemagic/GeneratedDatabase.isDebug.<get-isDebug>|<get-isDebug>(){}[0]
     abstract val submoduleNames // com.siimkinks.sqlitemagic/GeneratedDatabase.submoduleNames|{}submoduleNames[0]
         abstract fun <get-submoduleNames>(): kotlin/Array<kotlin/String>? // com.siimkinks.sqlitemagic/GeneratedDatabase.submoduleNames.<get-submoduleNames>|<get-submoduleNames>(){}[0]
+    open val debugDbVersion // com.siimkinks.sqlitemagic/GeneratedDatabase.debugDbVersion|{}debugDbVersion[0]
+        open fun <get-debugDbVersion>(): kotlin/Int? // com.siimkinks.sqlitemagic/GeneratedDatabase.debugDbVersion.<get-debugDbVersion>|<get-debugDbVersion>(){}[0]
 
     abstract fun applySchemaPragmas(androidx.sqlite/SQLiteConnection) // com.siimkinks.sqlitemagic/GeneratedDatabase.applySchemaPragmas|applySchemaPragmas(androidx.sqlite.SQLiteConnection){}[0]
     abstract fun clearData(androidx.sqlite/SQLiteConnection): com.siimkinks.sqlitemagic.internal/MutableScatterSet<kotlin/String> // com.siimkinks.sqlitemagic/GeneratedDatabase.clearData|clearData(androidx.sqlite.SQLiteConnection){}[0]
@@ -339,6 +341,7 @@ abstract interface com.siimkinks.sqlitemagic/GeneratedDatabase { // com.siimkink
     abstract fun migrateViews(androidx.sqlite/SQLiteConnection) // com.siimkinks.sqlitemagic/GeneratedDatabase.migrateViews|migrateViews(androidx.sqlite.SQLiteConnection){}[0]
     open fun collectForeignKeys(kotlin.collections/MutableList<com.siimkinks.sqlitemagic.internal/GeneratedForeignKey>) // com.siimkinks.sqlitemagic/GeneratedDatabase.collectForeignKeys|collectForeignKeys(kotlin.collections.MutableList<com.siimkinks.sqlitemagic.internal.GeneratedForeignKey>){}[0]
     open fun createTemporarySchema(androidx.sqlite/SQLiteConnection) // com.siimkinks.sqlitemagic/GeneratedDatabase.createTemporarySchema|createTemporarySchema(androidx.sqlite.SQLiteConnection){}[0]
+    open fun migrationScript(kotlin/String, kotlin/Boolean): kotlin.collections/List<kotlin/String>? // com.siimkinks.sqlitemagic/GeneratedDatabase.migrationScript|migrationScript(kotlin.String;kotlin.Boolean){}[0]
 }
 
 abstract interface com.siimkinks.sqlitemagic/Logger { // com.siimkinks.sqlitemagic/Logger|null[0]

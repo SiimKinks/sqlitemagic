@@ -71,9 +71,11 @@ internal class GenClassesManagerStep(
         indexes = database.indices,
         views = database.views
       )
-      if (!validateConfiguredSubmoduleStructures(environment, database, currentStructure)) {
-        return Failed
-      }
+      val structure = configuredStructure(
+        environment = environment,
+        database = database,
+        currentStructure = currentStructure
+      ) ?: return Failed
       database
         .foreignKeyWarnings()
         .forEach(environment.logger::warn)
@@ -82,12 +84,12 @@ internal class GenClassesManagerStep(
         logger = environment.logger
       ).handle(
         database = database,
-        currentStructure = currentStructure,
+        structure = structure,
         completion = { migrationOutcome ->
           environment.incrementalProcessing.writeManager(isReusable = !migrationOutcome.isFailed) {
             GenClassesManagerWriter(environment.codeGenerator)
               .write(
-                database = database.withDatabaseVersion(
+                database = database.withDebugVersion(
                   version = migrationOutcome.databaseVersionOverride
                 ),
                 orderedTables = orderedTables
