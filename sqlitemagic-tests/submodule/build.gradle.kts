@@ -26,3 +26,13 @@ android {
 sqlitemagic {
   publicKotlinExtensionFunctions = true
 }
+
+dependencies {
+  testCompileOnly(libs.sqlitemagic.annotations)
+  testImplementation(libs.android.sqlite.bundled.jvm)
+  testImplementation(platform(libs.junit.bom))
+  testImplementation(libs.junit.jupiter)
+  testImplementation(libs.truth)
+  testRuntimeOnly(libs.junit.platform.launcher)
+  kspTest(libs.sqlitemagic.compiler)
+}

@@ -1,0 +1,4 @@
+public final class com/siimkinks/sqlitemagic/TestBuilder_jvmKt {
+	public static final fun testBuilder (Lcom/siimkinks/sqlitemagic/SqliteMagic;)Lcom/siimkinks/sqlitemagic/SqliteMagic$DatabaseSetupBuilder;
+}
+

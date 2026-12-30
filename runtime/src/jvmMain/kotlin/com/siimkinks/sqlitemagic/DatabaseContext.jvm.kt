@@ -1,7 +1,6 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.annotation.CheckResult
-import com.siimkinks.sqlitemagic.migration.MigrationScripts
 import java.io.File
 
 actual open class DatabaseContext internal constructor(
@@ -28,13 +27,13 @@ fun SqliteMagic.builder(
   )
 )
 
-internal actual fun DatabaseContext.databasePath(name: String): String {
-  directory.mkdirs()
-  return directory
-    .resolve(name)
-    .path
+internal actual fun DatabaseContext.environment(): DatabaseEnvironment = object : DatabaseEnvironment {
+  override val isDebuggable = debugMigrations
+
+  override fun databasePath(name: String): String {
+    directory.mkdirs()
+    return directory
+      .resolve(name)
+      .path
+  }
 }
-
-internal actual fun DatabaseContext.migrationScripts() = MigrationScripts { null }
-
-internal actual fun DatabaseContext.isDebuggable() = debugMigrations

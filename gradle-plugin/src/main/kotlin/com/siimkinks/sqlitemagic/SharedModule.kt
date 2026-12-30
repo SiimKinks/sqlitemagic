@@ -29,6 +29,11 @@ internal fun configureSharedModule(
     isEnabled = extension::configureAutomatically
   )
   project.addDependencies(
+    configurationName = "commonTestImplementation",
+    modules = listOf("sqlitemagic-testing"),
+    isEnabled = extension::configureAutomatically
+  )
+  project.addDependencies(
     configurationName = "kspCommonMainMetadata",
     modules = listOf("sqlitemagic-compiler"),
     isEnabled = { extension.configureAutomatically && project.kspTarget == null }
@@ -72,6 +77,11 @@ internal fun configureJvmModule(
   project.addDependencies(
     configurationName = "implementation",
     modules = listOf("sqlitemagic", "sqlitemagic-annotations"),
+    isEnabled = extension::configureAutomatically
+  )
+  project.addDependencies(
+    configurationName = "testImplementation",
+    modules = listOf("sqlitemagic-testing"),
     isEnabled = extension::configureAutomatically
   )
   project.addDependencies(

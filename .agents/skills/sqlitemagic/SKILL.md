@@ -34,6 +34,7 @@ Read the reference a task needs, not all of them up front:
 | Observing queries and one-shot async work with coroutines or RxJava | [reactive.md](references/reactive.md) |
 | Transactions, threads, connections and errors | [transactions.md](references/transactions.md) |
 | Schema changes, release migrations and migration tests | [migrations.md](references/migrations.md) |
+| Unit tests of queries, writes and repositories on a real database, without a device | [testing.md](references/testing.md) |
 | Making database code fast | [performance.md](references/performance.md) |
 | Reviewing SqliteMagic code, or checking your own before finishing | [review-checklist.md](references/review-checklist.md) |
 
@@ -52,8 +53,8 @@ Every DSL declaration has KDoc; when the reference and the IDE disagree about a 
    reactive form that fits the caller.
 4. Build, then prepare and run the code. A JVM unit test that calls `compile()` (or `takeFirst()`/`count()`) on each
    query surfaces the checks made when a query is prepared (outer-join NULLs, ambiguous joins, partial entities)
-   without a database. Behavior against data, and view definitions, need a real database: an instrumented test, or the
-   migration test helper with `BundledSQLiteDriver`.
+   without a database. Behavior against data, and view definitions, need a real database: a unit test with
+   `SqliteMagic.testBuilder()`, see [testing.md](references/testing.md).
 5. When a model change alters the schema of a released app, follow [migrations.md](references/migrations.md) before
    calling the work done.
 6. Walk [review-checklist.md](references/review-checklist.md) over the changed code. The task is done when a test

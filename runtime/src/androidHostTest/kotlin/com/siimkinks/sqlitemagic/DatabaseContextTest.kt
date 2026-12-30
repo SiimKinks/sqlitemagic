@@ -21,7 +21,11 @@ internal class DatabaseContextTest {
       on { getDatabasePath("test.db") } doReturn File("/databases/test.db")
     }
 
-    assertThat(application.databasePath("test.db")).isEqualTo("/databases/test.db")
+    val path = application
+      .environment()
+      .databasePath("test.db")
+
+    assertThat(path).isEqualTo("/databases/test.db")
   }
 
   @Test
@@ -40,6 +44,7 @@ internal class DatabaseContextTest {
         allowEmpty = false
       )
       application
+        .environment()
         .migrationScripts()
         .open(resource)
         ?.lines
@@ -55,7 +60,9 @@ internal class DatabaseContextTest {
   fun `the flags of the application select the debug migrations`() {
     val debuggable = listOf(FLAG_ALLOW_BACKUP or FLAG_DEBUGGABLE, FLAG_ALLOW_BACKUP).map { flags ->
       val info = ApplicationInfo().also { it.flags = flags }
-      mock<Application> { on { applicationInfo } doReturn info }.isDebuggable()
+      mock<Application> { on { applicationInfo } doReturn info }
+        .environment()
+        .isDebuggable
     }
 
     assertThat(debuggable)

@@ -1,0 +1,23 @@
+plugins {
+  alias(libs.plugins.kotlin.multiplatform)
+  alias(libs.plugins.android.multiplatform.library)
+}
+
+apply from: '../buildsystem/multiplatform-targets.gradle'
+
+kotlin {
+  abiValidation {
+    enabled = true
+  }
+
+  android {
+    namespace = 'com.siimkinks.sqlitemagic.testing'
+  }
+
+  sourceSets {
+    commonMain.dependencies {
+      implementation project(':runtime')
+      implementation libs.android.annotations
+    }
+  }
+}

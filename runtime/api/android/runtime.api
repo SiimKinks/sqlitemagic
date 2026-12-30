@@ -218,6 +218,10 @@ public final class com/siimkinks/sqlitemagic/Cte : com/siimkinks/sqlitemagic/Que
 	public synthetic fun getOccurrence$com_siimkinks_sqlitemagic_runtime ()Lcom/siimkinks/sqlitemagic/QueryOutputTable;
 }
 
+public final class com/siimkinks/sqlitemagic/DatabaseContext_androidKt {
+	public static final fun unitTestBuilder (Lcom/siimkinks/sqlitemagic/SqliteMagic;Ljava/io/File;)Lcom/siimkinks/sqlitemagic/SqliteMagic$DatabaseSetupBuilder;
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/DbConnection : java/io/Closeable {
 	public abstract fun clearData ()V
 	public abstract fun close ()V

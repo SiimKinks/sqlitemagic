@@ -50,7 +50,7 @@ object SqliteMagic {
    * @return A new database connection configuration builder
    */
   @CheckResult
-  fun builder(context: DatabaseContext) = DatabaseSetupBuilder(context)
+  fun builder(context: DatabaseContext) = DatabaseSetupBuilder(context.environment())
 
   /**
    * Control whether logging is enabled.
@@ -66,7 +66,7 @@ object SqliteMagic {
 
   /** Database connection configuration builder. */
   class DatabaseSetupBuilder internal constructor(
-    private val context: DatabaseContext
+    private val environment: DatabaseEnvironment
   ) {
     private var database: GeneratedDatabase? = null
     private var name: String? = null
@@ -277,7 +277,7 @@ object SqliteMagic {
           name.isNullOrEmpty() -> database.dbName
           else -> name
         }
-        val debugVersion = database.debugDbVersion?.takeIf { context.isDebuggable() }
+        val debugVersion = database.debugDbVersion?.takeIf { environment.isDebuggable }
         val version = debugVersion ?: database.dbVersion
         val isDebug = debugVersion != null || database.isDebug
         logInfo("Initializing database with [name=$name, version=$version, logging=$loggingEnabled]")
@@ -288,7 +288,7 @@ object SqliteMagic {
               database = database,
               isDebug = isDebug,
               fallback = when (debugVersion) {
-                null -> context.migrationScripts()
+                null -> environment.migrationScripts()
                 else -> MigrationScripts { null }
               }
             ),
@@ -301,7 +301,7 @@ object SqliteMagic {
           driver = driver,
           fileName = when (name) {
             null -> MEMORY_DATABASE
-            else -> context.databasePath(name)
+            else -> environment.databasePath(name)
           },
           options = ConnectionOptions(
             readerConnections = readerConnections,

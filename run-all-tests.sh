@@ -139,6 +139,7 @@ else
     root_tasks+=(
       ":migration-testing:test" ":runtime:jvmTest" ":runtime:testAndroidHostTest"
       "${apple_test_tasks[@]/#/:runtime:}" ":runtime:checkKotlinAbi" ":framework-driver:checkKotlinAbi"
+      ":testing:checkKotlinAbi"
     )
   fi
   if [ "$select_rxjava2" -eq 1 ]; then

@@ -1,7 +1,6 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.annotation.CheckResult
-import com.siimkinks.sqlitemagic.migration.MigrationScripts
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
 import kotlin.experimental.ExperimentalNativeApi
@@ -24,18 +23,17 @@ actual open class DatabaseContext internal constructor(
 @CheckResult
 fun SqliteMagic.builder(directory: String) = builder(DatabaseContext(directory))
 
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun DatabaseContext.databasePath(name: String): String {
-  NSFileManager.defaultManager.createDirectoryAtPath(
-    path = directory,
-    withIntermediateDirectories = true,
-    attributes = null,
-    error = null
-  )
-  return "$directory/$name"
+@OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
+internal actual fun DatabaseContext.environment(): DatabaseEnvironment = object : DatabaseEnvironment {
+  override val isDebuggable = Platform.isDebugBinary
+
+  override fun databasePath(name: String): String {
+    NSFileManager.defaultManager.createDirectoryAtPath(
+      path = directory,
+      withIntermediateDirectories = true,
+      attributes = null,
+      error = null
+    )
+    return "$directory/$name"
+  }
 }
-
-internal actual fun DatabaseContext.migrationScripts() = MigrationScripts { null }
-
-@OptIn(ExperimentalNativeApi::class)
-internal actual fun DatabaseContext.isDebuggable() = Platform.isDebugBinary

@@ -188,6 +188,7 @@ private fun Project.configureDependencies(sqlitemagic: SqliteMagicPluginExtensio
       add("compileOnly", "com.siimkinks.sqlitemagic:sqlitemagic-annotations:$PLUGIN_VERSION")
       add("implementation", "com.siimkinks.sqlitemagic:sqlitemagic:$PLUGIN_VERSION")
       add("ksp", "com.siimkinks.sqlitemagic:sqlitemagic-compiler:$PLUGIN_VERSION")
+      add("testImplementation", "com.siimkinks.sqlitemagic:sqlitemagic-testing:$PLUGIN_VERSION")
       if (plugins.hasPlugin(ANDROID_APPLICATION_PLUGIN_ID) && sqlitemagic.migrationTesting.enabled) {
         add("testImplementation", "com.siimkinks.sqlitemagic:sqlitemagic-migration-testing:$PLUGIN_VERSION")
       }

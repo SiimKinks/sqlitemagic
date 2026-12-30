@@ -10,6 +10,8 @@ Version 3.1.1 _(unreleased)_
 * Breaking: Use Gradle 9.1 or later and KSP 2.3.14 or later
 * New: Kotlin Multiplatform support for Android, iOS, macOS and desktop JVM apps, including shared models, queries,
   migrations and coroutines
+* New: Unit test database code without a device or emulator. `SqliteMagic.testBuilder()` opens a new, empty database for
+  each test, also when tests run in parallel
 * New: `@ForeignKey` supports composite keys, deferred checks and all SQLite `ON DELETE` and `ON UPDATE` actions
 * New: Compiler warnings for unindexed foreign keys
 * New: Select lists of related rows with `asList()`, including nested lists

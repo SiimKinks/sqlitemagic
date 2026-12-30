@@ -570,6 +570,28 @@ fun `all releases migrate to the current schema`() {
 See [Schema changes and migrations](.agents/skills/sqlitemagic/references/migrations.md) for what each model change
 does to existing data, product flavors and editing migration scripts.
 
+### Test Database Code
+
+Unit tests can run on a real SQLite database, without a device or emulator.
+The Gradle plugin adds the test support automatically whenever `configureAutomatically = true`.
+
+`testBuilder()` creates a new, empty database for every test:
+
+```kotlin
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.siimkinks.sqlitemagic.testBuilder
+...
+
+@Before
+fun openDatabase() = SqliteMagic
+  .testBuilder()
+  .database(SqliteMagicDatabase())
+  .driver(BundledSQLiteDriver())
+  .openDefaultConnection()
+```
+
+See [Unit tests](.agents/skills/sqlitemagic/references/testing.md) for library, shared and desktop modules.
+
 ## Documentation
 
 - [Sample app](sqlitemagic-sample) – a todo app with Compose on Android and SwiftUI on iOS, sharing the same

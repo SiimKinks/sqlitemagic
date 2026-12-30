@@ -19,7 +19,8 @@ SqliteMagic 3 supports Android API 24 and newer, iOS, macOS and desktop apps on 
 Its artifacts are built with Kotlin 2.4, so the module needs a Kotlin compiler that reads its metadata: Kotlin 2.3 or
 newer. The build needs Java 21, Gradle 9.1 and KSP 2.3.14, or newer; older KSP versions sometimes fail to resolve
 classes when several modules build in parallel. Apply the KSP plugin next to the SqliteMagic plugin; the plugin adds the
-runtime, annotations and KSP processor. Every `com.siimkinks.sqlitemagic:*` artifact uses the plugin's version.
+runtime, annotations and KSP processor, and `sqlitemagic-testing` to the [unit tests](testing.md). Every
+`com.siimkinks.sqlitemagic:*` artifact uses the plugin's version.
 
 ```kotlin
 plugins {
@@ -51,7 +52,7 @@ All optional; these are the defaults:
 
 ```kotlin
 sqlitemagic {
-  configureAutomatically = true          // add runtime, annotations and processor dependencies
+  configureAutomatically = true          // add runtime, annotations, processor and test dependencies
   publicKotlinExtensionFunctions = false // generated insert()/update()/… are internal unless this is true
   migrateDebugDatabase = true            // debug builds migrate automatically when the schema changes
   migrationTesting {
@@ -185,10 +186,7 @@ their parents along cascade relationships where possible. Observers are notified
   `@Database(name = …, version = …, submodules = [FeatureDatabase::class])`.
 - The application needs each listed module as a dependency, directly or through the `api` of another module. Flavors and
   build types match as for any other dependency, including `matchingFallbacks` and `missingDimensionStrategy`.
-- To test a library module on its own, declare a `@Database(submodules = [FeatureDatabase::class])` in its
-  `androidTest` sources and add the processor and annotations there:
-  `kspAndroidTest("com.siimkinks.sqlitemagic:sqlitemagic-compiler:<sqlitemagic version>")` and
-  `androidTestCompileOnly("com.siimkinks.sqlitemagic:sqlitemagic-annotations:<sqlitemagic version>")`.
+- To test a library module on its own, see [testing.md](testing.md#library-modules).
 - Transformers declared in another module are registered with `externalTransformers = [ThatObject::class]` on
   `@Database` or `@SubmoduleDatabase`, naming the class or object that holds the functions.
 - Generated tables, columns and `SqlType` selectors live in `com.siimkinks.sqlitemagic` in every module.
@@ -340,28 +338,6 @@ one shared module.
   An idle open database does not cause this: iOS allows the lock that WAL mode keeps on an unencrypted database.
 - After the device restarts, the database cannot be opened until the user unlocks it once. Code that iOS starts in the
   background, such as for a notification, must handle that failure.
-
-### Tests
-
-Migration tests run on the computer ([migrations.md](migrations.md#shared-and-desktop-modules)). Tests of
-queries in `commonTest` can use a real database on every platform, with the builder from an `expect` function:
-
-```kotlin
-// androidHostTest, with withHostTest { isReturnDefaultValues = true } and androidx.sqlite:sqlite-bundled-jvm
-actual fun databaseIn(directory: String) = SqliteMagic.builder(
-  object : Application() {
-    override fun getDatabasePath(name: String) = File(directory, name)
-
-    override fun getApplicationInfo() = ApplicationInfo()
-  }
-)
-
-// jvmTest, with androidx.sqlite:sqlite-bundled-jvm
-actual fun databaseIn(directory: String) = SqliteMagic.builder(File(directory))
-
-// appleTest
-actual fun databaseIn(directory: String) = SqliteMagic.builder(directory)
-```
 
 ## Logging and downgrades
 

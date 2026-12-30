@@ -1,0 +1,9 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, macosArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.siimkinks.sqlitemagic:testing>
+final fun (com.siimkinks.sqlitemagic/SqliteMagic).com.siimkinks.sqlitemagic/testBuilder(): com.siimkinks.sqlitemagic/SqliteMagic.DatabaseSetupBuilder // com.siimkinks.sqlitemagic/testBuilder|testBuilder@com.siimkinks.sqlitemagic.SqliteMagic(){}[0]
