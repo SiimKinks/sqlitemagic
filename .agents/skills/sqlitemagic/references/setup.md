@@ -252,7 +252,11 @@ fun openDatabase() = openDatabase(SqliteMagic.builder())
 - `SqliteMagic.builder()` on iOS keeps the database in Application Support; pass a directory to keep it elsewhere,
   such as in an app group.
 - Drivers: `BundledSQLiteDriver` works on both platforms, `NativeSQLiteDriver` (`androidx.sqlite:sqlite-framework`)
-  uses the SQLite of iOS. `FrameworkSQLiteDriver` and the RxJava adapters are for Android only.
+  uses the SQLite of iOS. Use one of them: in an iOS app with both libraries, both drivers run on the bundled SQLite.
+  `FrameworkSQLiteDriver` and the RxJava adapters are for Android only.
+- `NativeSQLiteDriver` must be linked with `-lsqlite3`: add `binaries.configureEach { linkerOpts("-lsqlite3") }` to
+  every iOS target, for dynamic frameworks and Kotlin test binaries. With a static framework (`isStatic = true`) also
+  add `-lsqlite3` to Other Linker Flags of the app.
 - A blocking `execute()` in a coroutine `withTransaction { … }` belongs to the transaction only while the block stays
   on the transaction's dispatcher on iOS. After `withContext(…)` it times out or misses the transaction's changes; use
   `await()` and `runQueryOnce()` there, which work on both platforms.
@@ -261,6 +265,72 @@ fun openDatabase() = openDatabase(SqliteMagic.builder())
   Android application module. An Android library module cannot be a submodule of a shared module.
 - Migrations live in the shared module and work differently there:
   [migrations.md](migrations.md#modules-shared-between-android-and-ios).
+- Android's classes are not available in `commonMain`. Catch `androidx.sqlite.SQLiteException`, which is
+  `android.database.SQLException` on Android, and import `CONFLICT_IGNORE` and the other algorithms from
+  `com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion`.
+
+### Swift
+
+A Swift app calls the shared module's own functions, which use SqliteMagic inside. A Kotlin exception that reaches
+Swift ends the app unless the function declares it, so declare it on every function that uses the database:
+
+```kotlin
+// commonMain: try await book.rename(title: "Dune") in Swift
+@Throws(Exception::class)
+suspend fun Book.rename(title: String) = (
+  UPDATE
+      TABLE BOOK
+      SET (BOOK.TITLE to title)
+      WHERE (BOOK.ID IS checkNotNull(id))
+)
+.await()
+
+// iosMain: Swift cannot collect a Flow
+class Observation internal constructor(private val job: Job) {
+  fun cancel() = job.cancel()
+}
+
+fun observeBooks(onChange: (List<Book>) -> Unit) = Observation(
+  (SELECT FROM BOOK)
+    .observe()
+    .runQuery()
+    .onEach(onChange)
+    .launchIn(CoroutineScope(Dispatchers.Main))
+)
+```
+
+The [sample](https://github.com/SiimKinks/sqlitemagic/tree/3.x/sqlitemagic-sample) has a SwiftUI and a Compose app on
+one shared module.
+
+### App groups and the background on iOS
+
+- To share a database with a widget or another extension, pass the app group's directory to
+  `SqliteMagic.builder(directory)` in both. `observe()` sees only the writes of its own process: read again when the
+  app becomes active, and reload the widget's timeline after a write.
+- iOS ends an app that is suspended while it holds a lock on a file in an app group (`0xdead10cc`). Run writes that can
+  outlast the foreground, such as a sync, in a background task (`beginBackgroundTask` or `performExpiringActivity`).
+  An idle open database does not cause this: iOS allows the lock that WAL mode keeps on an unencrypted database.
+- After the device restarts, the database cannot be opened until the user unlocks it once. Code that iOS starts in the
+  background, such as for a notification, must handle that failure.
+
+### Tests
+
+Migration tests run on the computer ([migrations.md](migrations.md#modules-shared-between-android-and-ios)). Tests of
+queries in `commonTest` can use a real database on both platforms, with the builder from an `expect` function:
+
+```kotlin
+// androidHostTest, with withHostTest { isReturnDefaultValues = true } and androidx.sqlite:sqlite-bundled-jvm
+actual fun databaseIn(directory: String) = SqliteMagic.builder(
+  object : Application() {
+    override fun getDatabasePath(name: String) = File(directory, name)
+
+    override fun getApplicationInfo() = ApplicationInfo()
+  }
+)
+
+// iosTest
+actual fun databaseIn(directory: String) = SqliteMagic.builder(directory)
+```
 
 ## Logging and downgrades
 

@@ -15,20 +15,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rxjava3.subscribeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.siimkinks.sqlitemagic.SELECT
-import com.siimkinks.sqlitemagic.TodoListSummaryTable.Companion.TODO_LIST_SUMMARY
-import com.siimkinks.sqlitemagic.rxjava3.observe
 import com.siimkinks.sqlitemagic.sample.data.TodoList
 import com.siimkinks.sqlitemagic.sample.data.TodoListSummary
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 
 @Composable
 internal fun TodoOverview(
@@ -37,20 +33,13 @@ internal fun TodoOverview(
   onDialog: (TodoDialog) -> Unit
 ) {
   val summaries by remember {
-    (SELECT FROM TODO_LIST_SUMMARY)
-      .observe()
-      .runQuery()
-      .observeOn(AndroidSchedulers.mainThread())
+    TodoListSummary.all()
   }
-  .subscribeAsState(initial = null)
+  .collectAsState(initial = null)
   val count by remember {
-    TodoList
-      .COUNT
-      .observe()
-      .runQuery()
-      .observeOn(AndroidSchedulers.mainThread())
+    TodoList.count()
   }
-  .subscribeAsState(initial = 0L)
+  .collectAsState(initial = 0L)
 
   TodoLayout(
     title = "Todo lists",

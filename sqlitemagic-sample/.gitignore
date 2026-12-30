@@ -7,3 +7,5 @@ local.properties
 **/db/latest_*.version
 **/db/*.changed
 **/src/debug/assets/
+xcuserdata/
+*.xcworkspace/

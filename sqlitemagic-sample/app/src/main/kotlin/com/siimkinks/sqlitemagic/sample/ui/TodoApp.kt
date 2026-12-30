@@ -5,17 +5,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.disposables.CompositeDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.launch
 
 @Composable
 fun TodoApp() {
@@ -32,27 +30,17 @@ fun TodoApp() {
   var saving by remember {
     mutableStateOf(false)
   }
-  val writes = remember {
-    CompositeDisposable()
-  }
-  DisposableEffect(writes) {
-    onDispose(writes::dispose)
-  }
+  val scope = rememberCoroutineScope()
 
   val onWrite = OnWrite { operation, onSuccess ->
     if (saving) return@OnWrite
     val isDialogWrite = dialog != null
     if (isDialogWrite) saving = true
-    // Schedule all writes here, including generated delete operations.
-    writes.add(
-      operation
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread())
-        .subscribe {
-          if (isDialogWrite) saving = false
-          onSuccess()
-        }
-    )
+    scope.launch {
+      operation()
+      if (isDialogWrite) saving = false
+      onSuccess()
+    }
   }
 
   MaterialTheme(colorScheme = colors) {
@@ -75,7 +63,9 @@ fun TodoApp() {
     TodoDialogs(
       dialog = dialog,
       saving = saving,
-      onDismiss = { dialog = null },
+      onDismiss = {
+        dialog = null
+      },
       onWrite = onWrite,
       onListDeleted = {
         if (selectedListId == it.id) {

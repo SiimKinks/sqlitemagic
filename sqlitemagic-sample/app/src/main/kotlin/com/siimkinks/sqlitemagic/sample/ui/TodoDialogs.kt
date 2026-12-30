@@ -14,8 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.ImeAction
-import com.siimkinks.sqlitemagic.delete
-import com.siimkinks.sqlitemagic.rxjava3.observe
 import com.siimkinks.sqlitemagic.sample.data.TodoItem
 import com.siimkinks.sqlitemagic.sample.data.TodoList
 
@@ -57,14 +55,12 @@ internal fun TodoDialogs(
         onDismiss = onDismiss,
         saving = saving,
         onSave = { name ->
-          val operation = when (val list = dialog.list) {
-            null -> TodoList.create(name)
-            else -> list.rename(name)
+          onWrite(onSuccess = onDismiss) {
+            when (val list = dialog.list) {
+              null -> TodoList.create(name)
+              else -> list.rename(name)
+            }
           }
-          onWrite(
-            operation = operation.ignoreElement(),
-            onSuccess = onDismiss
-          )
         }
       )
       is TodoDialog.EditItem -> NameDialog(
@@ -80,39 +76,38 @@ internal fun TodoDialogs(
         onDismiss = onDismiss,
         saving = saving,
         onSave = { title ->
-          val operation = when (val item = dialog.item) {
-            null -> TodoItem.create(
-              list = dialog.list,
-              title = title
-            )
-            else -> item
-              .rename(title)
-              .ignoreElement()
+          onWrite(onSuccess = onDismiss) {
+            when (val item = dialog.item) {
+              null -> TodoItem.create(
+                list = dialog.list,
+                title = title
+              )
+              else -> item.rename(title)
+            }
           }
-          onWrite(
-            operation = operation,
-            onSuccess = onDismiss
-          )
         }
       )
       is TodoDialog.DeleteList -> AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Delete list?") },
-        text = { Text("Delete “${dialog.list.name}” and all its items? This cannot be undone.") },
+        onDismissRequest = {
+          if (!saving) onDismiss()
+        },
+        title = {
+          Text("Delete list?")
+        },
+        text = {
+          Text("Delete “${dialog.list.name}” and all its items? This cannot be undone.")
+        },
         confirmButton = {
           TextButton(
             onClick = {
               onWrite(
-                operation = dialog
-                  .list
-                  .delete()
-                  .observe()
-                  .ignoreElement(),
                 onSuccess = {
                   onDismiss()
                   onListDeleted(dialog.list)
                 }
-              )
+              ) {
+                dialog.list.remove()
+              }
             },
             enabled = !saving
           ) {
@@ -151,8 +146,12 @@ private fun NameDialog(
     }
   }
   AlertDialog(
-    onDismissRequest = { if (!saving) onDismiss() },
-    title = { Text(title) },
+    onDismissRequest = {
+      if (!saving) onDismiss()
+    },
+    title = {
+      Text(title)
+    },
     text = {
       OutlinedTextField(
         value = value,

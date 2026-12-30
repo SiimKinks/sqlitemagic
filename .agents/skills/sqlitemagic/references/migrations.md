@@ -182,7 +182,8 @@ To move the database of a released Android app into a shared module, keep the da
 3. Run `./gradlew :shared:generateSqliteMagicMigrationManifest`, then the migration tests.
 
 Released installs keep upgrading from every version. Debug installs begin a new debug history, so their data is
-deleted on the next launch.
+deleted on the next launch. With `migrateDebugDatabase = false`, uninstall the debug app first: a debug build of an
+Android module always has database version 1.
 
 ## Version control
 

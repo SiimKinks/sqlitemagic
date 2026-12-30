@@ -18,9 +18,9 @@ usage() {
   printf '  gradle-plugin             Gradle plugin unit and consumer integration tests\n'
   printf '  gradle-plugin-unit        Gradle plugin unit and task-cache tests, without publication\n'
   printf '  gradle-plugin-integration Gradle plugin consumer integration tests, with publication\n'
-  printf '  consumer                  sqlitemagic-tests JVM tests\n'
+  printf '  consumer                  sqlitemagic-tests JVM and iOS tests, iOS on system and bundled SQLite\n'
   printf '  android                   sqlitemagic-tests connected Android tests, on framework and bundled SQLite\n'
-  printf '  sample                    Sample JVM tests, debug assembly, and lint\n'
+  printf '  sample                    Sample JVM tests, debug assembly, lint, and iOS app build with Xcode\n'
   printf '  --init-script FILE        Apply a Gradle init script, including focused test filters\n'
   printf 'Examples: %s runtime gradle-plugin-unit; %s gradle-plugin-integration\n' \
       "${0##*/}" "${0##*/}"
@@ -153,14 +153,17 @@ else
   fi
 fi
 if [ "$select_consumer" -eq 1 ]; then
-  nested_tasks+=(test)
+  nested_tasks+=(test ":shared:testAndroidHostTest" ":shared:$ios_test_task")
 fi
 if [ "$select_android" -eq 1 ]; then
   nested_tasks+=(connectedAndroidTest)
 fi
 
 if [ "$select_sample" -eq 1 ]; then
-  sample_tasks=(":app:testDebugUnitTest" ":app:assembleDebug" ":app:lintDebug")
+  sample_tasks=(
+    ":shared:testAndroidHostTest" ":shared:compileKotlinIosArm64"
+    ":app:testDebugUnitTest" ":app:assembleDebug" ":app:lintDebug"
+  )
 fi
 
 if [ "$clean_results" -eq 1 ]; then
@@ -168,7 +171,8 @@ if [ "$clean_results" -eq 1 ]; then
   rm -rf -- "$repo_root/build/all-tests" || exit 1
   for module in annotations compiler migration-testing runtime rxjava2 rxjava3 coroutines gradle-plugin \
       sqlitemagic-tests/app sqlitemagic-tests/submodule sqlitemagic-tests/migration-consumer \
-      sqlitemagic-tests/migration-consumer-feature sqlitemagic-sample/app; do
+      sqlitemagic-tests/migration-consumer-feature sqlitemagic-tests/shared sqlitemagic-sample/app \
+      sqlitemagic-sample/shared; do
     rm -rf -- \
         "$repo_root/$module/build/test-results" \
         "$repo_root/$module/build/reports/tests" \
@@ -186,24 +190,31 @@ fi
 mkdir -p "$repo_root/build/all-tests" || exit 1
 run_dir=$(mktemp -d "$repo_root/build/all-tests/run.XXXXXX") || exit 1
 
-run_phase() {
+run_command() {
   local name="$1"
   local project_dir="$2"
   shift 2
   printf '\nRunning %s; log: %s/%s.log\n' "$name" "$run_dir" "$name"
   (
     cd -- "$project_dir" || exit 1
-    if [ "${#gradle_init_scripts[@]}" -gt 0 ]; then
-      ./gradlew "${gradle_init_scripts[@]}" "$@"
-    else
-      ./gradlew "$@"
-    fi
+    "$@"
   ) 2>&1 | tee "$run_dir/$name.log"
   local statuses=("${PIPESTATUS[@]}")
   if [ "${statuses[0]}" -ne 0 ]; then
     return "${statuses[0]}"
   fi
   return "${statuses[1]}"
+}
+
+run_phase() {
+  local name="$1"
+  local project_dir="$2"
+  shift 2
+  if [ "${#gradle_init_scripts[@]}" -gt 0 ]; then
+    run_command "$name" "$project_dir" ./gradlew "${gradle_init_scripts[@]}" "$@"
+  else
+    run_command "$name" "$project_dir" ./gradlew "$@"
+  fi
 }
 
 verify_connected_results() {
@@ -299,6 +310,7 @@ publication_status='NOT SELECTED'
 root_status='NOT SELECTED'
 nested_status='NOT SELECTED'
 sample_status='NOT SELECTED'
+ios_app_status='NOT SELECTED'
 exit_status=0
 
 if [ "${#nested_tasks[@]}" -gt 0 ] || [ "${#sample_tasks[@]}" -gt 0 ]; then
@@ -330,6 +342,13 @@ if [ "${#nested_tasks[@]}" -gt 0 ]; then
     else
       nested_status=FAIL
       exit_status=1
+    fi
+    if [ "$select_consumer" -eq 1 ]; then
+      if ! run_phase ios-tests-bundled "$repo_root/sqlitemagic-tests" ":shared:$ios_test_task" \
+          -PsqliteEngine=bundled "${run_options[@]}"; then
+        nested_status=FAIL
+        exit_status=1
+      fi
     fi
     if [ "$select_android" -eq 1 ]; then
       if ! verify_connected_results android-tests "$repo_root/sqlitemagic-tests" "$android_connected_marker"; then
@@ -363,8 +382,19 @@ if [ "${#sample_tasks[@]}" -gt 0 ]; then
       sample_status=FAIL
       exit_status=1
     fi
+    if ! xcodebuild -version >/dev/null 2>&1; then
+      ios_app_status='SKIPPED, needs Xcode'
+    elif run_command sample-ios-app "$repo_root/sqlitemagic-sample" xcodebuild \
+        -project iosApp/iosApp.xcodeproj -target iosApp -configuration Debug -sdk iphoneos \
+        CODE_SIGNING_ALLOWED=NO build; then
+      ios_app_status=PASS
+    else
+      ios_app_status=FAIL
+      exit_status=1
+    fi
   else
     sample_status=SKIPPED
+    ios_app_status=SKIPPED
     printf '\nSelected sample checks SKIPPED: current artifacts could not be published to Maven local.\n'
   fi
 fi
@@ -372,7 +402,8 @@ fi
 printf '\nTest run summary:\n'
 printf '  Publication: %s\n' "$publication_status"
 printf '  Root JVM tests and ABI checks [%s]: %s\n' "${root_tasks[*]-}" "$root_status"
-if [ "$ios_tests_run" -eq 0 ] && [ "$((select_all + select_runtime + select_coroutines))" -gt 0 ]; then
+if [ "$ios_tests_run" -eq 0 ] \
+    && [ "$((select_all + select_runtime + select_coroutines + select_consumer))" -gt 0 ]; then
   printf '  iOS tests: compiled only, running them needs an Apple silicon Mac\n'
 fi
 android_engines=''
@@ -381,8 +412,9 @@ if [ "$select_android" -eq 1 ]; then
 fi
 printf '  Android project tests [%s]%s: %s\n' "${nested_tasks[*]-}" "$android_engines" "$nested_status"
 printf '  Sample checks [%s]: %s\n' "${sample_tasks[*]-}" "$sample_status"
+printf '  Sample iOS app: %s\n' "$ios_app_status"
 printf '  Retained logs: %s\n' "$run_dir"
 printf '  Root test reports: %s/<module>/build/reports/tests/\n' "$repo_root"
 printf '  Android project test reports: %s/sqlitemagic-tests/<module>/build/reports/\n' "$repo_root"
-printf '  Sample reports: %s/sqlitemagic-sample/app/build/reports/\n' "$repo_root"
+printf '  Sample reports: %s/sqlitemagic-sample/<module>/build/reports/\n' "$repo_root"
 exit "$exit_status"

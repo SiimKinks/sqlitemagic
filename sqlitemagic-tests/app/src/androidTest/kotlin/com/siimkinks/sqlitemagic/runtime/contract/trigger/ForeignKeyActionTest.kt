@@ -87,8 +87,8 @@ internal class ForeignKeyActionTest {
       categoryId = null,
       shelfSlug = "missing"
     )
-      .insert()
-      .execute()
+    .insert()
+    .execute()
     transaction.markSuccessful()
 
     assertThrows(SQLException::class.java) {
@@ -97,13 +97,19 @@ internal class ForeignKeyActionTest {
         .execute()
     }
     assertThrows(SQLException::class.java, transaction::end)
-    assertThat((SELECT FROM CATALOG_PRODUCT).count().execute()).isEqualTo(0)
-    assertThat((SELECT FROM CATALOG_CATEGORY).execute()).containsExactly(parent, child)
+    assertThat(
+      (SELECT FROM CATALOG_PRODUCT)
+        .count()
+        .execute()
+    )
+    .isEqualTo(0)
+    assertThat((SELECT FROM CATALOG_CATEGORY).execute())
+      .containsExactly(parent, child)
   }
 
   @Test
   fun clearsTablesThatReferenceThemselves() {
-    val categories = (1L..3L).map { id ->
+    val categories = (1L .. 3L).map { id ->
       CatalogCategory(
         id = id,
         slug = "category $id",
@@ -123,15 +129,31 @@ internal class ForeignKeyActionTest {
       .getDefaultConnection()
       .clearData()
 
-    assertThat((SELECT FROM CATALOG_CATEGORY).count().execute()).isEqualTo(0)
-    assertThat((SELECT FROM CATALOG_PRODUCT).count().execute()).isEqualTo(0)
+    assertThat(
+      (SELECT FROM CATALOG_CATEGORY)
+        .count()
+        .execute()
+    )
+    .isEqualTo(0)
+    assertThat(
+      (SELECT FROM CATALOG_PRODUCT)
+        .count()
+        .execute()
+    )
+    .isEqualTo(0)
   }
 
   private fun insert(
     categories: List<CatalogCategory>,
     vararg products: CatalogProduct
   ) {
-    categories.forEach { it.insert().execute() }
-    products.forEach { it.insert().execute() }
+    categories.forEach {
+      it.insert()
+        .execute()
+    }
+    products.forEach {
+      it.insert()
+        .execute()
+    }
   }
 }

@@ -4,99 +4,54 @@ Change Log
 Version 3.1.1 _(unreleased)_
 ---------------------------------
 
-* Breaking: `@Column(onDeleteCascade = true)` is now `@ForeignKey(onDelete = CASCADE)`. The schema stays the same, so
-  no migration is needed
-* Breaking: Remove `mainModulePath` from the `sqlitemagic { … }` block of library modules. The Gradle plugin now finds
-  submodules through the application's dependencies
-* Breaking: The Gradle plugin needs Gradle 9.1 and KSP 2.3.14, or newer
-* New: Share one database between Android and iOS. Keep the models, queries and `@Database` in the `commonMain` of a
-  Kotlin Multiplatform module, apply the SqliteMagic and KSP plugins to it, and open the database with
-  `SqliteMagic.builder(application)` on Android and `SqliteMagic.builder()` on iOS. Both apps run the same generated
-  migrations, and queries can be observed with the coroutines adapter on both. Android modules need no changes
-* New: Define foreign keys with `@ForeignKey`, with every SQLite action for `onDelete` and `onUpdate`, and `deferred`
-  checks. It works on relationships, on other properties, such as `@ForeignKey(Author::class) val authorId: Long`, and
-  on the table class for several columns. Generated migrations support all of them, and observers of the tables that
-  an action changes are notified
-* New: The compiler warns when a foreign key lacks an index. To avoid a full scan of the table for each referenced row
-  you delete, add `@Index` to the property or put it first in a composite index
-* New: Read rows together with lists of their related rows. `query.asList()` turns a query into a value of
-  `SELECT.COLUMNS`: with `books` from `(SELECT FROM BOOK WHERE (BOOK.AUTHOR IS AUTHOR.ID)).asList()`,
-  `SELECT.COLUMNS(AUTHOR, books) FROM AUTHOR` returns `Row2<Author, List<Book>>`. Lists have their own filters, order,
-  limit and `mapTo`, can contain other lists, and are observed with their query
-* New: `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM` compare values that can be NULL. The result is never NULL, and
-  the value can be a Kotlin `null`: `BOOK.SUBTITLE IS_NOT_DISTINCT_FROM subtitle`
-* New: Define SQL triggers with `TRIGGER("name") AFTER UPDATE ON BOOK WHEN { … } BEGIN { … }` and register them with
-  `triggers(…)` on the connection builder. They run in the registered order, and you can add, edit or remove them
-  without a migration. Observers of the tables that a trigger changes are notified
-* New: The Gradle plugin works with Gradle's isolated projects
-* New: `ConflictAlgorithm` has the `CONFLICT_*` constants, with the same values as Android's `SQLiteDatabase`
-* Fix: Each flavor now generates debug migrations from its own previous schema. Previously, only the flavor that was
-  built first after a model change got a migration
+* Breaking: Replace `@Column(onDeleteCascade = true)` with `@ForeignKey(onDelete = CASCADE)`. No migration is needed
+* Breaking: Remove `mainModulePath` from `sqlitemagic { … }` in library modules. The Gradle plugin finds submodules
+  through the app's dependencies
+* Breaking: Use Gradle 9.1 or later and KSP 2.3.14 or later
+* New: Kotlin Multiplatform support for Android and iOS, including shared models, queries, migrations and coroutines
+* New: `@ForeignKey` supports composite keys, deferred checks and all SQLite `ON DELETE` and `ON UPDATE` actions
+* New: Compiler warnings for unindexed foreign keys
+* New: Select lists of related rows with `asList()`, including nested lists
+* New: Null-safe comparisons with `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM`
+* New: Define SQL triggers in the Kotlin DSL and change them without a database migration
+* New: Support for Gradle's isolated projects
+* Fix: Each Android flavor generates debug migrations from its own previous schema
 * Fix: Release migrations include only the database's declared submodules
-* Fix: Inserting, updating or persisting entities no longer fails when a column name contains `%`
-* Fix: In a nested query, a column of the enclosing query's table now always refers to the enclosing row. Previously,
-  if SqliteMagic joined another occurrence of that table automatically, the column could refer to the joined row
-* Fix: Inserting, updating or deleting entities in a persistent table no longer modifies a temporary table with
-  the same name
-* Fix: Inserting or persisting an entity graph now stores the correct ID when a related entity's `@Id` is itself a
-  relationship to an entity with a newly generated ID. Previously the placeholder ID, such as `0`, was stored, or
-  persisting failed with a `UNIQUE` constraint error if a row with the generated ID already existed
-* Fix: Editing an unrelated file no longer makes SqliteMagic regenerate code for every model. When you edit a model,
-  SqliteMagic regenerates only the code affected by that change
-* Fix: `clearData()` now clears child tables before their parents where possible, avoiding costly row-by-row
-  cascade deletes
-* Fix: If an incremental build cannot resolve a type generated by another KSP processor, SqliteMagic now reports an
-  error instead of silently omitting the affected table. Run the build again to reprocess the whole module
-* Fix: Renaming an integer `@Id` property now keeps its values in the generated migration. Previously the rows got
-  new IDs, so rows of other tables could end up referring to the wrong row
-* Fix: Database upgrades now always run with foreign keys enforced. Previously, once no relationship used
-  `onDeleteCascade` anymore, older migration scripts could delete parent rows and leave their children behind
-* Fix: Adding an `onDeleteCascade` relationship with a `defaultValue` that no parent row has no longer makes the
-  upgrade fail. The generated migration deletes those rows, and the build warns about it
-* Fix: Removing a table that others reference with `onDeleteCascade` no longer deletes their rows when the same
-  migration also rebuilds a table that the removed one references. Previously all rows with such a reference were
-  deleted, without a warning about them
-* Fix: Removing `onDeleteCascade` from a relationship no longer deletes child rows when the same migration deletes
-  their parent rows
-* Fix: Generated migrations no longer fail with `no such table` or `too many levels of trigger recursion` for some
-  tables that reference each other or themselves with `onDeleteCascade`
-* Fix: Adding `onDeleteCascade` to a relationship no longer makes the upgrade fail when rows reference missing parents
-  and a parent row has a `NULL` text ID
-* Fix: Generated migrations that rebuild tables with `onDeleteCascade` no longer slow down quadratically when a table
-  references itself, tables reference each other, or many rows reference missing parents
-* Fix: Changing the models of a submodule before the application's first debug build no longer makes a later upgrade of
-  that debug build fail with `duplicate column name`
-* Fix: Adding a submodule to an application that already has a debug build now creates the submodule's tables in the
-  existing debug database. Previously they were missing until the database was deleted
-* Fix: Reverting a model change with the Gradle build cache enabled no longer lowers the debug database version, which
-  deleted the debug database's data. The KSP tasks that generate debug migrations are no longer cached
-* Fix: The Gradle plugin now also finds submodules that the application depends on with `api`, directly or through
-  another module. Previously only direct `implementation` dependencies were found, and the build failed with
-  `Missing staged current structure snapshot`
-* Fix: A submodule no longer needs the same flavors and build types as the application. Gradle now picks its variant as
-  for any other dependency. Previously the build failed with `matching task 'kspFreeDebugKotlin' was not found`
-* Fix: Tests can define a `@Database` with submodules, for example to test a feature module on its own. Previously the
-  build failed with `Missing staged current structure snapshot`
-* Fix: Release builds reuse generated code from the Gradle build cache also when the project is in another directory
-* Fix: A debug build no longer sometimes installs an application without its newest migration script, because Gradle
-  packaged the assets before the script was generated
+* Fix: Entity writes now work with column names containing `%`
+* Fix: In nested queries, references to the outer row no longer read from an automatically joined row
+* Fix: Writes to a persistent table no longer affect a temporary table with the same name
+* Fix: When a related entity's `@Id` is itself a relationship, inserts and persists now save the generated ID
+  instead of storing a placeholder or failing with a `UNIQUE` constraint error
+* Fix: `clearData()` avoids unnecessary cascading deletes
+* Fix: If an incremental build cannot resolve a type generated by another KSP processor, the build fails instead
+  of silently omitting the table. Run the build again to reprocess the whole module
+* Fix: Renaming an integer `@Id` property preserves existing IDs and references
+* Fix: Upgrades enforce foreign keys even after you remove the last cascading delete from your models
+* Fix: Adding a cascading foreign key with a `defaultValue` that matches no parent no longer fails.
+  The build warns you that the migration deletes the affected child rows
+* Fix: Migrations no longer delete child rows unexpectedly when dropping a referenced table or removing
+  `ON DELETE CASCADE`
+* Fix: Migrations with cascading deletes now handle missing parents and cyclic references without failing
+  with `no such table` or `too many levels of trigger recursion`
+* Fix: Faster migrations for cascading deletes involving cycles or many missing parents
+* Fix: Changing a submodule before the app's first debug build no longer causes a later `duplicate column name` error
+* Fix: Adding a submodule creates its tables in existing debug databases
+* Fix: Reverting a model change with the Gradle build cache enabled no longer erases debug data
+* Fix: The Gradle plugin finds submodules through direct and transitive `api` dependencies, even when their
+  flavors or build types differ from the app's
+* Fix: Tests can declare a `@Database` with submodules without a `Missing staged current structure snapshot` error
+* Fix: Debug builds now include the latest migration script
 * Fix: Running `clean` and `cleanSqliteMagicMetadata` together no longer fails with `Unable to delete file`
-* Fix: Several databases, such as those of two applications, can now use the same submodule
-* Changed: The application's debug migration scripts now cover its submodules too, as its release scripts do.
-  Submodules no longer generate their own. The first debug build continues from the previous debug database.
-  After running `cleanSqliteMagicMetadata`, delete the old debug scripts of the submodules, such as
-  `src/debug/assets/Feature1001.sql`
-* Changed: `:app:cleanSqliteMagicMetadata` no longer cleans the submodules of `:app`. Run `cleanSqliteMagicMetadata` to
-  clean all modules
-* Changed: Adding a nullable relationship with a foreign key as the last property of a model now only adds its column.
-  Previously the generated migration rebuilt the table and all tables that reference it
-* Changed: Raw statements also notify observers of the tables that `ON DELETE CASCADE` reaches from the tables in
-  `notifies(…)`, so you no longer list them. Previously only the listed tables were notified
-* Changed: SqliteMagic generates less Kotlin code for tables and entity operations, speeding up compilation
-* Changed: During incremental builds, other KSP processors in the same module can no longer see the code
-  SqliteMagic generated for unchanged models
-* Changed: SqliteMagic now creates unrelated tables and views in source file path order, keeping the creation
-  order consistent across builds even when KSP lists the files in a different order
+* Fix: Multiple databases can share a submodule
+* Changed: The app's debug migrations now cover its submodules. After running `cleanSqliteMagicMetadata`,
+  delete old submodule scripts such as `src/debug/assets/Feature1001.sql`
+* Changed: `:app:cleanSqliteMagicMetadata` cleans only the app. Run `cleanSqliteMagicMetadata` to clean all modules
+* Changed: Adding a nullable relationship with a foreign key at the end of a model no longer rebuilds the table
+* Changed: For raw statements, `notifies(…)` automatically includes tables reached by `ON DELETE CASCADE`
+* Changed: SqliteMagic generates less Kotlin code and only regenerates affected files during incremental builds.
+  Release builds can reuse cached code across project directories
+* Changed: During incremental builds, other KSP processors in the module can no longer see SqliteMagic code
+  generated for unchanged models
 
 Version 3.1.0 _(2026-11-19)_
 ---------------------------------

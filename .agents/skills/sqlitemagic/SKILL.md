@@ -1,12 +1,12 @@
 ---
 name: sqlitemagic
 description: >-
-  SqliteMagic 3 usage: write, extend and review Android code on its KSP-generated SQLite layer and SQL-first Kotlin
-  DSL, from models and queries to writes, full-text search, reactive observation, transactions and migrations. Use
-  whenever code imports com.siimkinks.sqlitemagic or a task adds a table, column, query, repository, database screen,
-  search or migration in a SqliteMagic project, even if the request only says "store this", "query the db" or "make
-  it reactive". Not for upgrading from SqliteMagic 2.x or 0.x (use sqlitemagic-upgrade), nor for changing
-  SqliteMagic itself.
+  SqliteMagic 3 usage: write, extend and review Android and shared Android/iOS code on its KSP-generated SQLite layer
+  and SQL-first Kotlin DSL, from models and queries to writes, full-text search, reactive observation, transactions
+  and migrations. Use whenever code imports com.siimkinks.sqlitemagic or a task adds a table, column, query,
+  repository, database screen, search or migration in a SqliteMagic project, even if the request only says "store
+  this", "query the db" or "make it reactive". Not for upgrading from SqliteMagic 2.x or 0.x (use
+  sqlitemagic-upgrade), nor for changing SqliteMagic itself.
 ---
 
 # Using SqliteMagic
@@ -178,10 +178,11 @@ must join the path it means; [queries.md](references/queries.md#joins-and-aliase
     background code, transactions and tests.
 11. **Handle the exceptions SQLite throws.** Writes throw `android.database.SQLException` subclasses on constraint
     violations; catch `SQLException` (not `SQLiteConstraintException`, which only the framework driver throws) where a
-    conflict is an expected outcome, or choose a conflict algorithm instead.
+    conflict is an expected outcome, or choose a conflict algorithm instead. Code shared with iOS catches
+    `androidx.sqlite.SQLiteException`, which is the same class on Android.
 12. **Let the build own the schema.** Never edit generated code, `db/` state or debug migration scripts by hand. For a
-    release, raise `@Database(version)`, run `migrate<Variant>Db`, review the generated script and its warnings, and
-    keep a migration test. See [migrations.md](references/migrations.md).
+    release, raise `@Database(version)`, run `migrate<Variant>Db` (`migrateDb` in a shared module), review the
+    generated script and its warnings, and keep a migration test. See [migrations.md](references/migrations.md).
 
 ## Imports
 
@@ -194,5 +195,5 @@ import, except the arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the `SET` 
 (`SET(BOOK.PAGES, BOOK.PAGES + 1)`): both are top-level (`com.siimkinks.sqlitemagic.plus`, `…SET`), and without them the
 member `SET` reports a type mismatch rather than an unresolved name. Reactive `observe()`, `await()` and their operators
 come from the adapter's package (`com.siimkinks.sqlitemagic.coroutines`, `.rxjava3` or `.rxjava2`). Conflict algorithm
-constants are Android's `SQLiteDatabase.CONFLICT_*` or the equal ones of `ConflictAlgorithm`. A DSL word reported
-"unresolved" is usually a missing import of a top-level function, not a missing feature.
+constants come from `com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion`; Android's `SQLiteDatabase.CONFLICT_*` are
+equal. A DSL word reported "unresolved" is usually a missing import of a top-level function, not a missing feature.

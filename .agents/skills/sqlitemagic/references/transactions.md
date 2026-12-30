@@ -51,7 +51,7 @@ fun moveBooks(fromAuthorId: Long, toAuthorId: Long) = inTransaction {
 - Nested `inTransaction`/`newTransaction` calls join the outer transaction; any unsuccessful level rolls back the whole
   transaction when the outermost one ends.
 - A blocking transaction belongs to its thread: run it on a background thread (in RxJava, inside
-  `Completable.fromAction { inTransaction { … } }.subscribeOn(Schedulers.io())`, as the sample app does).
+  `Completable.fromAction { inTransaction { … } }.subscribeOn(Schedulers.io())`).
 - A long-running batch can let other writers in with `transaction.yieldIfContendedSafely()`, which commits the work so
   far. It throws in a nested transaction, where the coroutine `yieldIfContended()` does nothing and returns `false`, so
   only the coroutine form is safe in code that callers may run inside their own transaction.
@@ -83,6 +83,9 @@ suspend fun renameAuthor(id: Long, name: String) = withTransaction {
   they wait too).
 - Inside the block, use `await()`, `runQueryOnce()`, and blocking `execute()` for code that cannot suspend. Never call
   `runBlocking` inside it: that coroutine runs outside the transaction, waits for it, and can deadlock.
+- On iOS, blocking `execute()` takes part only on the transaction's own dispatcher. After `withContext(…)`, or in a
+  coroutine launched on another dispatcher, a blocking read misses the transaction's changes and a blocking write
+  times out; use `await()` and `runQueryOnce()` there.
 - `yieldIfContended()` (a member of the block's scope) commits the work so far and lets waiting writers run; use it in
   long loops.
 - A cancellation that arrives during the commit still throws `CancellationException` although the transaction
@@ -120,7 +123,7 @@ suspend fun renameAuthor(id: Long, name: String) = withTransaction {
 
 | Exception | Cause |
 | --- | --- |
-| `android.database.SQLException` (and framework subclasses such as `SQLiteConstraintException`) | SQLite rejected a statement: constraint, syntax, missing table, a feature the engine lacks; also a connection wait over `connectionPoolTimeout` |
+| `android.database.SQLException` (and framework subclasses such as `SQLiteConstraintException`), named `androidx.sqlite.SQLiteException` in shared code | SQLite rejected a statement: constraint, syntax, missing table, a feature the engine lacks; also a connection wait over `connectionPoolTimeout` |
 | `IllegalArgumentException` | a query rejected before SQL: outer-joined non-null field or entity, ambiguous or missing relationship path, partial entity missing a required property, compound arm mapped with a function, a subquery or CTE with two columns of one name; a statement rejected before SQL: an INSERT column of another or an aliased table, a row that leaves a listed column without a value or assigns an unlisted one, `INSERT … SELECT` of an entity, `readRowId()` on a `WITHOUT ROWID` table, `EXCLUDED` or a `SET` target of another table |
 | `IllegalStateException` | transaction misuse: reading a reactive query on a thread holding a blocking transaction, statements after a transaction-wide rollback |
 | `OperationFailedException` | an entity write SQLite completed without writing ([entity-operations.md](entity-operations.md#failures)) |

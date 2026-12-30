@@ -28,6 +28,11 @@ data class CatalogProduct(
   @ForeignKey(CatalogCategory::class, onDelete = SET_NULL)
   val categoryId: Long?,
   @Index
-  @ForeignKey(CatalogCategory::class, referencedColumns = ["slug"], onUpdate = CASCADE, deferred = true)
+  @ForeignKey(
+    CatalogCategory::class,
+    referencedColumns = ["slug"],
+    onUpdate = CASCADE,
+    deferred = true
+  )
   val shelfSlug: String
 )

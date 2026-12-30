@@ -96,7 +96,7 @@ All builders take `usingConnection(connection)`; writes take a conflict algorith
 `update` and `persist` (single and bulk) take `byColumn(uniqueColumn)`:
 
 ```kotlin
-import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
 
 val firstSeen = tag
   .insert()
@@ -114,7 +114,7 @@ user
   .execute()
 ```
 
-- `conflictAlgorithm(…)` takes `SQLiteDatabase.CONFLICT_ABORT` (the default behavior), `CONFLICT_IGNORE`,
+- `conflictAlgorithm(…)` takes `CONFLICT_ABORT` (the default behavior), `CONFLICT_IGNORE`,
   `CONFLICT_REPLACE`, `CONFLICT_FAIL`, `CONFLICT_ROLLBACK` or `CONFLICT_NONE`, rendered as `INSERT OR …`/
   `UPDATE OR …`.
 - `ignoreNullValues()` leaves out properties that are `null` in the object: an update keeps the stored values of those
@@ -182,7 +182,8 @@ Without such a column, change and delete rows with UPDATE and DELETE statements.
 
 ## Failures
 
-- SQLite errors are thrown as they are: `android.database.SQLException`. `FrameworkSQLiteDriver` throws Android's
+- SQLite errors are thrown as they are: `android.database.SQLException`, named
+  `androidx.sqlite.SQLiteException` in shared code. `FrameworkSQLiteDriver` throws Android's
   typed subclasses (`SQLiteConstraintException`, …), `BundledSQLiteDriver` plain `SQLException` with the result code
   in the message. Catch `SQLException` so the code works on both; catch around the smallest operation whose failure
   the code can handle.

@@ -1,15 +1,16 @@
 package com.siimkinks.sqlitemagic.sample.ui
 
-import io.reactivex.rxjava3.core.Completable
-
 internal fun interface OnWrite {
   fun write(
-    operation: Completable,
+    operation: suspend () -> Unit,
     onSuccess: () -> Unit
   )
 
   operator fun invoke(
-    operation: Completable,
-    onSuccess: () -> Unit = {}
-  ) = write(operation, onSuccess)
+    onSuccess: () -> Unit = {},
+    operation: suspend () -> Unit
+  ) = write(
+    operation = operation,
+    onSuccess = onSuccess
+  )
 }

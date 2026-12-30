@@ -1,7 +1,7 @@
 # Full-text search
 
-Full-text indexes are declared on a `@Table` and searched with `MATCH` through a generated index object. FTS5 needs the
-bundled driver; FTS4 works on both drivers.
+Full-text indexes are declared on a `@Table` and searched with `MATCH` through a generated index object. On Android
+FTS5 needs the bundled driver; FTS4 works on both drivers. The SQLite of iOS has both.
 
 ## Contents
 
@@ -40,7 +40,7 @@ data class Article(
   fail, with `NONE` column filters too), `columnSize = false` (no stored token counts), and
   `@FullText(role = FullTextRole.UNINDEXED)` for a column stored in the FTS table but not searched. SQLite reports an
   invalid tokenizer when the schema is created.
-- FTS5 needs the bundled driver: the framework driver has no FTS5 module, and opening the database fails with
+- On Android FTS5 needs the bundled driver: the framework driver has no FTS5 module, and opening the database fails with
   `no such module: fts5`. Apps on the framework driver use FTS4, which both drivers support:
 
   ```kotlin

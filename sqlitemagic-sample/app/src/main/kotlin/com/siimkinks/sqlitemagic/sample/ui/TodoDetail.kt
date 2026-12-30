@@ -17,10 +17,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rxjava3.subscribeAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,13 +33,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.siimkinks.sqlitemagic.delete
-import com.siimkinks.sqlitemagic.rxjava3.observe
 import com.siimkinks.sqlitemagic.sample.data.MATCH_START
 import com.siimkinks.sqlitemagic.sample.data.TodoItem
 import com.siimkinks.sqlitemagic.sample.data.TodoList
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Observable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 @Composable
 internal fun TodoDetail(
@@ -50,18 +50,12 @@ internal fun TodoDetail(
   onWrite: OnWrite
 ) {
   val parent by remember {
-    TodoList
-      .find(listId)
-      .observe()
-      .runQuery()
-      .observeOn(AndroidSchedulers.mainThread())
+    TodoList.find(listId)
   }
-  .subscribeAsState(initial = null)
+  .collectAsState(initial = null)
   val items by remember {
     TodoItem
       .itemsFor(listId)
-      .observe()
-      .runQuery()
       .map { found ->
         found.map { item ->
           TodoRow(
@@ -70,22 +64,20 @@ internal fun TodoDetail(
           )
         }
       }
-      .observeOn(AndroidSchedulers.mainThread())
+      .flowOn(Dispatchers.Default)
   }
-  .subscribeAsState(initial = null)
+  .collectAsState(initial = null)
   var query by rememberSaveable {
     mutableStateOf("")
   }
   val matches by remember(query) {
     when {
-      query.isBlank() -> Observable.empty()
+      query.isBlank() -> emptyFlow()
       else -> TodoItem
         .search(
           listId = listId,
           text = query
         )
-        .observe()
-        .runQuery()
         .map { found ->
           found.map { match ->
             TodoRow(
@@ -97,18 +89,14 @@ internal fun TodoDetail(
             )
           }
         }
-        .observeOn(AndroidSchedulers.mainThread())
+        .flowOn(Dispatchers.Default)
     }
   }
-  .subscribeAsState(initial = null)
+  .collectAsState(initial = null)
   val remaining by remember {
-    TodoItem
-      .countItemsFor(listId)
-      .observe()
-      .runQuery()
-      .observeOn(AndroidSchedulers.mainThread())
+    TodoItem.countItemsFor(listId)
   }
-  .subscribeAsState(initial = 0L)
+  .collectAsState(initial = 0L)
 
   val list = parent?.singleOrNull()
   BackHandler {
@@ -152,17 +140,14 @@ internal fun TodoDetail(
             )
           }
           val onCompleted = { item: TodoItem, completed: Boolean ->
-            onWrite(
+            onWrite {
               item.setCompleted(completed)
-                .ignoreElement()
-            )
+            }
           }
           val onDelete = { item: TodoItem ->
-            onWrite(
-              item.delete()
-                .observe()
-                .ignoreElement()
-            )
+            onWrite {
+              item.remove()
+            }
           }
           when {
             query.isBlank() -> items?.let { rows ->

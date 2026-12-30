@@ -410,7 +410,9 @@ internal class TemporaryViewManagerIntegrationTest {
         changedTables: MutableScatterSet<String>
       ) = Unit
 
-      override fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) = Unit
+      override fun collectForeignKeys(
+        foreignKeys: MutableList<GeneratedForeignKey>
+      ) = Unit
     }
 
     val failure = assertThrows(IllegalArgumentException::class.java) {

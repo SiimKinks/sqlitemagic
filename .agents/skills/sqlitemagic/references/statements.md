@@ -245,7 +245,7 @@ UPDATE
 - Values can come from the row itself (`BOOK.PAGES + 1`) or from a correlated scalar subquery, `query.asScalar()`,
   wrapped in `IFNULL(…, fallback.asValue())` for a `NOT NULL` column since a subquery can return no row.
 - Conflict algorithm in SQL order: `UPDATE OR CONFLICT_IGNORE TABLE BOOK SET (…)`,
-  `UPDATE.OR(CONFLICT_REPLACE).TABLE(…)` with `android.database.sqlite.SQLiteDatabase.CONFLICT_*`.
+  `UPDATE.OR(CONFLICT_REPLACE).TABLE(…)`.
 - `WHERE` is optional, as in SQL: without it every row changes. The target is the plain table (no alias), every field
   must be the target's, and nothing joins automatically; reach other tables through subqueries (`IN query`, `EXISTS`,
   `asScalar()`).

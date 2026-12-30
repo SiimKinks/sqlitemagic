@@ -1,8 +1,6 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.ksp)
-  alias(libs.plugins.sqlitemagic)
 }
 
 android {
@@ -20,14 +18,9 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
-    buildConfigField("int", "DB_VERSION", "6")
-  }
-  sourceSets.named("debug") {
-    assets.directories.add("src/release/assets")
   }
   buildFeatures {
     compose = true
-    buildConfig = true
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -42,28 +35,17 @@ kotlin {
   jvmToolchain(21)
 }
 
-sqlitemagic {
-  migrateDebugDatabase = false
-  migrationTesting {
-    releaseVariant = "release"
-  }
-}
-
 dependencies {
+  implementation(project(":shared"))
   implementation(platform(libs.compose.bom))
   implementation(libs.compose.ui)
   implementation(libs.compose.ui.tooling.preview)
   implementation(libs.compose.material3)
   implementation(libs.activity.compose)
-  implementation(libs.rx.java3)
-  implementation(libs.rx.android3)
-  implementation(libs.compose.runtime.rxjava3)
-  implementation(libs.sqlite.bundled)
-  implementation(libs.sqlitemagic.rxjava3)
+  implementation(libs.coroutines.core)
 
   debugImplementation(libs.compose.ui.tooling)
 
-  testImplementation(libs.sqlite.bundled.jvm)
   testImplementation(platform(libs.junit.bom))
   testImplementation(libs.junit.jupiter)
   testRuntimeOnly(libs.junit.platform.launcher)

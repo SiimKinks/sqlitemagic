@@ -150,7 +150,7 @@ internal object WriterTypes {
   val SQLITE_STATEMENT = ClassName("androidx.sqlite", "SQLiteStatement")
   val SQLITE_CONNECTION = ClassName("androidx.sqlite", "SQLiteConnection")
   val EXEC_SQL = MemberName("androidx.sqlite", "execSQL", isExtension = true)
-  val SQL_EXCEPTION = ClassName("android.database", "SQLException")
+  val SQL_EXCEPTION = ClassName(PACKAGE_INTERNAL, "SQLException")
 
   val CHECK_NOT_NULL = MemberName("kotlin", "checkNotNull")
   val BIND_BLOB_OR_NULL = MemberName(PACKAGE_INTERNAL, "bindBlobOrNull", isExtension = true)

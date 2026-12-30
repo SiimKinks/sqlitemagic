@@ -5,6 +5,7 @@ import com.siimkinks.sqlitemagic.HIGHLIGHT
 import com.siimkinks.sqlitemagic.SELECT
 import com.siimkinks.sqlitemagic.TodoItemFtsTable.Companion.TODO_ITEM_FTS
 import com.siimkinks.sqlitemagic.TodoItemTable.Companion.TODO_ITEM
+import com.siimkinks.sqlitemagic.TodoListTable.Companion.TODO_LIST
 import com.siimkinks.sqlitemagic.UPDATE
 import com.siimkinks.sqlitemagic.annotation.Column
 import com.siimkinks.sqlitemagic.annotation.ForeignKey
@@ -14,11 +15,14 @@ import com.siimkinks.sqlitemagic.annotation.FullTextIndex
 import com.siimkinks.sqlitemagic.annotation.Id
 import com.siimkinks.sqlitemagic.annotation.Index
 import com.siimkinks.sqlitemagic.annotation.Table
-import com.siimkinks.sqlitemagic.inTransaction
+import com.siimkinks.sqlitemagic.coroutines.await
+import com.siimkinks.sqlitemagic.coroutines.observe
+import com.siimkinks.sqlitemagic.coroutines.runQuery
+import com.siimkinks.sqlitemagic.coroutines.runQueryOnce
+import com.siimkinks.sqlitemagic.coroutines.withTransaction
+import com.siimkinks.sqlitemagic.delete
 import com.siimkinks.sqlitemagic.mapTo
 import com.siimkinks.sqlitemagic.persist
-import com.siimkinks.sqlitemagic.rxjava3.observe
-import io.reactivex.rxjava3.core.Completable
 
 @Table
 @FullTextIndex(tokenize = "porter unicode61")
@@ -33,21 +37,26 @@ data class TodoItem(
   @Column(defaultValue = "0")
   val completed: Boolean = false
 ) {
-  fun rename(title: String) = (
+  @Throws(Exception::class)
+  suspend fun rename(title: String) = (
     UPDATE
         TABLE TODO_ITEM
         SET (TODO_ITEM.TITLE to validName(title))
         WHERE (TODO_ITEM.ID IS checkNotNull(id))
   )
-  .observe()
+  .await()
 
-  fun setCompleted(value: Boolean) = (
+  @Throws(Exception::class)
+  suspend fun setCompleted(value: Boolean) = (
     UPDATE
         TABLE TODO_ITEM
         SET (TODO_ITEM.COMPLETED to value)
         WHERE (TODO_ITEM.ID IS checkNotNull(id))
   )
-  .observe()
+  .await()
+
+  @Throws(Exception::class)
+  suspend fun remove() = delete().await()
 
   companion object {
     fun itemsFor(listId: Long) = (
@@ -56,6 +65,8 @@ data class TodoItem(
           WHERE (TODO_ITEM.LIST IS listId)
           ORDER_BY arrayOf(TODO_ITEM.COMPLETED.ASC(), TODO_ITEM.TITLE.ASC())
     )
+    .observe()
+    .runQuery()
 
     private val searchList = TODO_ITEM.LIST.asParameter("listId")
     private val searchTerms = TODO_ITEM.TITLE.asParameter("terms")
@@ -73,13 +84,16 @@ data class TodoItem(
     .mapTo(::TodoItemMatch)
     .compile()
 
-    fun search(listId: Long, text: String) = searchPlan.bind(
-      searchList TO listId,
-      searchTerms TO TODO_ITEM_FTS.terms(
-        text = text,
-        prefix = true
+    fun search(listId: Long, text: String) = searchPlan
+      .bind(
+        searchList TO listId,
+        searchTerms TO TODO_ITEM_FTS.terms(
+          text = text,
+          prefix = true
+        )
       )
-    )
+      .observe()
+      .runQuery()
 
     fun countItemsFor(listId: Long) = (
       SELECT
@@ -87,22 +101,26 @@ data class TodoItem(
           WHERE ((TODO_ITEM.LIST IS listId) AND (TODO_ITEM.COMPLETED IS false))
     )
     .count()
+    .observe()
+    .runQuery()
 
-    fun create(
-      list: TodoList,
-      title: String
-    ) = Completable.fromAction {
-      inTransaction {
-        val persistedList = TodoList
-          .find(checkNotNull(list.id))
-          .execute()
-          .singleOrNull()
+    @Throws(Exception::class)
+    suspend fun create(list: TodoList, title: String) {
+      withTransaction {
+        val persistedList = (
+          SELECT
+              FROM TODO_LIST
+              WHERE (TODO_LIST.ID IS checkNotNull(list.id))
+        )
+        .takeFirst()
+        .observe()
+        .runQueryOnce()
         TodoItem(
           title = validName(title),
           list = checkNotNull(persistedList) { "The list no longer exists." }
         )
         .persist()
-        .execute()
+        .await()
       }
     }
   }
@@ -113,5 +131,5 @@ data class TodoItemMatch(
   val highlightedTitle: String
 )
 
-internal const val MATCH_START = "\u0002"
+const val MATCH_START = "\u0002"
 internal const val MATCH_END = "\u0003"

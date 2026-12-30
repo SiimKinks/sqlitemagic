@@ -511,7 +511,7 @@ val hits: List<Row3<Article, String, String>> = (
 ```
 
 The table needs a stable row ID: an `@Id` stored as `INTEGER`, or a
-[`@RowId`](.agents/skills/sqlitemagic/references/models.md#ids). FTS5 needs the bundled driver;
+[`@RowId`](.agents/skills/sqlitemagic/references/models.md#ids). On Android FTS5 needs the bundled driver;
 `@FullTextIndex(version = FullTextVersion.FTS4)` declares an FTS4 index, which both drivers support, without `RANK`,
 `BM25` and `HIGHLIGHT`. See [Full-text search](.agents/skills/sqlitemagic/references/full-text-search.md) for index
 options, joins and index maintenance.
@@ -527,17 +527,11 @@ val LOG_TITLE = TRIGGER("log_title") AFTER UPDATE OF BOOK.TITLE ON BOOK WHEN {
 } BEGIN {
   INSERT INTO TITLE_LOG COLUMNS TITLE_LOG.TITLE VALUES OLD.TITLE
 }
-
-SqliteMagic.builder(this)
-  .database(SqliteMagicDatabase())
-  .driver(FrameworkSQLiteDriver())
-  .triggers(LOG_TITLE)
-  .openDefaultConnection()
 ```
 
-Triggers run in the order they are registered. When the database opens, it is changed to store exactly the registered
-triggers, so adding, editing or removing one needs no migration. Observed queries of the tables that triggers change
-are re-run. See [Triggers](.agents/skills/sqlitemagic/references/triggers.md) for `RAISE`, views and pitfalls.
+Register the trigger with `.triggers(LOG_TITLE)` on the connection builder. You can add, change or remove
+triggers without a database migration. See [Triggers](.agents/skills/sqlitemagic/references/triggers.md) for
+execution order and query notifications.
 
 ### Migrate Database
 
@@ -551,10 +545,8 @@ both. The rest of `db/` and the debug migration scripts are local build state to
 To see what the next release would contain, run `./gradlew previewReleaseDbMigration` at any time, without raising the
 version first. It prints the schema changes since the latest release, the migration warnings and the migration SQL.
 
-In a module shared between Android and iOS, the tasks are `migrateDb` and `previewDbMigration`, and the migration
-scripts are in `db/migrations`. Raise `@Database(version)`, run `migrateDb` in the module containing `@Database`, then
-review and commit `db/migrations` and `db/releases`. Build the release in a separate Gradle run, so that it includes
-the new script.
+For shared Android and iOS modules, use `migrateDb` and `previewDbMigration` instead. Migration scripts live in
+`db/migrations`. Build the release in a separate Gradle run to include the new script.
 
 Application modules also get generated JVM migration test support. Add a JVM SQLite driver, such as
 `androidx.sqlite:sqlite-bundled-jvm`, and a test framework to the unit tests, then validate every recorded release
@@ -580,8 +572,8 @@ does to existing data, product flavors and editing migration scripts.
 
 ## Documentation
 
-- [Sample app](sqlitemagic-sample) – a todo app with tables, a view, full-text search, reactive queries and migration
-  tests
+- [Sample app](sqlitemagic-sample) – a todo app with Compose on Android and SwiftUI on iOS, sharing the same
+  database code
 - [Using SqliteMagic](.agents/skills/sqlitemagic/SKILL.md) – a guide to every feature of 3.x and how to use it
   idiomatically and efficiently: models, entity operations, the query DSL, raw SQL, views, triggers, full-text search,
   coroutines and RxJava, transactions, migrations and performance

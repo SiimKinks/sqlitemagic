@@ -20,3 +20,5 @@ include(":submodule")
 include(":migration-consumer")
 
 include(":migration-consumer-feature")
+
+include(":shared")

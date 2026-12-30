@@ -4,11 +4,14 @@ import com.siimkinks.sqlitemagic.AND
 import com.siimkinks.sqlitemagic.COUNT
 import com.siimkinks.sqlitemagic.SELECT
 import com.siimkinks.sqlitemagic.TodoItemTable.Companion.TODO_ITEM
+import com.siimkinks.sqlitemagic.TodoListSummaryTable.Companion.TODO_LIST_SUMMARY
 import com.siimkinks.sqlitemagic.TodoListTable.Companion.TODO_LIST
 import com.siimkinks.sqlitemagic.annotation.View
 import com.siimkinks.sqlitemagic.annotation.ViewColumn
 import com.siimkinks.sqlitemagic.annotation.ViewQuery
 import com.siimkinks.sqlitemagic.asScalar
+import com.siimkinks.sqlitemagic.coroutines.observe
+import com.siimkinks.sqlitemagic.coroutines.runQuery
 
 @View
 data class TodoListSummary(
@@ -32,5 +35,9 @@ data class TodoListSummary(
           FROM TODO_LIST
           ORDER_BY TODO_LIST.NAME.ASC()
     )
+
+    fun all() = (SELECT FROM TODO_LIST_SUMMARY)
+      .observe()
+      .runQuery()
   }
 }

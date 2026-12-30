@@ -34,3 +34,5 @@ dependencyResolutionManagement {
 rootProject.name = "SqliteMagicSample"
 
 include(":app")
+
+include(":shared")
