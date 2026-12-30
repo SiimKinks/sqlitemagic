@@ -1,13 +1,19 @@
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
+  alias(libs.plugins.android.multiplatform.library)
 }
 
-apply from: '../buildsystem/multiplatform.gradle'
+apply from: '../buildsystem/multiplatform-targets.gradle'
 apply from: '../buildsystem/jvm-tests.gradle'
 
 kotlin {
   abiValidation {
     enabled = true
+  }
+
+  android {
+    namespace = 'com.siimkinks.sqlitemagic.runtime'
+    withHostTest {}
   }
 
   def testFixtures = jvm().compilations.create('testFixtures') {
@@ -21,12 +27,14 @@ kotlin {
       implementation libs.android.annotations
       api libs.android.sqlite
     }
-    jvmMain.dependencies {
-      implementation rootProject.ext.androidJar
-    }
-    iosTest.dependencies {
+    appleTest.dependencies {
       implementation kotlin('test')
       implementation libs.android.sqlite.bundled
+    }
+    androidHostTest.dependencies {
+      implementation libs.junit
+      implementation libs.mockito.kotlin
+      implementation libs.truth
     }
     jvmTestFixtures.dependencies {
       implementation libs.android.sqlite.bundled.jvm

@@ -13,8 +13,16 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE
 import org.gradle.api.file.FileCollection
+import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.tasks.TaskProvider
-import java.util.Locale
+import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaToolchainService
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.Companion.MAIN_COMPILATION_NAME
+import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation.Companion.TEST_COMPILATION_NAME
+import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
+
+private const val ANDROID_MULTIPLATFORM_LIBRARY_PLUGIN_ID = "com.android.kotlin.multiplatform.library"
 
 internal fun configureMigrationTesting(
   project: Project,
@@ -35,16 +43,16 @@ internal fun configureMigrationTesting(
     if (variant.buildType == "debug") return@onVariants
     val export = project.registerSchemaExport(
       releaseVariant = variant.name,
-      taskNamePart = variant.name.taskPart(),
-      components = components
+      taskNamePart = variant.name.capitalize()
     )
+    export.configure { it.bootClasspath.from(components.sdkComponents.bootClasspath) }
     variant.exportClasses(
       scope = ScopedArtifacts.Scope.ALL,
       export = export
     )
     releases[variant.name] = ReleaseExport(
-      migrationTaskName = "migrate${variant.name.taskPart()}Db",
-      previewTaskName = "preview${variant.name.taskPart()}DbMigration",
+      migrationTaskName = "migrate${variant.name.capitalize()}Db",
+      previewTaskName = "preview${variant.name.capitalize()}DbMigration",
       scripts = project.files(variant.artifacts.get(SingleArtifact.ASSETS)),
       export = export
     )
@@ -71,59 +79,104 @@ internal fun configureSharedMigrationTesting(
   project: Project,
   extension: SqliteMagicPluginExtension
 ) {
-  project.addDependencies(
-    configurationName = "androidHostTestImplementation",
-    modules = listOf("sqlitemagic-migration-testing"),
-    isEnabled = { extension.configureAutomatically && extension.migrationTesting.enabled }
-  )
-  val components = project.extensions.getByType(KotlinMultiplatformAndroidComponentsExtension::class.java)
-  components.onVariants { variant ->
-    val generateManifest = project.registerManifestTask()
-    val prepare = when {
-      extension.migrationTesting.enabled -> project.registerPreparationTask()
-      else -> null
-    }
-    prepare?.let {
-      addMigrationTestSources(
-        tests = variant.hostTests.values,
-        prepare = it
+  val release by lazy { project.registerSharedRelease(extension) }
+  project.plugins.withId(ANDROID_MULTIPLATFORM_LIBRARY_PLUGIN_ID) {
+    project.addMigrationTesting(
+      configurationName = "androidHostTestImplementation",
+      extension = extension
+    )
+    val components = project.extensions.getByType(KotlinMultiplatformAndroidComponentsExtension::class.java)
+    components.onVariants { variant ->
+      release.prepare?.let {
+        addMigrationTestSources(
+          tests = variant.hostTests.values,
+          prepare = it
+        )
+      }
+      if (project.jvmTargets.isNotEmpty()) return@onVariants
+      variant.exportClasses(
+        scope = ScopedArtifacts.Scope.PROJECT,
+        export = release.export
       )
+      release.export.configure { task ->
+        task.bootClasspath.from(components.sdkComponents.bootClasspath)
+        task.dependencyClasspath.from(
+          variant
+            .runtimeConfiguration
+            .incoming
+            .artifactView { view -> view.attributes.attribute(ARTIFACT_TYPE_ATTRIBUTE, "android-classes-jar") }
+            .files
+        )
+      }
     }
-    val export = project.registerSchemaExport(
-      releaseVariant = SHARED_RELEASE_NAME,
-      taskNamePart = "",
-      components = components
-    )
-    variant.exportClasses(
-      scope = ScopedArtifacts.Scope.PROJECT,
-      export = export
-    )
-    export.configure { task ->
-      task.dependencyClasspath.from(
-        variant
-          .runtimeConfiguration
-          .incoming
-          .artifactView { view -> view.attributes.attribute(ARTIFACT_TYPE_ATTRIBUTE, "android-classes-jar") }
-          .files
+  }
+  project.afterEvaluate {
+    val jvmTargets = project.jvmTargets
+    jvmTargets.forEach { target ->
+      val tests = target.compilations.getByName(TEST_COMPILATION_NAME)
+      project.addMigrationTesting(
+        configurationName = tests.defaultSourceSet.implementationConfigurationName,
+        extension = extension
       )
+      release.prepare?.let(tests.defaultSourceSet::addMigrationTestSources)
     }
-    val structureStagingDirectory = project.structureStagingDirectory(SHARED_VARIANT_NAME)
-    listOfNotNull(export, generateManifest, prepare).forEach { provider ->
-      provider.configure { it.skipInSubmodule(structureStagingDirectory) }
+    val main = jvmTargets
+      .firstOrNull()
+      ?.compilations
+      ?.getByName(MAIN_COMPILATION_NAME)
+      ?: return@afterEvaluate
+    release.export.configure { task ->
+      task.classJars.empty()
+      task.classDirectories.empty()
+      task.dependencyClasspath.from(main.output.allOutputs, main.runtimeDependencyFiles)
     }
-    project.useRelease(
-      releaseVariant = SHARED_RELEASE_NAME,
-      release = ReleaseExport(
-        migrationTaskName = "migrateDb",
-        previewTaskName = "previewDbMigration",
-        scripts = project.files(SHARED_SCRIPTS_PATH),
-        export = export
-      ),
-      generateManifest = generateManifest,
-      prepare = prepare
-    )
   }
 }
+
+private class SharedRelease(
+  val export: TaskProvider<ExportSqliteMagicReleaseSchema>,
+  val prepare: TaskProvider<PrepareSqliteMagicMigrationTests>?
+)
+
+private fun Project.registerSharedRelease(extension: SqliteMagicPluginExtension): SharedRelease {
+  val generateManifest = registerManifestTask()
+  val prepare = when {
+    extension.migrationTesting.enabled -> registerPreparationTask()
+    else -> null
+  }
+  val export = registerSchemaExport(
+    releaseVariant = SHARED_RELEASE_NAME,
+    taskNamePart = ""
+  )
+  val structureStagingDirectory = structureStagingDirectory(SHARED_VARIANT_NAME)
+  listOfNotNull(export, generateManifest, prepare).forEach { provider ->
+    provider.configure { it.skipInSubmodule(structureStagingDirectory) }
+  }
+  useRelease(
+    releaseVariant = SHARED_RELEASE_NAME,
+    release = ReleaseExport(
+      migrationTaskName = "migrateDb",
+      previewTaskName = "previewDbMigration",
+      scripts = files(SHARED_SCRIPTS_PATH),
+      export = export
+    ),
+    generateManifest = generateManifest,
+    prepare = prepare
+  )
+  return SharedRelease(
+    export = export,
+    prepare = prepare
+  )
+}
+
+private fun Project.addMigrationTesting(
+  configurationName: String,
+  extension: SqliteMagicPluginExtension
+) = addDependencies(
+  configurationName = configurationName,
+  modules = listOf("sqlitemagic-migration-testing"),
+  isEnabled = { extension.configureAutomatically && extension.migrationTesting.enabled }
+)
 
 internal fun selectMigrationReleaseVariant(
   candidates: List<String>,
@@ -162,6 +215,10 @@ private fun Project.registerPreparationTask() = tasks.register(
   task.releaseDirectory.set(layout.projectDirectory.dir("db/releases"))
   task.generatedSources.set(layout.buildDirectory.dir("sqlitemagic/migration-testing/sources"))
   task.generatedResources.set(layout.buildDirectory.dir("sqlitemagic/migration-testing/resources"))
+}.also {
+  tasks.withType(Test::class.java).configureEach { test ->
+    test.exclude("com/siimkinks/sqlitemagic/SqliteMagicMigrationDatabase.class", "META-INF/*.kotlin_module")
+  }
 }
 
 private fun addMigrationTestSources(
@@ -181,10 +238,15 @@ private fun addMigrationTestSources(
     )
   }
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+private fun KotlinSourceSet.addMigrationTestSources(prepare: TaskProvider<PrepareSqliteMagicMigrationTests>) {
+  generatedKotlin.srcDir(prepare.flatMap(PrepareSqliteMagicMigrationTests::generatedSources))
+  resources.srcDir(prepare.flatMap(PrepareSqliteMagicMigrationTests::generatedResources))
+}
+
 private fun Project.registerSchemaExport(
   releaseVariant: String,
-  taskNamePart: String,
-  components: AndroidComponentsExtension<*, *, *>
+  taskNamePart: String
 ) = tasks.register(
   "exportSqliteMagic${taskNamePart}Schema",
   ExportSqliteMagicReleaseSchema::class.java
@@ -193,8 +255,12 @@ private fun Project.registerSchemaExport(
   task.databaseId.set(path)
   task.releaseVariant.set(releaseVariant)
   task.generatedDatabaseClass.set("com.siimkinks.sqlitemagic.SqliteMagicDatabase")
+  task.javaLauncher.set(
+    extensions
+      .getByType(JavaToolchainService::class.java)
+      .launcherFor(extensions.getByType(JavaPluginExtension::class.java).toolchain)
+  )
   task.outputFile.set(layout.buildDirectory.file("sqlitemagic/$releaseVariant/current.schema.json"))
-  task.bootClasspath.from(components.sdkComponents.bootClasspath)
   task.toolingClasspath.from(
     configurations.detachedConfiguration(
       dependencies.create("com.siimkinks.sqlitemagic:sqlitemagic-migration-testing:$PLUGIN_VERSION")
@@ -251,5 +317,3 @@ private data class ReleaseExport(
   val scripts: FileCollection,
   val export: TaskProvider<ExportSqliteMagicReleaseSchema>
 )
-
-private fun String.taskPart() = replaceFirstChar { it.titlecase(Locale.ROOT) }

@@ -1,10 +1,10 @@
 package com.siimkinks.sqlitemagic
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
 import com.siimkinks.sqlitemagic.LogLevel.ERROR
 import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.internal.EntityAdapter

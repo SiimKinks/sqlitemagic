@@ -1,14 +1,40 @@
 package com.siimkinks.sqlitemagic
 
-import android.app.Application
-import android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
-import com.siimkinks.sqlitemagic.migration.MigrationResources
-import com.siimkinks.sqlitemagic.migration.asScripts
+import androidx.annotation.CheckResult
+import com.siimkinks.sqlitemagic.migration.MigrationScripts
+import java.io.File
 
-actual typealias DatabaseContext = Application
+actual open class DatabaseContext internal constructor(
+  internal val directory: File,
+  internal val debugMigrations: Boolean
+)
 
-internal actual fun DatabaseContext.databasePath(name: String): String = getDatabasePath(name).path
+/**
+ * Create a new database connection configuration builder.
+ *
+ * @param directory Directory of the database files, which is created when missing
+ * @param debugMigrations Whether to run the debug migrations instead of the release migrations. Use another directory
+ *     for such a database, because opening it with the release migrations recreates it
+ * @return A new database connection configuration builder
+ */
+@CheckResult
+fun SqliteMagic.builder(
+  directory: File,
+  debugMigrations: Boolean = false
+) = builder(
+  DatabaseContext(
+    directory = directory,
+    debugMigrations = debugMigrations
+  )
+)
 
-internal actual fun DatabaseContext.migrationScripts() = MigrationResources { assets.open(it.name) }.asScripts()
+internal actual fun DatabaseContext.databasePath(name: String): String {
+  directory.mkdirs()
+  return directory
+    .resolve(name)
+    .path
+}
 
-internal actual fun DatabaseContext.isDebuggable() = applicationInfo.flags and FLAG_DEBUGGABLE != 0
+internal actual fun DatabaseContext.migrationScripts() = MigrationScripts { null }
+
+internal actual fun DatabaseContext.isDebuggable() = debugMigrations

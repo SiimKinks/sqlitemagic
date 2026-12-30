@@ -1,7 +1,7 @@
 package com.siimkinks.sqlitemagic
 
-import android.database.SQLException
 import androidx.sqlite.SQLiteException
+import com.siimkinks.sqlitemagic.internal.SQLException
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import org.junit.Assert.assertThrows
 import org.mockito.Mockito.mockConstruction

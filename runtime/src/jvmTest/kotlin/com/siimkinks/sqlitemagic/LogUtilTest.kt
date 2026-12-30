@@ -1,13 +1,11 @@
 package com.siimkinks.sqlitemagic
 
-import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.internal.LeaseOwner
 import com.siimkinks.sqlitemagic.internal.LogUtil
 import com.siimkinks.sqlitemagic.internal.WriterWait
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.mock
 import java.util.concurrent.CancellationException
 
@@ -75,19 +73,6 @@ internal class LogUtilTest {
           throwable = failure
         )
       )
-    }
-  }
-
-  @Test
-  fun `informational messages use Android logging regardless of logging gate`() {
-    withLogger(loggingEnabled = false) { logger ->
-      mockStatic(Log::class.java).use { androidLog ->
-        LogUtil.logInfo("progress 50%")
-
-        androidLog.verify { Log.i("SqliteMagic", "progress 50%") }
-        androidLog.verifyNoMoreInteractions()
-      }
-      assertThat(logger.events).isEmpty()
     }
   }
 }

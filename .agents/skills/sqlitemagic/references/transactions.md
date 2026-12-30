@@ -83,9 +83,9 @@ suspend fun renameAuthor(id: Long, name: String) = withTransaction {
   they wait too).
 - Inside the block, use `await()`, `runQueryOnce()`, and blocking `execute()` for code that cannot suspend. Never call
   `runBlocking` inside it: that coroutine runs outside the transaction, waits for it, and can deadlock.
-- On iOS, blocking `execute()` takes part only on the transaction's own dispatcher. After `withContext(…)`, or in a
-  coroutine launched on another dispatcher, a blocking read misses the transaction's changes and a blocking write
-  times out; use `await()` and `runQueryOnce()` there.
+- On iOS and macOS, blocking `execute()` takes part only on the transaction's own dispatcher. After `withContext(…)`,
+  or in a coroutine launched on another dispatcher, a blocking read misses the transaction's changes and a blocking
+  write times out; use `await()` and `runQueryOnce()` there.
 - `yieldIfContended()` (a member of the block's scope) commits the work so far and lets waiting writers run; use it in
   long loops.
 - A cancellation that arrives during the commit still throws `CancellationException` although the transaction

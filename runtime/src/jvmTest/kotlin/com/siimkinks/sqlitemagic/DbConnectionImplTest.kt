@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic
 
-import android.util.Log
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
@@ -23,7 +22,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.mockito.Mockito.mockStatic
 import java.util.concurrent.TimeUnit.MICROSECONDS
 import java.util.concurrent.TimeUnit.NANOSECONDS
 import java.util.concurrent.TimeUnit.SECONDS
@@ -45,11 +43,8 @@ internal class DbConnectionImplTest {
     connection.write { it.execute("SELECT 1") }
     val observer = connection.recordTriggers()
 
-    mockStatic(Log::class.java)
-      .use {
-        connection.close()
-        connection.close()
-      }
+    connection.close()
+    connection.close()
     connection.sendTableTrigger("books")
     val failure = assertThrows(IllegalStateException::class.java) {
       connection.write {}

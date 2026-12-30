@@ -1,7 +1,7 @@
 package com.siimkinks.sqlitemagic.rxjava3
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import com.google.common.truth.Truth.assertThat
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
 import com.siimkinks.sqlitemagic.RECURSIVE_TABLES
 import com.siimkinks.sqlitemagic.RecursiveParent
 import com.siimkinks.sqlitemagic.RecursiveScenario

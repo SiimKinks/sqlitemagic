@@ -1,46 +1,40 @@
 package com.siimkinks.sqlitemagic.rxjava3
 
-import android.app.Application
-import android.util.Log
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.SqliteMagic
 import com.siimkinks.sqlitemagic.TestGeneratedDatabase
+import com.siimkinks.sqlitemagic.builder
 import com.siimkinks.sqlitemagic.internal.ReactiveAdapterSupport.adapterSetting
 import io.reactivex.rxjava3.schedulers.Schedulers
+import org.junit.Rule
 import org.junit.Test
-import org.mockito.Mockito.mockStatic
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import java.io.File
+import org.junit.rules.TemporaryFolder
 
 internal class QuerySchedulerTest {
+  @get:Rule
+  val folder = TemporaryFolder()
+
   @Test
   fun `scheduleRxQueriesOn sets the query scheduler of the connections that the builder opens`() {
-    val context = mock<Application> {
-      on { getDatabasePath(any()) } doReturn File("unopened.db")
-    }
     val scheduler = Schedulers.trampoline()
     fun builder() = SqliteMagic
-      .builder(context)
+      .builder(folder.root)
       .database(TestGeneratedDatabase(tableCount = 0))
       .driver(BundledSQLiteDriver())
 
-    val schedulers = mockStatic(Log::class.java).use {
-      listOf(
-        builder(),
-        builder().scheduleRxQueriesOn(scheduler)
-      ).map { configured ->
-        configured
-          .openNewConnection()
-          .use { connection ->
-            adapterSetting(
-              connection = connection,
-              key = QUERY_SCHEDULER
-            )
-          }
-      }
+    val schedulers = listOf(
+      builder(),
+      builder().scheduleRxQueriesOn(scheduler)
+    ).map { configured ->
+      configured
+        .openNewConnection()
+        .use { connection ->
+          adapterSetting(
+            connection = connection,
+            key = QUERY_SCHEDULER
+          )
+        }
     }
 
     assertThat(schedulers)

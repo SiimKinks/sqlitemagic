@@ -81,7 +81,7 @@ internal class ModelEmbeddedAndOptionsContractTest {
           """values.putNotNull("shipping_note", entity.shipping?.note)""",
           "shipping = if (column1IsNull && column2IsNull && statement.isNull(startIndex + 3)) null else Delivery(",
           "geo = if (column1IsNull && column2IsNull) null else Geo(",
-          """latitude = if (column1IsNull) throw SQLException("Column \"shipping_geo_lat\" was NULL")""",
+          """latitude = if (column1IsNull) throwSqlException("Column \"shipping_geo_lat\" was NULL")""",
           "note = statement.getTextOrNull(startIndex + 3)",
           "billing = Geo(latitude = statement.getDouble(startIndex + 4), " +
               "longitude = statement.getDouble(startIndex + 5))"

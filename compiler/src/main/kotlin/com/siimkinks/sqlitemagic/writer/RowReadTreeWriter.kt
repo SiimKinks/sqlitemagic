@@ -6,7 +6,7 @@ import com.siimkinks.sqlitemagic.SqlStorageType
 import com.siimkinks.sqlitemagic.WriterTypes.GET_LONG_OR_NULL
 import com.siimkinks.sqlitemagic.WriterTypes.RELATED_ENTITIES
 import com.siimkinks.sqlitemagic.WriterTypes.SQLITE_STATEMENT
-import com.siimkinks.sqlitemagic.WriterTypes.SQL_EXCEPTION
+import com.siimkinks.sqlitemagic.WriterTypes.THROW_SQL_EXCEPTION
 import com.siimkinks.sqlitemagic.element.ParsedType
 import com.siimkinks.sqlitemagic.model.ModelConstruction
 import com.siimkinks.sqlitemagic.model.ModelConstructionStrategy.MUTABLE_PROPERTIES
@@ -356,9 +356,9 @@ private fun relationshipValue(
   guarded: Boolean
 ) = when {
   !node.isNullable && node.isSqlNullable -> CodeBlock.of(
-    "if (%L) throw %T(%S) else %L",
+    "if (%L) %M(%S) else %L",
     node.position.presentNullCheck().condition,
-    SQL_EXCEPTION,
+    THROW_SQL_EXCEPTION,
     node.nullMessage,
     node.read
   )
@@ -388,17 +388,17 @@ private fun requiredValue(
 ) = when {
   position.mayBeMissing && !presenceChecked -> buildCodeBlock {
     beginControlFlow("if (%L)", position.missingCheck().condition)
-    add("throw %T(%S)\n", SQL_EXCEPTION, missingMessage)
+    add("%M(%S)\n", THROW_SQL_EXCEPTION, missingMessage)
     nextControlFlow("else if (%L)", position.presentNullCheck().condition)
-    add("throw %T(%S)\n", SQL_EXCEPTION, nullMessage)
+    add("%M(%S)\n", THROW_SQL_EXCEPTION, nullMessage)
     nextControlFlow("else")
     add("%L\n", value)
     endControlFlowExpression()
   }
   else -> CodeBlock.of(
-    "if (%L) throw %T(%S) else %L",
+    "if (%L) %M(%S) else %L",
     position.presentNullCheck().condition,
-    SQL_EXCEPTION,
+    THROW_SQL_EXCEPTION,
     nullMessage,
     value
   )

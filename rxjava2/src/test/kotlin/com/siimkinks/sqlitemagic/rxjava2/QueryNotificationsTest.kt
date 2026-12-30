@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic.rxjava2
 
-import android.util.Log
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.AUTHOR
 import com.siimkinks.sqlitemagic.DbConnectionImpl
@@ -17,7 +16,6 @@ import io.reactivex.schedulers.Schedulers
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.mockito.Mockito.mockConstruction
-import org.mockito.Mockito.mockStatic
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -119,9 +117,7 @@ internal class QueryNotificationsTest {
       check(entered.await(5, SECONDS))
 
       connection.sendTableTrigger("author")
-      mockStatic(Log::class.java).use {
-        connection.close()
-      }
+      connection.close()
       release.countDown()
 
       check(observer.await(5, SECONDS))

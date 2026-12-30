@@ -265,7 +265,7 @@ internal class PartialEntityContractTest {
         it
           .functionBody("objectFromSelectedPositions")
           .assertContainsUnwrapped(
-            """publisher = (related.readSelected(statement, 0) as Publisher?) ?: throw SQLException(""" +
+            """publisher = (related.readSelected(statement, 0) as Publisher?) ?: throwSqlException(""" +
                 """if (columnIndex1 < 0 || statement.isNull(columnIndex1)) """ +
                 """"Required recursive relationship \"publisher\" had a NULL ID" """ +
                 """else "Required recursive relationship \"publisher\" referenced a missing row")"""
@@ -276,7 +276,7 @@ internal class PartialEntityContractTest {
           .functionBody("objectFromSelectedPositions")
           .assertContainsUnwrapped(
             """((related.readSelected(statement, 0) as Author?) ?: (if (columnIndex1 < 0) null else """ +
-                """if (columnIndex1 >= 0 && statement.isNull(columnIndex1)) throw SQLException("Required """ +
+                """if (columnIndex1 >= 0 && statement.isNull(columnIndex1)) throwSqlException("Required """ +
                 """recursive relationship \"owner\" had a """ +
                 """NULL ID") else SqliteMagic_Author_Dao.newInstanceWithOnlyId(statement.getLong(columnIndex1))))""" +
                 """?.let { this.owner = it }"""
@@ -286,8 +286,8 @@ internal class PartialEntityContractTest {
         it
           .functionBody("objectFromSelectedPositions")
           .assertContainsUnwrapped(
-            """((related.readSelected(statement, 0) as Publisher?) ?: (if (columnIndex1 < 0) null else throw """ +
-                """SQLException(if (columnIndex1 >= 0 && statement.isNull(columnIndex1)) "Required recursive """ +
+            """((related.readSelected(statement, 0) as Publisher?) ?: (if (columnIndex1 < 0) null else """ +
+                """throwSqlException(if (columnIndex1 >= 0 && statement.isNull(columnIndex1)) "Required recursive """ +
                 """relationship \"publisher\" had a NULL """ +
                 """ID" else "Required recursive relationship \"publisher\" referenced a missing row")))""" +
                 """?.let { this.publisher = it }"""

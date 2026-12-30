@@ -85,7 +85,7 @@ class BookRepository {
 - Apply `runQuery` directly to `observe()`; transform the result flow afterwards (`map`, `distinctUntilChanged`,
   `stateIn`).
 - `withTransaction { }` runs suspending work in one transaction; inside it `await()`, `runQueryOnce()` and blocking
-  `execute()` (on iOS only while the block stays on its dispatcher) take part in it
+  `execute()` (on iOS and macOS only while the block stays on its dispatcher) take part in it
   ([transactions.md](transactions.md#suspending-transactions)). Collecting an observed query inside it fails.
 - A thread holding a blocking transaction (`inTransaction`, `newTransaction`) cannot read reactive queries; use
   `execute()` there.

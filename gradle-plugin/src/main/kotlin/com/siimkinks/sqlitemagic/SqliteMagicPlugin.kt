@@ -31,9 +31,9 @@ internal const val SHARED_VARIANT_NAME = "shared"
 private const val DB_TASK_GROUP = "db"
 private const val ANDROID_APPLICATION_PLUGIN_ID = "com.android.application"
 private const val ANDROID_BASE_PLUGIN_ID = "com.android.base"
+private const val KOTLIN_JVM_PLUGIN_ID = "org.jetbrains.kotlin.jvm"
 private const val KOTLIN_MULTIPLATFORM_PLUGIN_ID = "org.jetbrains.kotlin.multiplatform"
 private const val KSP_PLUGIN_ID = "com.google.devtools.ksp"
-private const val SHARED_KSP_TASK_NAME = "kspCommonMainKotlinMetadata"
 private const val SCHEMA_USAGE = "sqlitemagic-schema"
 private const val OPTION_INCREMENTAL_STATE_DIR = "sqlitemagic.incremental.state.dir"
 private const val OPTION_LIBRARIES_FINGERPRINT = "sqlitemagic.libraries.fingerprint"
@@ -98,6 +98,12 @@ class SqliteMagicPlugin : Plugin<Project> {
           extension = sqlitemagic
         )
       }
+      project.plugins.withId(KOTLIN_JVM_PLUGIN_ID) {
+        configureJvmModule(
+          project = project,
+          extension = sqlitemagic
+        )
+      }
     }
   }
 }
@@ -153,7 +159,7 @@ internal fun Project.kspTask(variantName: String) = provider {
     throw GradleException(
       when {
         isShared -> "SqliteMagic KSP task '$taskName' was not found in project '$path'. " +
-            "A shared module needs an Android or JVM target next to its iOS targets."
+            "A shared module needs a JVM target, or an Android target next to its iOS or macOS targets."
         else -> "SqliteMagic KSP task '$taskName' was not found for variant '$variantName' in project '$path'"
       },
       exception
@@ -341,22 +347,18 @@ internal fun Project.structureStagingDirectory(variantName: String): File {
 }
 
 private fun Project.kspTaskName(variantName: String) = when {
-  isShared -> SHARED_KSP_TASK_NAME
+  isShared -> sharedKspTaskName
   else -> "ksp${variantName.capitalize()}Kotlin"
 }
 
-private fun String.capitalize() = replaceFirstChar {
-  when {
-    it.isLowerCase() -> it.titlecase(Locale.getDefault())
-    else -> it.toString()
-  }
-}
+internal fun String.capitalize() = replaceFirstChar { it.titlecase(Locale.ROOT) }
 
 private fun String.lowerFirst() = replaceFirstChar { character ->
   character.lowercase(Locale.ROOT)
 }
 
-private val Project.isShared get() = plugins.hasPlugin(KOTLIN_MULTIPLATFORM_PLUGIN_ID)
+private val Project.isShared
+  get() = plugins.hasPlugin(KOTLIN_MULTIPLATFORM_PLUGIN_ID) || plugins.hasPlugin(KOTLIN_JVM_PLUGIN_ID)
 
 private val ComponentIdentity.isDebug: Boolean
   get() = buildType == "debug"

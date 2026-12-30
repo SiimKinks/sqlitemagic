@@ -1,8 +1,8 @@
 package com.siimkinks.sqlitemagic
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_REPLACE
 import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction
 import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.CASCADE
 import com.siimkinks.sqlitemagic.annotation.ForeignKeyAction.NO_ACTION

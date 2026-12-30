@@ -38,3 +38,7 @@ fun MutableScatterMap<String, Any>.putNotNull(columnName: String, value: Any?) {
     set(columnName, value)
   }
 }
+
+/** Generated code of a JVM module cannot name the exception, whose class differs on Android and on the desktop. */
+@InternalSqliteMagicApi
+fun throwSqlException(message: String): Nothing = throw SQLException(message)

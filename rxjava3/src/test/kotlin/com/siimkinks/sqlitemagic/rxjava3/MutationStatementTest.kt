@@ -1,8 +1,8 @@
 package com.siimkinks.sqlitemagic.rxjava3
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
 import com.siimkinks.sqlitemagic.DbConnection
 import com.siimkinks.sqlitemagic.INSERT
 import com.siimkinks.sqlitemagic.PERSON

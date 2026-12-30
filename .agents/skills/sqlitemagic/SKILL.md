@@ -1,11 +1,11 @@
 ---
 name: sqlitemagic
 description: >-
-  SqliteMagic 3 usage: write, extend and review Android and shared Android/iOS code on its KSP-generated SQLite layer
-  and SQL-first Kotlin DSL, from models and queries to writes, full-text search, reactive observation, transactions
-  and migrations. Use whenever code imports com.siimkinks.sqlitemagic or a task adds a table, column, query,
-  repository, database screen, search or migration in a SqliteMagic project, even if the request only says "store
-  this", "query the db" or "make it reactive". Not for upgrading from SqliteMagic 2.x or 0.x (use
+  SqliteMagic 3 usage: write, extend and review Android, shared Kotlin Multiplatform and desktop code on its
+  KSP-generated SQLite layer and SQL-first Kotlin DSL, from models and queries to writes, full-text search, reactive
+  observation, transactions and migrations. Use whenever code imports com.siimkinks.sqlitemagic or a task adds a
+  table, column, query, repository, database screen, search or migration in a SqliteMagic project, even if the request
+  only says "store this", "query the db" or "make it reactive". Not for upgrading from SqliteMagic 2.x or 0.x (use
   sqlitemagic-upgrade), nor for changing SqliteMagic itself.
 ---
 
@@ -178,11 +178,12 @@ must join the path it means; [queries.md](references/queries.md#joins-and-aliase
     background code, transactions and tests.
 11. **Handle the exceptions SQLite throws.** Writes throw `android.database.SQLException` subclasses on constraint
     violations; catch `SQLException` (not `SQLiteConstraintException`, which only the framework driver throws) where a
-    conflict is an expected outcome, or choose a conflict algorithm instead. Code shared with iOS catches
-    `androidx.sqlite.SQLiteException`, which is the same class on Android.
+    conflict is an expected outcome, or choose a conflict algorithm instead. Multiplatform and desktop-only
+    modules catch `androidx.sqlite.SQLiteException`; a plain `kotlin("jvm")` module that an Android app uses must
+    not, see [setup.md](references/setup.md#shared-and-desktop-modules).
 12. **Let the build own the schema.** Never edit generated code, `db/` state or debug migration scripts by hand. For a
-    release, raise `@Database(version)`, run `migrate<Variant>Db` (`migrateDb` in a shared module), review the
-    generated script and its warnings, and keep a migration test. See [migrations.md](references/migrations.md).
+    release, raise `@Database(version)`, run `migrate<Variant>Db` (`migrateDb` in a shared or desktop module), review
+    the generated script and its warnings, and keep a migration test. See [migrations.md](references/migrations.md).
 
 ## Imports
 

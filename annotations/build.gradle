@@ -2,4 +2,4 @@ plugins {
   alias(libs.plugins.kotlin.multiplatform)
 }
 
-apply from: '../buildsystem/multiplatform.gradle'
+apply from: '../buildsystem/multiplatform-targets.gradle'

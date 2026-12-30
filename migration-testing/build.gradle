@@ -10,15 +10,20 @@ dependencies {
   implementation project(':runtime')
   implementation libs.serialization.json
   implementation libs.android.sqlite
-  implementation rootProject.ext.androidJar
 
   testImplementation libs.junit
   testImplementation libs.truth
   testImplementation libs.android.sqlite.bundled.jvm
 }
 
+java {
+  sourceCompatibility = JavaVersion.VERSION_11
+  targetCompatibility = JavaVersion.VERSION_11
+}
+
 kotlin {
   compilerOptions {
+    jvmTarget = 'JVM_11'
     optIn.add('com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi')
   }
 }

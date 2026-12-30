@@ -142,7 +142,7 @@ internal class EntitySelectContractTest {
         it
           .assertContains("related: RelatedEntities,")
           .assertContainsUnwrapped(
-            "(related.read(statement, 0) as Owner?) ?: throw SQLException(",
+            "(related.read(statement, 0) as Owner?) ?: throwSqlException(",
             """Required recursive relationship \"owner\" referenced a missing row"""
           )
       }

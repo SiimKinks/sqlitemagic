@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic.coroutines
 
-import android.util.Log
 import androidx.sqlite.SQLiteStatement
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -35,7 +34,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -488,11 +486,7 @@ internal class FusedQueryOperatorsTest {
           authorNames(connection)
             .observe()
             .runQuery()
-            .onEach {
-              mockStatic(Log::class.java).use {
-                connection.close()
-              }
-            }
+            .onEach { connection.close() }
             .toList()
         }
       }

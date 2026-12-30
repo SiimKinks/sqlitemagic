@@ -8,7 +8,8 @@ Version 3.1.1 _(unreleased)_
 * Breaking: Remove `mainModulePath` from `sqlitemagic { … }` in library modules. The Gradle plugin finds submodules
   through the app's dependencies
 * Breaking: Use Gradle 9.1 or later and KSP 2.3.14 or later
-* New: Kotlin Multiplatform support for Android and iOS, including shared models, queries, migrations and coroutines
+* New: Kotlin Multiplatform support for Android, iOS, macOS and desktop JVM apps, including shared models, queries,
+  migrations and coroutines
 * New: `@ForeignKey` supports composite keys, deferred checks and all SQLite `ON DELETE` and `ON UPDATE` actions
 * New: Compiler warnings for unindexed foreign keys
 * New: Select lists of related rows with `asList()`, including nested lists
@@ -44,6 +45,10 @@ Version 3.1.1 _(unreleased)_
 * Fix: Debug builds recreate a view when its query changes
 * Fix: Running `clean` and `cleanSqliteMagicMetadata` together no longer fails with `Unable to delete file`
 * Fix: Multiple databases can share a submodule
+* Fix: The `test` and `build` tasks no longer fail in a module without unit tests
+* Fix: Unit tests and `migrate<Variant>Db` no longer fail with `UnsupportedClassVersionError` in a module whose Java
+  toolchain is newer than Gradle's Java
+* Fix: Migrations work for variants starting with `i`, such as `internalDebug`, on computers set to Turkish or Azeri
 * Changed: The app's debug migrations now cover its submodules
 * Changed: Debug migration scripts moved from `src/debug/assets` to `db/debug`. Add `**/db/debug/` to `.gitignore`.
   Delete the old scripts, such as `src/debug/assets/1001.sql`, once your debug installs are updated, or right away

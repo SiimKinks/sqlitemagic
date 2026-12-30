@@ -1,10 +1,11 @@
 package com.siimkinks.sqlitemagic.internal
 
+import androidx.sqlite.SQLiteException
+
 @InternalSqliteMagicApi
 expect interface Closeable : AutoCloseable
 
-@InternalSqliteMagicApi
-expect class SQLException(message: String) : RuntimeException
+internal typealias SQLException = SQLiteException
 
 @InternalSqliteMagicApi
 expect abstract class StacklessException() : RuntimeException

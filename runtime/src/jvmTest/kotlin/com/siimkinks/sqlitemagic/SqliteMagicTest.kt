@@ -1,10 +1,5 @@
 package com.siimkinks.sqlitemagic
 
-import android.app.Application
-import android.content.pm.ApplicationInfo
-import android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
-import android.content.res.AssetManager
-import android.util.Log
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -25,10 +20,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import org.mockito.MockedStatic
-import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -45,12 +37,10 @@ internal class SqliteMagicTest {
   private val previousConnection = SqliteMagic.defaultConnection
   private val previousLogger = SqliteMagic.logger
   private val previousLogging = SqliteMagic.loggingEnabled
-  private lateinit var androidLog: MockedStatic<Log>
   private val connections = mutableListOf<DbConnection>()
 
   @Before
   fun resetSingleton() {
-    androidLog = mockStatic(Log::class.java)
     SqliteMagic.defaultConnection = null
     SqliteMagic.logger = null
     SqliteMagic.loggingEnabled = false
@@ -64,7 +54,6 @@ internal class SqliteMagicTest {
       SqliteMagic.defaultConnection = previousConnection
       SqliteMagic.logger = previousLogger
       SqliteMagic.loggingEnabled = previousLogging
-      androidLog.close()
     }
   }
 
@@ -72,8 +61,8 @@ internal class SqliteMagicTest {
   fun `missing configuration fails before initialization wrapping`() {
     val fixture = BootstrapFixture(folder.root)
     val cases = mapOf(
-      "SQLite driver cannot be missing" to SqliteMagic.builder(fixture.context),
-      "Generated database cannot be missing" to SqliteMagic.builder(fixture.context)
+      "SQLite driver cannot be missing" to SqliteMagic.builder(folder.root),
+      "Generated database cannot be missing" to SqliteMagic.builder(folder.root)
         .driver(fixture.driver)
     )
     for ((message, builder) in cases) {
@@ -149,10 +138,10 @@ internal class SqliteMagicTest {
   }
 
   @Test
-  fun `the application selects the history of its build and migrates with the scripts of the generated database`() {
+  fun `the debug migrations option selects the history whose scripts migrate the database`() {
     class HistoryCase(
       val label: String,
-      val isDebuggable: Boolean,
+      val debugMigrations: Boolean,
       val debugVersion: Int?,
       val isDebugDatabase: Boolean = false,
       val expectedVersion: Int,
@@ -161,33 +150,33 @@ internal class SqliteMagicTest {
 
     val cases = listOf(
       HistoryCase(
-        label = "debuggable application of a shared database",
-        isDebuggable = true,
+        label = "debug migrations",
+        debugMigrations = true,
         debugVersion = 1003,
         expectedVersion = 1003,
         expectedScripts = listOf("1001.sql embedded for debug")
       ),
       HistoryCase(
-        label = "release application of a shared database",
-        isDebuggable = false,
+        label = "release migrations",
+        debugMigrations = false,
         debugVersion = 1003,
         expectedVersion = 1002,
-        expectedScripts = listOf("1001.sql embedded for release", "1002.sql from assets")
+        expectedScripts = listOf("1001.sql embedded for release")
       ),
       HistoryCase(
-        label = "debuggable application of a shared database without debug migrations",
-        isDebuggable = true,
+        label = "debug migrations of a database without them",
+        debugMigrations = true,
         debugVersion = null,
         expectedVersion = 1002,
-        expectedScripts = listOf("1001.sql embedded for release", "1002.sql from assets")
+        expectedScripts = listOf("1001.sql embedded for release")
       ),
       HistoryCase(
         label = "debug variant of an Android database",
-        isDebuggable = true,
+        debugMigrations = false,
         debugVersion = null,
         isDebugDatabase = true,
         expectedVersion = 1002,
-        expectedScripts = listOf("1001.sql embedded for debug", "1002.sql from assets")
+        expectedScripts = listOf("1001.sql embedded for debug")
       )
     )
     for (case in cases) {
@@ -213,12 +202,9 @@ internal class SqliteMagicTest {
         }
       val fixture = BootstrapFixture(
         databaseDirectory = directory,
-        generated = generated
+        generated = generated,
+        debugMigrations = case.debugMigrations
       )
-      fixture.applicationInfo.flags = when {
-        case.isDebuggable -> FLAG_DEBUGGABLE
-        else -> 0
-      }
 
       val connection = fixture.builder.open()
       val scripts = connection.write { pooled ->
@@ -377,16 +363,19 @@ internal class SqliteMagicTest {
       val generated = mockGeneratedDatabase()
       whenever(generated.dbName)
         .thenReturn("test.db")
+      val directory = object : File(folder.root.path) {
+        override fun mkdirs() = when (stage) {
+          DATABASE_PATH -> throw failure
+          else -> super.mkdirs()
+        }
+      }
       val fixture = BootstrapFixture(
-        databaseDirectory = folder.root,
+        databaseDirectory = directory,
         generated = generated,
         driverFailure = failure.takeIf { stage == DRIVER }
       )
-      when (stage) {
-        DRIVER -> Unit
-        DATABASE_PATH -> whenever(fixture.context.getDatabasePath(any()))
-          .thenThrow(failure)
-        CONNECTION -> whenever(generated.getNrOfTables(any()))
+      if (stage == CONNECTION) {
+        whenever(generated.getNrOfTables(any()))
           .thenThrow(failure)
       }
 
@@ -506,10 +495,9 @@ internal class SqliteMagicTest {
 private class BootstrapFixture(
   databaseDirectory: File,
   generated: GeneratedDatabase = TestGeneratedDatabase(tableCount = 0),
-  driverFailure: RuntimeException? = null
+  driverFailure: RuntimeException? = null,
+  debugMigrations: Boolean = false
 ) {
-  val context = mock<Application>()
-  val applicationInfo = mock<ApplicationInfo>()
   val opened = mutableListOf<String>()
   val driver = object : SQLiteDriver {
     override val hasConnectionPool: Boolean
@@ -523,20 +511,11 @@ private class BootstrapFixture(
       .also { opened += fileName }
   }
 
-  init {
-    whenever(context.getDatabasePath(any()))
-      .thenAnswer { File(databaseDirectory, it.getArgument(0)) }
-    val assets = mock<AssetManager> {
-      on { open(any()) } doAnswer { invocation ->
-        "INSERT INTO log VALUES ('${invocation.getArgument<String>(0)} from assets');"
-          .byteInputStream()
-      }
-    }
-    whenever(context.assets).thenReturn(assets)
-    whenever(context.applicationInfo).thenReturn(applicationInfo)
-  }
-
-  val builder = SqliteMagic.builder(context)
+  val builder = SqliteMagic
+    .builder(
+      directory = databaseDirectory,
+      debugMigrations = debugMigrations
+    )
     .database(generated)
     .driver(driver)
 }

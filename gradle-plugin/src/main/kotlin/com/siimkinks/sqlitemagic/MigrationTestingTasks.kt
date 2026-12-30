@@ -20,12 +20,14 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.jvm.toolchain.JavaLauncher
 import org.gradle.process.ExecOperations
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
@@ -58,6 +60,9 @@ abstract class ExportSqliteMagicReleaseSchema : DefaultTask() {
   @get:Input
   abstract val generatedDatabaseClass: Property<String>
 
+  @get:Nested
+  abstract val javaLauncher: Property<JavaLauncher>
+
   @get:OutputFile
   abstract val outputFile: RegularFileProperty
 
@@ -69,6 +74,7 @@ abstract class ExportSqliteMagicReleaseSchema : DefaultTask() {
     val destination = outputFile.get().asFile
     execOperations
       .javaexec { spec ->
+        spec.executable(javaLauncher.get().executablePath)
         spec.mainClass.set("com.siimkinks.sqlitemagic.migration.export.CompiledSchemaExporter")
         spec.classpath(
           classJars.get().map(RegularFile::getAsFile),

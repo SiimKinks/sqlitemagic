@@ -1,7 +1,7 @@
 # Full-text search
 
 Full-text indexes are declared on a `@Table` and searched with `MATCH` through a generated index object. On Android
-FTS5 needs the bundled driver; FTS4 works on both drivers. The SQLite of iOS has both.
+FTS5 needs the bundled driver; FTS4 works on both drivers. The SQLite of iOS and macOS has both.
 
 ## Contents
 

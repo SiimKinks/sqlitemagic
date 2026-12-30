@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Simple yet powerful SQLite database layer for Android and iOS that makes database handling feel like magic.
+Simple yet powerful SQLite database layer for Android, iOS and desktop that makes database handling feel like magic.
 
 * Simple, intuitive & **typesafe API**
 * SQL-first [Kotlin](https://kotlinlang.org/) DSL – queries read like SQL while the compiler checks clause order,
@@ -29,10 +29,10 @@ Simple yet powerful SQLite database layer for Android and iOS that makes databas
 SqliteMagic supports Android API 24 and newer. It needs Gradle 9.1, KSP 2.3.14 and Kotlin 2.3, or newer versions of
 them.
 
-The Android setup follows below. To share models, queries and migrations with iOS, put them in `commonMain` and
-follow the [Kotlin Multiplatform setup][shared-setup].
+The Android setup follows below. To use SqliteMagic on iOS, macOS or the desktop JVM, or to share models, queries and
+migrations between platforms, follow the [setup of shared and desktop modules][shared-setup].
 
-[shared-setup]: .agents/skills/sqlitemagic/references/setup.md#modules-shared-between-android-and-ios
+[shared-setup]: .agents/skills/sqlitemagic/references/setup.md#shared-and-desktop-modules
 
 ### Build From Source
 
@@ -545,7 +545,7 @@ both. The debug history in `db/debug` is local build state to keep
 To see what the next release would contain, run `./gradlew previewReleaseDbMigration` at any time, without raising the
 version first. It prints the schema changes since the latest release, the migration warnings and the migration SQL.
 
-For shared Android and iOS modules, use `migrateDb` and `previewDbMigration` instead. Migration scripts live in
+In shared and desktop modules, use `migrateDb` and `previewDbMigration` instead. Migration scripts live in
 `db/migrations`. Build the release in a separate Gradle run to include the new script.
 
 Application modules also get generated JVM migration test support. Add a JVM SQLite driver, such as

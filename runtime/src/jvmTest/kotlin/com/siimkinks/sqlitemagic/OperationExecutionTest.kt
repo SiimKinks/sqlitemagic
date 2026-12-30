@@ -1,8 +1,8 @@
 package com.siimkinks.sqlitemagic
 
-import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
-import android.database.sqlite.SQLiteDatabase.CONFLICT_NONE
 import com.google.common.truth.Truth.assertThat
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
+import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_NONE
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
 import org.junit.Assert.assertThrows

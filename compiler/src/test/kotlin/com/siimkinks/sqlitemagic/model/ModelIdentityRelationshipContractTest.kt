@@ -470,7 +470,7 @@ internal class ModelIdentityRelationshipContractTest {
         generatedSource.assertContains(
           """Relationship \"target\" resolved to a NULL ID""",
           "OperationFailedException",
-          "throw SQLException",
+          "throwSqlException",
           "Required relationship",
           "had a NULL ID"
         )
@@ -842,7 +842,7 @@ internal class ModelIdentityRelationshipContractTest {
       }
       .withGeneratedSource("SqliteMagic_RecursiveTargetOwner_Dao.kt") {
         it.assertContainsUnwrapped(
-          "(related.read(statement, 0) as RequiredRecursiveTarget?) ?: throw SQLException(",
+          "(related.read(statement, 0) as RequiredRecursiveTarget?) ?: throwSqlException(",
           "referenced a missing row"
         )
       }
@@ -911,7 +911,7 @@ internal class ModelIdentityRelationshipContractTest {
       .withGeneratedSource("SqliteMagic_RecursiveNullableIdOwner_Dao.kt") { generatedSource ->
         generatedSource.assertContains(
           """Required recursive relationship \"target\" had a NULL ID""",
-          "throw SQLException",
+          "throwSqlException",
           "related.read(statement, 0) as InconstructibleNullableIdTarget"
         )
         generatedSource.assertDoesNotContain("newInstanceWithOnlyId(")

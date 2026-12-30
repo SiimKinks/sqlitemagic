@@ -2,7 +2,7 @@ package com.siimkinks.sqlitemagic.model
 
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_NEW_INSTANCE_WITH_ONLY_ID
 import com.siimkinks.sqlitemagic.SqlStorageType
-import com.siimkinks.sqlitemagic.WriterTypes.SQL_EXCEPTION
+import com.siimkinks.sqlitemagic.WriterTypes.THROW_SQL_EXCEPTION
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.ALWAYS
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.DEEP
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.ID_ONLY
@@ -183,10 +183,10 @@ private fun relationshipValue(
     ALWAYS -> when {
       column.isNullable -> CodeBlock.of("related.read(statement, %L) as %T?", relationshipIndex, targetType)
       else -> CodeBlock.of(
-        "(related.read(statement, %L) as %T?) ?: throw %T(%S)",
+        "(related.read(statement, %L) as %T?) ?: %M(%S)",
         relationshipIndex,
         targetType,
-        SQL_EXCEPTION,
+        THROW_SQL_EXCEPTION,
         column.missingRelationshipMessage
       )
     }
@@ -225,18 +225,18 @@ private fun selectedRelationshipValue(
     ALWAYS -> when {
       column.isNullable -> selected
       missingAsNull -> CodeBlock.of(
-        "%L ?: (if (%L) null else throw %T(if (%L) %S else %S))",
+        "%L ?: (if (%L) null else %M(if (%L) %S else %S))",
         selected,
         position.missingCheck().condition,
-        SQL_EXCEPTION,
+        THROW_SQL_EXCEPTION,
         position.presentNullCheck().condition,
         column.relationshipNullMessage,
         column.missingRelationshipMessage
       )
       else -> CodeBlock.of(
-        "%L ?: throw %T(if (%L) %S else %S)",
+        "%L ?: %M(if (%L) %S else %S)",
         selected,
-        SQL_EXCEPTION,
+        THROW_SQL_EXCEPTION,
         position.nullCheck().condition,
         column.relationshipNullMessage,
         column.missingRelationshipMessage
@@ -259,17 +259,17 @@ private fun storedRelationship(
   return when {
     column.isNullable -> CodeBlock.of("(if (%L) null else %L)", position.nullCheck().condition, idOnly)
     missingAsNull -> CodeBlock.of(
-      "(if (%L) null else if (%L) throw %T(%S) else %L)",
+      "(if (%L) null else if (%L) %M(%S) else %L)",
       position.missingCheck().condition,
       position.presentNullCheck().condition,
-      SQL_EXCEPTION,
+      THROW_SQL_EXCEPTION,
       column.relationshipNullMessage,
       idOnly
     )
     else -> CodeBlock.of(
-      "(if (%L) throw %T(%S) else %L)",
+      "(if (%L) %M(%S) else %L)",
       position.nullCheck().condition,
-      SQL_EXCEPTION,
+      THROW_SQL_EXCEPTION,
       column.relationshipNullMessage,
       idOnly
     )

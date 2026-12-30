@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome.FROM_CACHE
+import org.gradle.testkit.runner.TaskOutcome.NO_SOURCE
 import org.gradle.testkit.runner.TaskOutcome.SKIPPED
 import org.gradle.testkit.runner.TaskOutcome.SUCCESS
 import org.gradle.testkit.runner.TaskOutcome.UP_TO_DATE
@@ -47,13 +48,7 @@ internal class SharedModuleConsumerIntegrationTest {
     val addPinned = """ALTER TABLE "note" ADD COLUMN "pinned" INTEGER NOT NULL DEFAULT 0""" + "\n"
     val addTagColor = """ALTER TABLE "tag" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n"
     val addProductColor = """ALTER TABLE "product" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n"
-    assertThat(
-      project
-        .walk()
-        .onEnter { it.name != "build" }
-        .filter { it.extension == "sql" }
-        .associate { it.toRelativeString(project) to it.readText() }
-    ).isEqualTo(
+    assertThat(migrationScripts(project)).isEqualTo(
       mapOf(
         "shared/db/debug/shared/1001.sql" to addPinned + addTagColor,
         "shared/db/migrations/2.sql" to addPinned + addTagColor,
@@ -91,6 +86,116 @@ internal class SharedModuleConsumerIntegrationTest {
     val renamed = build(project, ":shared:embedSqliteMagicMigrationScripts")
     assertThat(renamed.task(":shared:kspCommonMainKotlinMetadata")?.outcome).isEqualTo(SUCCESS)
     assertThat(renamed.task(":shared:embedSqliteMagicMigrationScripts")?.outcome).isEqualTo(UP_TO_DATE)
+  }
+
+  @Test
+  fun `modules without Apple targets generate, embed and test migrations`() {
+    val project = consumer()
+    val appleTargets = "  iosArm64()\n  iosSimulatorArm64()\n"
+    val migrationTest = project
+      .resolve("shared/src/androidHostTest/kotlin/SharedMigrationTest.kt")
+      .readText()
+    val database = project
+      .resolve("shared/src/commonMain/kotlin/SharedDatabase.kt")
+      .readText()
+    project
+      .resolve("settings.gradle.kts")
+      .edit(
+        "dependencyResolutionManagement {" to
+            """plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }""" +
+            "\n\ndependencyResolutionManagement {",
+        """":application")""" to """":application", ":desktop")"""
+      )
+    project
+      .resolve("shared/build.gradle.kts")
+      .edit(
+        appleTargets to "  jvm()\n",
+        """getByName("androidHostTest").dependencies {""" to
+            """listOf(getByName("androidHostTest"), jvmTest.get()).forEach { it.dependencies {""",
+        "runtimeOnly(libs.junit.platform.launcher)\n    }" to "runtimeOnly(libs.junit.platform.launcher)\n    } }"
+      )
+    check(project.resolve("catalog/src/commonMain").renameTo(project.resolve("catalog/src/main")))
+    val publicExtensions = "sqlitemagic { publicKotlinExtensionFunctions = true }"
+    project.write(
+      "feature/build.gradle.kts" to "${plugins("multiplatform")}kotlin { jvm(\"desktop\") }\n$publicExtensions",
+      "catalog/build.gradle.kts" to plugins("jvm") + publicExtensions,
+      "shared/src/jvmTest/kotlin/SharedMigrationTest.kt" to migrationTest,
+      "desktop/src/main/kotlin/DesktopDatabase.kt" to database.edit(
+        "feature.FeatureDatabase" to "catalog.CatalogDatabase",
+        "FeatureDatabase" to "CatalogDatabase",
+        "shared.database" to "shared.desktop"
+      ),
+      "desktop/src/test/kotlin/DesktopMigrationTest.kt" to migrationTest.edit("shared.database" to "shared.desktop"),
+      "desktop/build.gradle.kts" to plugins("jvm") + """
+        kotlin {
+          jvmToolchain(25)
+        }
+
+        dependencies {
+          implementation(project(":catalog"))
+          testImplementation(platform(libs.junit.bom))
+          testImplementation(libs.android.sqlite.bundled.jvm)
+          testImplementation(libs.junit.jupiter)
+          testImplementation(libs.truth)
+          testRuntimeOnly(libs.junit.platform.launcher)
+        }
+
+        tasks.withType<Test>().configureEach {
+          useJUnitPlatform()
+        }
+      """.trimIndent()
+    )
+    val migrations = arrayOf(
+      ":shared:migrateDb",
+      ":shared:compileAndroidMain",
+      ":desktop:migrateDb",
+      ":desktop:compileKotlin",
+      ":application:migrateReleaseDb",
+      ":application:compileDebugKotlin"
+    )
+    val released = build(project, *migrations)
+    assertThat(released.output).doesNotContain("Default Kotlin Hierarchy Template")
+
+    for (module in listOf("shared/src/commonMain/kotlin/Shared", "desktop/src/main/kotlin/Desktop")) {
+      project
+        .resolve("${module}Database.kt")
+        .edit(
+          "version = 1" to "version = 2",
+          "val title: String" to "val title: String,\n  val pinned: Boolean"
+        )
+    }
+    project
+      .resolve("application/src/main/kotlin/ApplicationDatabase.kt")
+      .edit("version = 1" to "version = 2")
+    listOf("feature/src/commonMain/kotlin/FeatureDatabase.kt", "catalog/src/main/kotlin/CatalogDatabase.kt")
+      .map(project::resolve)
+      .forEach { it.edit("val name: String" to "val name: String,\n  val color: String?") }
+    build(project, *migrations)
+
+    val addPinned = """ALTER TABLE "note" ADD COLUMN "pinned" INTEGER NOT NULL DEFAULT 0""" + "\n"
+    val addTagColor = """ALTER TABLE "tag" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n"
+    val addProductColor = """ALTER TABLE "product" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n"
+    assertThat(migrationScripts(project)).isEqualTo(
+      mapOf(
+        "shared/db/debug/shared/1001.sql" to addPinned + addTagColor,
+        "shared/db/migrations/2.sql" to addPinned + addTagColor,
+        "desktop/db/debug/shared/1001.sql" to addPinned + addProductColor,
+        "desktop/db/migrations/2.sql" to addPinned + addProductColor,
+        "application/db/debug/debug/1001.sql" to addProductColor,
+        "application/src/release/assets/2.sql" to addProductColor
+      )
+    )
+    val jvmTested = build(project, ":shared:jvmTest")
+    assertThat(jvmTested.task(":shared:jvmTest")?.outcome).isEqualTo(SUCCESS)
+    assertThat(jvmTested.task(":shared:compileAndroidMain")).isNull()
+
+    val testTasks = listOf(":shared:testAndroidHostTest", ":desktop:test")
+    val moduleWithoutTests = ":application:testDebugUnitTest"
+    val helperClasses = ":shared:jvmSqlitemagicClasses"
+    val tested = build(project, ":shared:assemble", helperClasses, moduleWithoutTests, *testTasks.toTypedArray())
+    assertThat(testTasks.map { tested.task(it)?.outcome })
+      .containsExactly(SUCCESS, SUCCESS)
+    assertThat(tested.task(moduleWithoutTests)?.outcome).isEqualTo(NO_SOURCE)
   }
 
   @Test
@@ -206,6 +311,31 @@ internal class SharedModuleConsumerIntegrationTest {
   }
 
   @Test
+  fun `task names do not depend on the language of the computer`() {
+    val project = consumer()
+    project
+      .resolve("gradle.properties")
+      .edit("-Xmx2048m" to "-Xmx2048m -Duser.language=tr")
+    project.resolve("application/build.gradle.kts").appendText(
+      "\n" + """
+        android {
+          flavorDimensions += "audience"
+          productFlavors {
+            create("internal") { dimension = "audience" }
+          }
+        }
+      """.trimIndent()
+    )
+
+    val embedding = ":application:embedInternalDebugSqliteMagicMigrationScripts"
+    val release = ":application:migrateInternalReleaseDb"
+    val built = build(project, ":application:compileInternalDebugKotlin", release)
+
+    assertThat(listOf(embedding, release).map { built.task(it)?.outcome })
+      .containsExactly(SUCCESS, SUCCESS)
+  }
+
+  @Test
   fun `checkouts share generated code but keep their own debug history of a library's database`() {
     val (first, second) = listOf("first", "second").map { name ->
       consumer(name).also { project ->
@@ -268,6 +398,26 @@ internal class SharedModuleConsumerIntegrationTest {
       project = project
     )
     return project
+  }
+
+  private fun plugins(kotlin: String) = """
+    plugins {
+      alias(libs.plugins.kotlin.$kotlin)
+      alias(libs.plugins.ksp)
+      alias(libs.plugins.sqlitemagic)
+    }
+  """.trimIndent() + "\n"
+
+  private fun migrationScripts(project: File) = project
+    .walk()
+    .onEnter { it.name != "build" }
+    .filter { it.extension == "sql" }
+    .associate { it.toRelativeString(project) to it.readText() }
+
+  private fun File.write(vararg files: Pair<String, String>) = files.forEach { (path, text) ->
+    val file = resolve(path)
+    file.parentFile.mkdirs()
+    file.writeText("$text\n")
   }
 
   private fun String.toLibrary() = edit(

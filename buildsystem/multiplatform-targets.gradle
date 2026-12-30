@@ -1,0 +1,16 @@
+apply from: "${rootDir}/buildsystem/multiplatform.gradle"
+
+kotlin {
+  jvm()
+  iosArm64()
+  iosSimulatorArm64()
+  macosArm64()
+
+  applyDefaultHierarchyTemplate { hierarchy ->
+    hierarchy.common { common ->
+      common.group('jvmAndAndroid') { group ->
+        group.withCompilations { it.target.platformType.name() in ['androidJvm', 'jvm'] }
+      }
+    }
+  }
+}

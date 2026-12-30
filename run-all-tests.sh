@@ -11,14 +11,14 @@ usage() {
   printf 'Runs use incremental task checks and the Gradle build cache by default.\n'
   printf '  --fresh                   Rerun tasks and disable the build cache for this run\n'
   printf '  compiler                  Compiler JVM tests\n'
-  printf '  runtime                   Runtime JVM and iOS tests and ABI check\n'
+  printf '  runtime                   Runtime JVM, Android host and Apple tests and ABI check\n'
   printf '  rxjava2                   RxJava 2 adapter JVM tests and ABI check\n'
   printf '  rxjava3                   RxJava 3 adapter JVM tests and ABI check\n'
-  printf '  coroutines                Coroutines adapter JVM and iOS tests and ABI check\n'
+  printf '  coroutines                Coroutines adapter JVM and Apple tests and ABI check\n'
   printf '  gradle-plugin             Gradle plugin unit and consumer integration tests\n'
   printf '  gradle-plugin-unit        Gradle plugin unit and task-cache tests, without publication\n'
   printf '  gradle-plugin-integration Gradle plugin consumer integration tests, with publication\n'
-  printf '  consumer                  sqlitemagic-tests JVM and iOS tests, iOS on system and bundled SQLite\n'
+  printf '  consumer                  sqlitemagic-tests JVM and Apple tests, Apple on system and bundled SQLite\n'
   printf '  android                   sqlitemagic-tests connected Android tests, on framework and bundled SQLite\n'
   printf '  sample                    Sample JVM tests, debug assembly, lint, and iOS app build with Xcode\n'
   printf '  --init-script FILE        Apply a Gradle init script, including focused test filters\n'
@@ -27,7 +27,7 @@ usage() {
   printf '%s --clean removes saved run logs and test results/reports without running tests.\n' "${0##*/}"
   printf '%s --clean runtime removes those results before running selected suites.\n' "${0##*/}"
   printf 'Consumer, Android, and sample suites first publish current artifacts to Maven local.\n'
-  printf 'iOS tests run on Apple silicon Macs with Xcode; other hosts only compile them.\n'
+  printf 'iOS and macOS tests run on Apple silicon Macs with Xcode; other hosts only compile them.\n'
   printf 'Test runs require the configured JDK and Android SDK.\n'
   printf 'Connected Android verification also requires Python 3.\n'
   printf 'A connected emulator or device is only needed when selecting Android tests.\n'
@@ -112,12 +112,12 @@ repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd) || exit 1
 
 case "$(uname -sm)" in
   'Darwin arm64')
-    ios_test_task=iosSimulatorArm64Test
-    ios_tests_run=1
+    apple_test_tasks=(iosSimulatorArm64Test macosArm64Test)
+    apple_tests_run=1
     ;;
   *)
-    ios_test_task=compileTestKotlinIosSimulatorArm64
-    ios_tests_run=0
+    apple_test_tasks=(compileTestKotlinIosSimulatorArm64 compileTestKotlinMacosArm64)
+    apple_tests_run=0
     ;;
 esac
 
@@ -125,7 +125,9 @@ root_tasks=()
 nested_tasks=()
 sample_tasks=()
 if [ "$select_all" -eq 1 ]; then
-  root_tasks=(test jvmTest "$ios_test_task" checkKotlinAbi ":gradle-plugin:integrationTest")
+  root_tasks=(
+    test jvmTest testAndroidHostTest "${apple_test_tasks[@]}" checkKotlinAbi ":gradle-plugin:integrationTest"
+  )
   select_consumer=1
   select_android=1
   select_sample=1
@@ -134,7 +136,10 @@ else
     root_tasks+=(":compiler:test")
   fi
   if [ "$select_runtime" -eq 1 ]; then
-    root_tasks+=(":migration-testing:test" ":runtime:jvmTest" ":runtime:$ios_test_task" ":runtime:checkKotlinAbi")
+    root_tasks+=(
+      ":migration-testing:test" ":runtime:jvmTest" ":runtime:testAndroidHostTest"
+      "${apple_test_tasks[@]/#/:runtime:}" ":runtime:checkKotlinAbi" ":framework-driver:checkKotlinAbi"
+    )
   fi
   if [ "$select_rxjava2" -eq 1 ]; then
     root_tasks+=(":rxjava2:test" ":rxjava2:checkKotlinAbi")
@@ -143,7 +148,7 @@ else
     root_tasks+=(":rxjava3:test" ":rxjava3:checkKotlinAbi")
   fi
   if [ "$select_coroutines" -eq 1 ]; then
-    root_tasks+=(":coroutines:jvmTest" ":coroutines:$ios_test_task" ":coroutines:checkKotlinAbi")
+    root_tasks+=(":coroutines:jvmTest" "${apple_test_tasks[@]/#/:coroutines:}" ":coroutines:checkKotlinAbi")
   fi
   if [ "$select_plugin_unit" -eq 1 ]; then
     root_tasks+=(":gradle-plugin:test")
@@ -153,7 +158,10 @@ else
   fi
 fi
 if [ "$select_consumer" -eq 1 ]; then
-  nested_tasks+=(test ":shared:testAndroidHostTest" ":shared:$ios_test_task")
+  nested_tasks+=(
+    test ":shared:testAndroidHostTest" ":shared:jvmTest"
+    ":shared:compileAppleMainKotlinMetadata" "${apple_test_tasks[@]/#/:shared:}"
+  )
 fi
 if [ "$select_android" -eq 1 ]; then
   nested_tasks+=(connectedAndroidTest)
@@ -169,7 +177,7 @@ fi
 if [ "$clean_results" -eq 1 ]; then
   printf 'Removing saved run logs and generated test results/reports.\n'
   rm -rf -- "$repo_root/build/all-tests" || exit 1
-  for module in annotations compiler migration-testing runtime rxjava2 rxjava3 coroutines gradle-plugin \
+  for module in annotations compiler framework-driver migration-testing runtime rxjava2 rxjava3 coroutines gradle-plugin \
       sqlitemagic-tests/app sqlitemagic-tests/submodule sqlitemagic-tests/migration-consumer \
       sqlitemagic-tests/migration-consumer-feature sqlitemagic-tests/shared sqlitemagic-sample/app \
       sqlitemagic-sample/shared; do
@@ -344,7 +352,7 @@ if [ "${#nested_tasks[@]}" -gt 0 ]; then
       exit_status=1
     fi
     if [ "$select_consumer" -eq 1 ]; then
-      if ! run_phase ios-tests-bundled "$repo_root/sqlitemagic-tests" ":shared:$ios_test_task" \
+      if ! run_phase apple-tests-bundled "$repo_root/sqlitemagic-tests" "${apple_test_tasks[@]/#/:shared:}" \
           -PsqliteEngine=bundled "${run_options[@]}"; then
         nested_status=FAIL
         exit_status=1
@@ -402,9 +410,9 @@ fi
 printf '\nTest run summary:\n'
 printf '  Publication: %s\n' "$publication_status"
 printf '  Root JVM tests and ABI checks [%s]: %s\n' "${root_tasks[*]-}" "$root_status"
-if [ "$ios_tests_run" -eq 0 ] \
+if [ "$apple_tests_run" -eq 0 ] \
     && [ "$((select_all + select_runtime + select_coroutines + select_consumer))" -gt 0 ]; then
-  printf '  iOS tests: compiled only, running them needs an Apple silicon Mac\n'
+  printf '  iOS and macOS tests: compiled only, running them needs an Apple silicon Mac\n'
 fi
 android_engines=''
 if [ "$select_android" -eq 1 ]; then

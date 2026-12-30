@@ -2,7 +2,6 @@
 
 package com.siimkinks.sqlitemagic
 
-import android.database.SQLException
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -14,6 +13,7 @@ import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.RelatedEntities
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.ALWAYS
 import com.siimkinks.sqlitemagic.internal.RelationshipRead.DEEP
+import com.siimkinks.sqlitemagic.internal.SQLException
 import com.siimkinks.sqlitemagic.internal.ScatterMap
 import com.siimkinks.sqlitemagic.internal.TableRelationship
 import com.siimkinks.sqlitemagic.internal.nullBypassParameterEncoding

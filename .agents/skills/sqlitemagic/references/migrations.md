@@ -10,7 +10,7 @@ migration does to existing data and to test it.
 - [Releasing a database version](#releasing-a-database-version)
 - [Editing migration scripts](#editing-migration-scripts)
 - [Testing migrations](#testing-migrations)
-- [Modules shared between Android and iOS](#modules-shared-between-android-and-ios)
+- [Shared and desktop modules](#shared-and-desktop-modules)
 - [Version control](#version-control)
 
 ## How it works
@@ -160,20 +160,22 @@ class DatabaseMigrationTest {
   a full-text index.
 - Also upgrade a real install on a device or emulator before shipping a migration that rebuilds tables.
 
-## Modules shared between Android and iOS
+## Shared and desktop modules
 
-A shared (Kotlin Multiplatform) module has no variants and no assets, so its release scripts are compiled into the
-app like the debug scripts. Everything above applies, with these names and places:
+A shared (Kotlin Multiplatform) or `kotlin("jvm")` module has no variants and no assets, so its release scripts are
+compiled into the app like the debug scripts. Everything above applies, with these names and places:
 
-| | Android module | Shared module |
+| | Android module | Shared or desktop module |
 | --- | --- | --- |
 | Release tasks | `preview<Variant>DbMigration`, `migrate<Variant>Db` | `previewDbMigration`, `migrateDb` |
 | Release scripts | `src/<build type>/assets` | `db/migrations` |
 | Debug scripts | `db/debug/<variant>` | `db/debug/shared` |
-| Migration tests | unit tests of the application module | `androidHostTest`, enabled with `kotlin { android { withHostTest {} } }` |
+| Migration tests | unit tests of the application module | `jvmTest` with a `jvm()` target, `test` in a `kotlin("jvm")` module, or `androidHostTest`, enabled with `kotlin { android { withHostTest {} } }` |
 
-- The app picks its history when it opens the database: a debuggable Android app or a debug iOS binary runs the debug
-  migrations, any other the release migrations. There is nothing to configure.
+- The app picks its history when it opens the database: a debuggable Android app or a debug iOS or macOS binary runs the
+  debug migrations, any other the release migrations. There is nothing to configure, except on the desktop JVM:
+  `SqliteMagic.builder(directory, debugMigrations = true)` runs the debug migrations. Use another directory for that
+  database, because opening it with the release migrations deletes its data.
 - The release tasks, the tests and all scripts belong to the module with `@Database`. When that is an Android app, the
   changes of its shared submodules are in the app's scripts.
 

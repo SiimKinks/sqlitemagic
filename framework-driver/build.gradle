@@ -1,40 +1,23 @@
 plugins {
-  id 'java-library'
-  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.kotlin.multiplatform)
+  alias(libs.plugins.android.multiplatform.library)
 }
 
-apply from: '../buildsystem/maven-push.gradle'
-
-dependencies {
-  implementation project(':runtime')
-  api libs.android.sqlite
-
-  compileOnly rootProject.ext.androidJar
-
-  testImplementation libs.junit
-  testImplementation libs.truth
-}
+apply from: '../buildsystem/multiplatform.gradle'
 
 kotlin {
-  compilerOptions {
-    optIn.add('com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi')
-  }
   abiValidation {
     enabled = true
   }
-}
 
-tasks.withType(Test).configureEach {
-  scanForTestClasses = false
-  include '**/*Test.class'
-}
+  android {
+    namespace = 'com.siimkinks.sqlitemagic.framework'
+  }
 
-tasks.named('check') {
-  dependsOn(kotlin.abiValidation.checkTaskProvider)
-}
-
-tasks.withType(Jar).configureEach {
-  from(rootProject.file('LICENSE')) {
-    into "META-INF/$POM_ARTIFACT_ID"
+  sourceSets {
+    androidMain.dependencies {
+      implementation project(':runtime')
+      api libs.android.sqlite
+    }
   }
 }

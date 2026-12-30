@@ -1,4 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
@@ -27,6 +28,11 @@ val sqliteMagicRuntimeFriend = configurations
     isCanBeConsumed = false
     isCanBeResolved = true
     isTransitive = false
+    attributes {
+      attribute(KotlinPlatformType.attribute, KotlinPlatformType.androidJvm)
+      attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
+      attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "android-classes-jar")
+    }
   }
 
 android {

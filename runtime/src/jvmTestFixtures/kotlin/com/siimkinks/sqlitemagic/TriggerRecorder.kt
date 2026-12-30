@@ -1,11 +1,9 @@
 package com.siimkinks.sqlitemagic
 
-import android.util.Log
 import com.siimkinks.sqlitemagic.internal.AdapterSettingKey
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.ScatterMap
 import com.siimkinks.sqlitemagic.internal.TableChangeObserver
-import org.mockito.Mockito.mockStatic
 
 internal class TriggerRecorder : TableChangeObserver {
   val triggers: List<Set<String>>
@@ -40,8 +38,4 @@ internal fun DbConnectionImpl.failTriggerDelivery(failure: Throwable) = tableObs
 
 internal fun closedConnection(
   adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0)
-) = testDbConnection(adapterSettings = adapterSettings).also { connection ->
-  mockStatic(Log::class.java).use {
-    connection.close()
-  }
-}
+) = testDbConnection(adapterSettings = adapterSettings).also(DbConnectionImpl::close)

@@ -164,8 +164,8 @@ internal class MutationContractTest {
   private fun compileMutationConsumer(body: String) = compileExpressionConsumer(
     body = body,
     imports = """
-      import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
-      import android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
+      import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
+      import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_REPLACE
       import com.siimkinks.sqlitemagic.AssignmentStage
       import com.siimkinks.sqlitemagic.CompiledMutation
       import com.siimkinks.sqlitemagic.DELETE

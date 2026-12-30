@@ -22,8 +22,10 @@ kotlin {
       isReturnDefaultValues = true
     }
   }
+  jvm()
   iosArm64()
   iosSimulatorArm64()
+  macosArm64()
   targets.withType<KotlinNativeTarget>().configureEach {
     binaries.configureEach {
       if (sqliteEngine == "framework") linkerOpts("-lsqlite3")
@@ -40,16 +42,18 @@ kotlin {
       implementation(libs.coroutines.core)
       implementation(libs.sqlitemagic.coroutines)
     }
-    getByName("androidHostTest").dependencies {
-      implementation(project.dependencies.platform(libs.junit.bom))
-      implementation(kotlin("test-junit5"))
-      implementation(libs.android.sqlite.bundled.jvm)
-      implementation(libs.junit.jupiter)
-      runtimeOnly(libs.junit.platform.launcher)
+    listOf(getByName("androidHostTest"), jvmTest.get()).forEach { sourceSet ->
+      sourceSet.dependencies {
+        implementation(project.dependencies.platform(libs.junit.bom))
+        implementation(kotlin("test-junit5"))
+        implementation(libs.android.sqlite.bundled.jvm)
+        implementation(libs.junit.jupiter)
+        runtimeOnly(libs.junit.platform.launcher)
+      }
     }
     // A binary with both libraries runs every driver on the bundled SQLite.
-    iosTest {
-      kotlin.srcDir("src/iosTest_$sqliteEngine/kotlin")
+    appleTest {
+      kotlin.srcDir("src/appleTest_$sqliteEngine/kotlin")
       dependencies {
         implementation(
           when (sqliteEngine) {

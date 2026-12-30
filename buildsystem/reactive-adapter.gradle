@@ -5,11 +5,9 @@ def runtimeProject = project(':runtime')
 dependencies {
   implementation runtimeProject
 
-  compileOnly rootProject.ext.androidJar
   compileOnly rootProject.libs.android.annotations
 
   testImplementation project(path: ':runtime', configuration: 'jvmTestFixturesClasses')
-  testImplementation rootProject.ext.androidJar
   testImplementation rootProject.libs.android.sqlite
   testImplementation rootProject.libs.android.sqlite.bundled.jvm
   testImplementation rootProject.libs.junit
@@ -17,8 +15,14 @@ dependencies {
   testImplementation rootProject.libs.truth
 }
 
+java {
+  sourceCompatibility = JavaVersion.VERSION_11
+  targetCompatibility = JavaVersion.VERSION_11
+}
+
 kotlin {
   compilerOptions {
+    jvmTarget = 'JVM_11'
     optIn.add('com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi')
   }
   abiValidation {

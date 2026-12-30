@@ -1,8 +1,9 @@
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
+  alias(libs.plugins.android.multiplatform.library)
 }
 
-apply from: '../buildsystem/multiplatform.gradle'
+apply from: '../buildsystem/multiplatform-targets.gradle'
 apply from: '../buildsystem/jvm-tests.gradle'
 
 def runtimeProject = project(':runtime')
@@ -12,22 +13,22 @@ kotlin {
     enabled = true
   }
 
+  android {
+    namespace = 'com.siimkinks.sqlitemagic.coroutines'
+  }
+
   sourceSets {
     commonMain.dependencies {
       implementation runtimeProject
       implementation libs.android.annotations
       implementation libs.coroutines.core
     }
-    jvmMain.dependencies {
-      compileOnly rootProject.ext.androidJar
-    }
-    iosTest.dependencies {
+    appleTest.dependencies {
       implementation kotlin('test')
       implementation libs.android.sqlite.bundled
     }
     jvmTest.dependencies {
       implementation project(path: ':runtime', configuration: 'jvmTestFixturesClasses')
-      implementation rootProject.ext.androidJar
       implementation libs.android.sqlite.bundled.jvm
       implementation libs.junit
       implementation libs.mockito.kotlin

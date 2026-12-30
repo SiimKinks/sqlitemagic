@@ -1,7 +1,5 @@
 package com.siimkinks.sqlitemagic.coroutines
 
-import android.app.Application
-import android.util.Log
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.DELETE
@@ -15,6 +13,7 @@ import com.siimkinks.sqlitemagic.SqliteMagic
 import com.siimkinks.sqlitemagic.TestAdapter
 import com.siimkinks.sqlitemagic.TestEntity
 import com.siimkinks.sqlitemagic.TestGeneratedDatabase
+import com.siimkinks.sqlitemagic.builder
 import com.siimkinks.sqlitemagic.insert
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.TableChangeObserver
@@ -24,36 +23,31 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.Test
-import org.mockito.Mockito.mockStatic
+import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 internal class QueryDispatcherTest {
+  @get:Rule
+  val folder = TemporaryFolder()
+
   @Test
   fun `a connection uses the dispatchCoroutineQueriesOn dispatcher of its builder or else Dispatchers IO`() {
-    val context = mock<Application> {
-      on { getDatabasePath(any()) } doReturn File("unopened.db")
-    }
-
     fun builder() = SqliteMagic
-      .builder(context)
+      .builder(folder.root)
       .database(TestGeneratedDatabase(tableCount = 0))
       .driver(BundledSQLiteDriver())
 
-    val dispatchers = mockStatic(Log::class.java).use {
-      listOf(
-        builder(),
-        builder().dispatchCoroutineQueriesOn(Dispatchers.Unconfined)
-      ).map { configured ->
-        configured
-          .openNewConnection()
-          .use(DbConnection::queryDispatcher)
-      }
+    val dispatchers = listOf(
+      builder(),
+      builder().dispatchCoroutineQueriesOn(Dispatchers.Unconfined)
+    ).map { configured ->
+      configured
+        .openNewConnection()
+        .use(DbConnection::queryDispatcher)
     }
 
     assertThat(dispatchers)

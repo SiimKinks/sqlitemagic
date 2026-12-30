@@ -1,6 +1,5 @@
 package com.siimkinks.sqlitemagic.coroutines
 
-import android.util.Log
 import androidx.sqlite.SQLiteException
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -27,7 +26,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.mock
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
@@ -244,9 +242,7 @@ internal class QueryFlowsTest {
     check(entered.await(5, SECONDS))
 
     connection.sendTableTrigger("author")
-    mockStatic(Log::class.java).use {
-      connection.close()
-    }
+    connection.close()
     release.complete(Unit)
     withTimeout(5.seconds) { collection.join() }
 
