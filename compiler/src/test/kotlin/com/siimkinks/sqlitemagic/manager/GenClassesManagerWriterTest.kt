@@ -18,7 +18,8 @@ internal class GenClassesManagerWriterTest {
     GenClassesManagerWriter(codeGenerator)
       .write(
         database = mockGeneratedDatabaseElement(),
-        orderedTables = CreationOrderedTables.from(emptyList())
+        orderedTables = CreationOrderedTables.from(emptyList()),
+        hasTemporarySchema = false
       )
 
     assertThat(codeGenerator.dependencies.aggregating).isTrue()

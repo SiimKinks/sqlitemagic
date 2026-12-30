@@ -55,9 +55,9 @@ internal class SharedModuleConsumerIntegrationTest {
         .associate { it.toRelativeString(project) to it.readText() }
     ).isEqualTo(
       mapOf(
-        "shared/db/debug/1001.sql" to addPinned + addTagColor,
+        "shared/db/debug/shared/1001.sql" to addPinned + addTagColor,
         "shared/db/migrations/2.sql" to addPinned + addTagColor,
-        "application/src/debug/assets/1001.sql" to addProductColor,
+        "application/db/debug/debug/1001.sql" to addProductColor,
         "application/src/release/assets/2.sql" to addProductColor
       )
     )
@@ -186,15 +186,9 @@ internal class SharedModuleConsumerIntegrationTest {
       .map(project::resolve)
       .forEach { it.edit("val name: String" to "val name: String,\n  val color: String?") }
     buildIsolated(listOf(paid))
-    buildIsolated(listOf(":application:mergeFreeDebugAssets"))
-    assertThat(
-      project
-        .resolve("application/build/intermediates/assets/freeDebug")
-        .walk()
-        .any { it.name == "1001.sql" }
-    ).isTrue()
+    buildIsolated(listOf(free))
     for (variant in listOf("freeDebug", "paidDebug")) {
-      assertThat(project.resolve("application/src/$variant/assets/1001.sql").readText()).isEqualTo(
+      assertThat(project.resolve("application/db/debug/$variant/1001.sql").readText()).isEqualTo(
         """ALTER TABLE "product" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n" +
             """ALTER TABLE "price" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n"
       )
@@ -207,33 +201,49 @@ internal class SharedModuleConsumerIntegrationTest {
       ":application:kspFreeDebugKotlin"
     )
     assertThat(kspTasks.map { rebuilt.task(it)?.outcome })
-      .containsExactly(SUCCESS, FROM_CACHE, SUCCESS)
+      .containsExactly(FROM_CACHE, FROM_CACHE, FROM_CACHE)
       .inOrder()
   }
 
   @Test
-  fun `checkouts share release output but not the debug migrations of a library's database`() {
+  fun `checkouts share generated code but keep their own debug history of a library's database`() {
     val (first, second) = listOf("first", "second").map { name ->
       consumer(name).also { project ->
         val buildFile = project.resolve("application/build.gradle.kts")
         buildFile.writeText(buildFile.readText().toLibrary())
       }
     }
-    val debug = ":application:kspDebugKotlin"
-    val release = ":application:kspReleaseKotlin"
-    build(second, debug)
+    val database = "application/src/main/kotlin/ApplicationDatabase.kt"
+    val compilation = ":application:compileDebugKotlin"
+    build(first, "--build-cache", compilation)
+    first
+      .resolve(database)
+      .edit("val name: String" to "val name: String,\n  val note: String?")
+    build(first, "--build-cache", compilation)
+    build(second, "--build-cache", compilation)
     for (project in listOf(first, second)) {
       project
-        .resolve("application/src/main/kotlin/ApplicationDatabase.kt")
+        .resolve(database)
         .edit("val name: String" to "val name: String,\n  val color: String?")
     }
-    build(first, "--build-cache", debug, release)
+    first
+      .resolve(database)
+      .edit(",\n  val note: String?" to "")
+    build(first, "--build-cache", compilation)
 
-    val reused = build(second, "--build-cache", debug, release)
-    assertThat(listOf(debug, release).map { reused.task(it)?.outcome })
-      .containsExactly(SUCCESS, FROM_CACHE)
+    val reused = build(second, "--build-cache", compilation)
+
+    assertThat(reused.task(":application:kspDebugKotlin")?.outcome).isEqualTo(FROM_CACHE)
+    assertThat(
+      listOf(first, second).map { project ->
+        project
+          .resolve("application/build/generated/sqlitemagic/debug/kotlin/SqliteMagicDatabaseScripts.kt")
+          .useLines { lines -> lines.first { "debugDbVersion" in it }.trim() }
+      }
+    )
+      .containsExactly("val debugDbVersion: Int? = 1002", "val debugDbVersion: Int? = 1001")
       .inOrder()
-    assertThat(second.resolve("application/src/debug/assets/1001.sql").readText())
+    assertThat(second.resolve("application/db/debug/debug/1001.sql").readText())
       .isEqualTo("""ALTER TABLE "cart" ADD COLUMN "color" TEXT DEFAULT NULL""" + "\n")
   }
 

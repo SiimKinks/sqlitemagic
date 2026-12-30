@@ -202,9 +202,8 @@ internal class MigrationMetadataTasksTest {
       "build/unrelated.txt"
     )
     val generated = listOf(
-      "db/debug/1001.sql",
+      "db/debug/eeDebug/1001.sql",
       "db/latest.struct",
-      "db/latest-eeDebug.struct",
       "db/latest_feature.struct",
       "db/latest_eeDebug.version",
       "db/feature.changed",
@@ -212,7 +211,8 @@ internal class MigrationMetadataTasksTest {
       "build/sqlitemagic/eeRelease/structures/latest.struct",
       "build/sqlitemagic/migration-testing/resources/manifest.json",
       "build/kspCaches/eeRelease/backups/kotlin/com/siimkinks/Generated.kt",
-      "build/generated/ksp/eeRelease/kotlin/Generated.kt"
+      "build/generated/ksp/eeRelease/kotlin/Generated.kt",
+      "build/generated/sqlitemagic/eeDebug/kotlin/SqliteMagicDatabaseScripts.kt"
     )
     (preserved + generated).forEach { path ->
       val file = root.resolve(path)

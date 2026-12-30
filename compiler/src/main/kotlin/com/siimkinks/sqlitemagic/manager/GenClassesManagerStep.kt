@@ -14,6 +14,7 @@ import com.siimkinks.sqlitemagic.processing.ProcessingStep
 import com.siimkinks.sqlitemagic.processing.ProcessingStepResult
 import com.siimkinks.sqlitemagic.processing.ProcessingStepResult.Continue
 import com.siimkinks.sqlitemagic.processing.ProcessingStepResult.Failed
+import java.io.File
 import java.io.IOException
 
 internal class GenClassesManagerStep(
@@ -53,8 +54,15 @@ internal class GenClassesManagerStep(
 
   override fun finish(): ProcessingStepResult {
     val database = environment.generatedDatabaseElement()
+    val stagingDirectory = environment
+      .options
+      .structureOutputDirectory
+      ?.let(::File)
     if (!database.shouldGenerate) {
-      if (originatingFilePaths.isEmpty()) return Continue
+      if (originatingFilePaths.isEmpty()) {
+        stagingDirectory?.let(::clearStagedStructure)
+        return Continue
+      }
       environment.logger.error(
         message = buildString {
           append("SqliteMagic annotations require at least one @Table or @View in the same module ")
@@ -79,24 +87,22 @@ internal class GenClassesManagerStep(
       database
         .foreignKeyWarnings()
         .forEach(environment.logger::warn)
-      DebugMigrationCoordinator(
-        configuration = DebugMigrationConfiguration.from(environment.options),
-        logger = environment.logger
-      ).handle(
-        database = database,
-        structure = structure,
-        completion = { migrationOutcome ->
-          environment.incrementalProcessing.writeManager(isReusable = !migrationOutcome.isFailed) {
-            GenClassesManagerWriter(environment.codeGenerator)
-              .write(
-                database = database.withDebugVersion(
-                  version = migrationOutcome.databaseVersionOverride
-                ),
-                orderedTables = orderedTables
-              )
-          }
-        }
-      )
+      stagingDirectory?.let { directory ->
+        stageStructure(
+          directory = directory,
+          database = database,
+          structure = structure
+        )
+      }
+      environment.incrementalProcessing.writeManager {
+        GenClassesManagerWriter(environment.codeGenerator)
+          .write(
+            database = database,
+            orderedTables = orderedTables,
+            hasTemporarySchema = structure.hasTemporaryObjects ||
+                stagingDirectory == null && database.submodules.isNotEmpty()
+          )
+      }
       Continue
     } catch (exception: IOException) {
       environment.logger.exception(exception)

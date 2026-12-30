@@ -22,6 +22,7 @@ import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitivity
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
@@ -36,8 +37,6 @@ private const val SHARED_KSP_TASK_NAME = "kspCommonMainKotlinMetadata"
 private const val SCHEMA_USAGE = "sqlitemagic-schema"
 private const val OPTION_INCREMENTAL_STATE_DIR = "sqlitemagic.incremental.state.dir"
 private const val OPTION_LIBRARIES_FINGERPRINT = "sqlitemagic.libraries.fingerprint"
-private const val OPTION_MIGRATE_DEBUG = "sqlitemagic.migrate.debug"
-private const val OPTION_PROJECT_DIR = "sqlitemagic.project.dir"
 private const val OPTION_STRUCTURE_INPUT_DIRS = "sqlitemagic.structure.input.dirs"
 private const val OPTION_STRUCTURE_OUTPUT_DIR = "sqlitemagic.structure.output.dir"
 
@@ -74,14 +73,7 @@ class SqliteMagicPlugin : Plugin<Project> {
               val isApplication = project.plugins.hasPlugin(ANDROID_APPLICATION_PLUGIN_ID)
               project.configureKspTask(
                 variantName = variant.name,
-                hasDebugHistory = variant.isDebug && isApplication,
-                options = buildMap {
-                  put("sqlitemagic.variant.debug", variant.isDebug.toString())
-                  // Debug output depends on this checkout's migration history, so other checkouts must not reuse it.
-                  if (variant.isDebug && sqlitemagic.migrateDebugDatabase) {
-                    put(OPTION_PROJECT_DIR, project.projectDir.absolutePath)
-                  }
-                },
+                options = mapOf("sqlitemagic.variant.debug" to variant.isDebug.toString()),
                 dependencies = variant.compileConfiguration
               )
               project.publishSchema(variant.name) { attributes ->
@@ -91,7 +83,10 @@ class SqliteMagicPlugin : Plugin<Project> {
                 )
               }
               when {
-                variant.isDebug -> project.mergeAssetsAfterKsp(variant.name)
+                variant.isDebug -> variant.embedDebugMigrations(
+                  project = project,
+                  extension = sqlitemagic
+                )
                 isApplication -> variant.addReleaseDbTasks(project)
               }
             }
@@ -197,7 +192,6 @@ private fun Project.configureDependencies(sqlitemagic: SqliteMagicPluginExtensio
 internal fun Project.configureKspArgs(sqlitemagic: SqliteMagicPluginExtension) {
   val ksp = extensions.getByType(KspExtension::class.java)
   ksp.arg("sqlitemagic.kotlin.public.extensions", sqlitemagic.publicKotlinExtensionFunctions.toString())
-  ksp.arg(OPTION_MIGRATE_DEBUG, sqlitemagic.migrateDebugDatabase.toString())
   if (sqlitemagic.debug) {
     ksp.arg("sqlitemagic.ksp.debug", "true")
   }
@@ -205,7 +199,6 @@ internal fun Project.configureKspArgs(sqlitemagic: SqliteMagicPluginExtension) {
 
 internal fun Project.configureKspTask(
   variantName: String,
-  hasDebugHistory: Boolean,
   options: Map<String, String>,
   dependencies: Configuration
 ) {
@@ -214,12 +207,10 @@ internal fun Project.configureKspTask(
     if (task.name != kspTaskName(variantName)) return@configureEach
     val structureOutputDirectory = structureStagingDirectory(variantName)
     val cacheKeyOptions = options + ("sqlitemagic.variant.name" to variantName)
-    val directoryOptions = mapOf(
-      OPTION_PROJECT_DIR to projectDir.absolutePath,
-      OPTION_STRUCTURE_OUTPUT_DIR to structureOutputDirectory.absolutePath
-    )
     task.kspConfig.apOptions.putAll(cacheKeyOptions)
-    task.kspConfig.processorOptions.putAll(cacheKeyOptions + directoryOptions)
+    task.kspConfig.processorOptions.putAll(
+      cacheKeyOptions + (OPTION_STRUCTURE_OUTPUT_DIR to structureOutputDirectory.absolutePath)
+    )
     task.inputs
       .files(submoduleSchemas)
       .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -230,13 +221,6 @@ internal fun Project.configureKspTask(
       }
     )
     task.outputs.dir(structureOutputDirectory)
-    task.outputs.doNotCacheIf("Debug migrations also depend on and update the module's debug history") {
-      val options = (it as KspAATask)
-        .kspConfig
-        .apOptions
-        .get()
-      hasDebugHistory && options[OPTION_MIGRATE_DEBUG] == "true"
-    }
     task.kspConfig.processorOptions.put(
       OPTION_INCREMENTAL_STATE_DIR,
       task.kspConfig.cachesDir.map { it.dir("sqlitemagic").asFile.absolutePath }
@@ -248,9 +232,40 @@ internal fun Project.configureKspTask(
   }
 }
 
-private fun Project.mergeAssetsAfterKsp(variantName: String) = tasks
-  .matching { it.name == "merge${variantName.capitalize()}Assets" }
-  .configureEach { it.dependsOn(kspTask(variantName)) }
+private fun Variant.embedDebugMigrations(
+  project: Project,
+  extension: SqliteMagicPluginExtension
+) {
+  val embeddingTask = project.registerScriptEmbedding(
+    taskName = "embed${name.capitalize()}SqliteMagicMigrationScripts",
+    variantName = name,
+    extension = extension
+  )
+  // The variant's source sets would also feed KSP, whose output this task needs.
+  val compilationTaskName = "compile${name.capitalize()}Kotlin"
+  project
+    .tasks
+    .withType(KotlinCompileTool::class.java)
+    .configureEach { task ->
+      if (task.name == compilationTaskName) {
+        task.source(embeddingTask.flatMap(EmbedSqliteMagicMigrationScripts::outputDirectory))
+      }
+    }
+}
+
+internal fun Project.registerScriptEmbedding(
+  taskName: String,
+  variantName: String,
+  extension: SqliteMagicPluginExtension
+) = tasks.register(taskName, EmbedSqliteMagicMigrationScripts::class.java) { task ->
+  task.description = "Updates the debug migrations and generates the Kotlin sources with the migration scripts"
+  task.dependsOn(kspTask(variantName))
+  task.currentStructure.set(structureStagingDirectory(variantName).resolve("latest.struct"))
+  task.variantName.set(variantName)
+  task.migrateDebugDatabase.set(provider(extension::migrateDebugDatabase))
+  task.databaseDirectory.set(layout.projectDirectory.dir("db"))
+  task.outputDirectory.set(layout.buildDirectory.dir("generated/sqlitemagic/$variantName/kotlin"))
+}
 
 private fun librariesFingerprint(libraries: Set<FileSystemLocation>): String {
   val digest = MessageDigest.getInstance("SHA-256")

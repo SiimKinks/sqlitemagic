@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.siimkinks.sqlitemagic.connection.SchemaCallback
 import com.siimkinks.sqlitemagic.internal.LogUtil.logDebug
+import com.siimkinks.sqlitemagic.internal.SqlUtil
 import com.siimkinks.sqlitemagic.internal.SqliteSchema.TEMPORARY
 import com.siimkinks.sqlitemagic.migration.MigrationPlanner
 import com.siimkinks.sqlitemagic.migration.MigrationScriptExecutor
@@ -14,7 +15,8 @@ internal class DatabaseSchema(
   private val database: GeneratedDatabase,
   private val downgrader: DbDowngrader,
   private val triggers: RegisteredTriggers,
-  override val version: Int = database.dbVersion
+  override val version: Int = database.dbVersion,
+  private val isDebug: Boolean = database.isDebug
 ) : SchemaCallback {
   override val recreatesOnDowngrade get() = downgrader is DefaultDbDowngrader
 
@@ -73,6 +75,12 @@ internal class DatabaseSchema(
   }
 
   override fun open(connection: SQLiteConnection) {
+    if (isDebug) {
+      SqlUtil.synchronizeViews(
+        connection = connection,
+        views = buildList(database::collectGeneratedViews)
+      )
+    }
     triggers.synchronize(connection)
     database.createTemporarySchema(connection)
     triggers.create(

@@ -340,6 +340,7 @@ abstract interface com.siimkinks.sqlitemagic/GeneratedDatabase { // com.siimkink
     abstract fun getNrOfTables(kotlin/String?): kotlin/Int // com.siimkinks.sqlitemagic/GeneratedDatabase.getNrOfTables|getNrOfTables(kotlin.String?){}[0]
     abstract fun migrateViews(androidx.sqlite/SQLiteConnection) // com.siimkinks.sqlitemagic/GeneratedDatabase.migrateViews|migrateViews(androidx.sqlite.SQLiteConnection){}[0]
     open fun collectForeignKeys(kotlin.collections/MutableList<com.siimkinks.sqlitemagic.internal/GeneratedForeignKey>) // com.siimkinks.sqlitemagic/GeneratedDatabase.collectForeignKeys|collectForeignKeys(kotlin.collections.MutableList<com.siimkinks.sqlitemagic.internal.GeneratedForeignKey>){}[0]
+    open fun collectGeneratedViews(kotlin.collections/MutableList<com.siimkinks.sqlitemagic.internal/GeneratedView>) // com.siimkinks.sqlitemagic/GeneratedDatabase.collectGeneratedViews|collectGeneratedViews(kotlin.collections.MutableList<com.siimkinks.sqlitemagic.internal.GeneratedView>){}[0]
     open fun createTemporarySchema(androidx.sqlite/SQLiteConnection) // com.siimkinks.sqlitemagic/GeneratedDatabase.createTemporarySchema|createTemporarySchema(androidx.sqlite.SQLiteConnection){}[0]
     open fun migrationScript(kotlin/String, kotlin/Boolean): kotlin.collections/List<kotlin/String>? // com.siimkinks.sqlitemagic/GeneratedDatabase.migrationScript|migrationScript(kotlin.String;kotlin.Boolean){}[0]
 }

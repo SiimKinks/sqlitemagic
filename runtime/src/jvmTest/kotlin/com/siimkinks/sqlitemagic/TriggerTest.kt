@@ -14,6 +14,7 @@ import com.siimkinks.sqlitemagic.connection.databasePath
 import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
+import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -238,6 +239,42 @@ internal class TriggerTest {
 
       assertThat(Triple(counts, database.notes(), recorder.triggers))
         .isEqualTo(Triple(listOf(0, 0), listOf("Ada", "Eve"), List(2) { setOf("author_summary", "author") }))
+    }
+  }
+
+  @Test
+  fun `triggers of a view return when a debug database recreates it`() {
+    val trigger = TRIGGER("write") INSTEAD_OF INSERT ON AUTHOR_SUMMARY BEGIN {
+      INSERT INTO AUTHOR COLUMNS AUTHOR.NAME VALUES NEW.NAME
+    }
+    val path = folder.databasePath()
+    fun open(summary: SelectQuery<*, *>) = OpenLibrary(
+      testDbConnection(
+        database = object : GeneratedDatabase by TestGeneratedDatabase(
+          tableCount = 1,
+          schema = LIBRARY + "CREATE VIEW author_summary AS SELECT 'stale' AS name"
+        ) {
+          override val isDebug = true
+
+          override fun collectGeneratedViews(views: MutableList<GeneratedView>) {
+            views += GeneratedView(
+              viewName = "author_summary",
+              temporary = false,
+              query = { summary },
+              columns = listOf("name")
+            )
+          }
+        },
+        fileName = path,
+        triggers = RegisteredTriggers(listOf(trigger))
+      )
+    )
+
+    listOf(
+      SELECT COLUMN AUTHOR.NAME FROM AUTHOR,
+      SELECT COLUMN AUTHOR.NAME FROM AUTHOR WHERE (AUTHOR.NAME IS "Ada")
+    ).forEach { summary ->
+      open(summary).use { assertThat(it.triggerNames()).containsExactly("write") }
     }
   }
 

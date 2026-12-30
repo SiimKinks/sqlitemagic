@@ -416,6 +416,7 @@ public abstract interface class com/siimkinks/sqlitemagic/GeneratedDatabase {
 	public abstract fun applySchemaPragmas (Landroidx/sqlite/SQLiteConnection;)V
 	public abstract fun clearData (Landroidx/sqlite/SQLiteConnection;)Lcom/siimkinks/sqlitemagic/internal/MutableScatterSet;
 	public fun collectForeignKeys (Ljava/util/List;)V
+	public fun collectGeneratedViews (Ljava/util/List;)V
 	public abstract fun createSchema (Landroidx/sqlite/SQLiteConnection;)V
 	public fun createTemporarySchema (Landroidx/sqlite/SQLiteConnection;)V
 	public abstract fun getDbName ()Ljava/lang/String;
@@ -430,6 +431,7 @@ public abstract interface class com/siimkinks/sqlitemagic/GeneratedDatabase {
 
 public final class com/siimkinks/sqlitemagic/GeneratedDatabase$DefaultImpls {
 	public static fun collectForeignKeys (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/util/List;)V
+	public static fun collectGeneratedViews (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/util/List;)V
 	public static fun createTemporarySchema (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Landroidx/sqlite/SQLiteConnection;)V
 	public static fun getDebugDbVersion (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;)Ljava/lang/Integer;
 	public static fun migrationScript (Lcom/siimkinks/sqlitemagic/GeneratedDatabase;Ljava/lang/String;Z)Ljava/util/List;

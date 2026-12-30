@@ -4,16 +4,11 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import com.google.devtools.ksp.processing.Dependencies
-import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_VERSION
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
 import com.siimkinks.sqlitemagic.index.IndexElement
 import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
 import com.siimkinks.sqlitemagic.model.TableElement
-import com.siimkinks.sqlitemagic.processing.ProcessingStep
-import com.siimkinks.sqlitemagic.processing.ProcessingStepResult
-import com.siimkinks.sqlitemagic.processing.ProcessingStepResult.Continue
 import com.siimkinks.sqlitemagic.utils.GeneratedSourceStep
 import com.siimkinks.sqlitemagic.utils.SqliteMagicCompilation
 import com.siimkinks.sqlitemagic.utils.SqliteMagicCompiler
@@ -26,24 +21,22 @@ import com.siimkinks.sqlitemagic.utils.assertContainsUnwrapped
 import com.siimkinks.sqlitemagic.utils.assertDoesNotContain
 import com.siimkinks.sqlitemagic.utils.assertGeneratedSources
 import com.siimkinks.sqlitemagic.utils.assertNotGeneratedSources
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.functionBody
 import com.siimkinks.sqlitemagic.utils.hasMessage
 import com.siimkinks.sqlitemagic.utils.insertBeforeLast
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.siimkinks.sqlitemagic.utils.unwrapped
 import com.siimkinks.sqlitemagic.utils.withGeneratedSource
 import com.tschuchort.compiletesting.SourceFile
+import java.nio.file.Path
+import kotlin.io.path.readText
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
-import java.nio.file.Path
-import kotlin.io.path.exists
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 internal class GenClassesManagerContractTest {
   private val compiler = SqliteMagicCompiler(::genClassesManagerProcessingSteps)
@@ -79,6 +72,7 @@ internal class GenClassesManagerContractTest {
             )
           """
         ),
+        migrationScripts(),
         kspOptions = mapOf(
           OPTION_DB_VERSION to "7",
           OPTION_VARIANT_DEBUG to "true"
@@ -90,8 +84,9 @@ internal class GenClassesManagerContractTest {
         generatedSource.assertContains(
           "public class SqliteMagicDatabase : GeneratedDatabase",
           """override val dbName: String? = "library.db"""",
-          "override val dbVersion: Int = 7",
+          "override val dbVersion: Int = SqliteMagicDatabaseScripts.debugDbVersion ?: 7",
           "override val isDebug: Boolean = true",
+          "SqliteMagicDatabaseScripts.migrationScript(name, isDebug)",
           "SqliteMagic_Note_Adapter.TABLE_SCHEMA",
           "SqliteMagic_Book_Adapter.TABLE_SCHEMA",
           "override fun getNrOfTables(moduleName: String?): Int = 2"
@@ -721,17 +716,17 @@ internal class GenClassesManagerContractTest {
   }
 
   @Test
-  fun `persists complete debug migration state`() {
+  fun `stages the complete schema`() {
     compiler
       .compile(
         schemaTables(),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
       .assertGeneratedSources("SqliteMagicDatabase.kt")
 
     temporaryDirectory
-      .resolve("db/latest-debug.struct")
+      .resolve("latest.struct")
       .readText()
       .assertContains(
         """"parents"""",
@@ -745,26 +740,12 @@ internal class GenClassesManagerContractTest {
 
   @Test
   fun `reads the migration scripts of a shared database from its generated sources`() {
-    DatabaseStructureJson.write(
-      file = temporaryDirectory.resolve("db/latest-shared.struct").toFile(),
-      structure = DatabaseStructure()
-    )
-
     compiler
       .compile(
         schemaTables(),
-        SourceFile.kotlin(
-          name = "SqliteMagicDatabaseScripts.kt",
-          contents = """
-            package com.siimkinks.sqlitemagic
-
-            internal object SqliteMagicDatabaseScripts {
-              fun migrationScript(name: String, isDebug: Boolean): List<String>? = null
-            }
-          """
-        ),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory,
+        migrationScripts(),
+        kspOptions = stagingOptions(
+          structureOutputDirectory = temporaryDirectory,
           isShared = true
         )
       )
@@ -772,7 +753,7 @@ internal class GenClassesManagerContractTest {
       .withGeneratedSource("SqliteMagicDatabase.kt") {
         it.assertContainsUnwrapped(
           "override val dbVersion: Int = 1",
-          "override val debugDbVersion: Int = 1_001",
+          "override val debugDbVersion: Int? = SqliteMagicDatabaseScripts.debugDbVersion",
           "override val isDebug: Boolean = false",
           "override fun migrationScript(name: String, isDebug: Boolean): List<String>? = " +
               "SqliteMagicDatabaseScripts.migrationScript(name, isDebug)"
@@ -809,11 +790,11 @@ internal class GenClassesManagerContractTest {
             )
           """
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
     val structure = checkNotNull(
-      DatabaseStructureJson.read(temporaryDirectory.resolve("db/latest-debug.struct").toFile())
+      DatabaseStructureJson.read(temporaryDirectory.resolve("latest.struct").toFile())
     )
 
     val remainingRows = BundledSQLiteDriver()
@@ -833,37 +814,6 @@ internal class GenClassesManagerContractTest {
       }
 
     assertThat(remainingRows).isEqualTo(0L)
-  }
-
-  @Test
-  fun `restores debug migration state when manager generation fails`() {
-    val structureFile = temporaryDirectory
-      .resolve("db/latest-debug.struct")
-      .toFile()
-    DatabaseStructureJson.write(
-      file = structureFile,
-      structure = DatabaseStructure()
-    )
-    val versionFile = temporaryDirectory.resolve("db/latest_debug.version")
-    versionFile.writeText("1007")
-
-    SqliteMagicCompilation
-      .compile(
-        schemaTables(),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory),
-        processingStepsFactory = { environment ->
-          genClassesManagerProcessingSteps(environment)
-            .insertBeforeLast(ReserveManagerFileStep(environment))
-        }
-      )
-      .assertCompilationError("SqliteMagicDatabase")
-
-    assertThat(DatabaseStructureJson.read(structureFile))
-      .isEqualTo(DatabaseStructure())
-    assertThat(versionFile.readText())
-      .isEqualTo("1007")
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1008.sql").exists())
-      .isFalse()
   }
 
   @Test
@@ -956,19 +906,15 @@ internal class GenClassesManagerContractTest {
   }
 }
 
-private class ReserveManagerFileStep(
-  private val environment: Environment
-) : ProcessingStep {
-  override fun finish(): ProcessingStepResult {
-    val className = environment.getGenClassesManagerClassName()
-    environment.codeGenerator
-      .createNewFile(
-        dependencies = Dependencies(aggregating = true),
-        packageName = className.packageName,
-        fileName = className.simpleName
-      )
-      .bufferedWriter()
-      .use { it.write("package ${className.packageName}\nclass ${className.simpleName}\n") }
-    return Continue
-  }
-}
+private fun migrationScripts() = SourceFile.kotlin(
+  name = "SqliteMagicDatabaseScripts.kt",
+  contents = """
+    package com.siimkinks.sqlitemagic
+
+    internal object SqliteMagicDatabaseScripts {
+      val debugDbVersion: Int? = null
+
+      fun migrationScript(name: String, isDebug: Boolean): List<String>? = null
+    }
+  """
+)

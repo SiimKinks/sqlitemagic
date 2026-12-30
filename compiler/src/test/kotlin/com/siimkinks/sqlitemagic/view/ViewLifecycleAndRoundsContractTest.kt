@@ -3,7 +3,6 @@ package com.siimkinks.sqlitemagic.view
 import com.google.common.truth.Truth.assertThat
 import com.google.devtools.ksp.processing.Resolver
 import com.siimkinks.sqlitemagic.Environment
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
 import com.siimkinks.sqlitemagic.manager.DatabaseStructureJson
 import com.siimkinks.sqlitemagic.manager.ViewStructure
 import com.siimkinks.sqlitemagic.processing.ProcessingStep
@@ -21,21 +20,19 @@ import com.siimkinks.sqlitemagic.utils.assertContainsUnwrapped
 import com.siimkinks.sqlitemagic.utils.assertDoesNotContain
 import com.siimkinks.sqlitemagic.utils.assertGeneratedSources
 import com.siimkinks.sqlitemagic.utils.assertNotGeneratedSources
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.functionBody
 import com.siimkinks.sqlitemagic.utils.insertAfter
 import com.siimkinks.sqlitemagic.utils.insertBeforeLast
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.siimkinks.sqlitemagic.utils.unwrapped
 import com.siimkinks.sqlitemagic.utils.withGeneratedSource
 import com.tschuchort.compiletesting.SourceFile
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import kotlin.io.path.createParentDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 internal class ViewLifecycleAndRoundsContractTest {
   private val compiler = SqliteMagicCompiler(::viewProcessingSteps)
@@ -55,7 +52,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "ViewOnlyDatabase",
           version = 7
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
       .assertGeneratedSources(
@@ -124,10 +121,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "AggregatedFeatureView",
           viewName = "aggregated_feature_view"
         ),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory,
-          structureOutputDirectory = structureOutputDirectory
-        )
+        kspOptions = stagingOptions(structureOutputDirectory = structureOutputDirectory)
       )
       .isOk()
       .assertGeneratedSources(
@@ -159,8 +153,8 @@ internal class ViewLifecycleAndRoundsContractTest {
           viewName = "aggregated_main_view"
         ),
         temporaryViewSource(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory.resolve("aggregated-main"),
+        kspOptions = stagingOptions(
+          structureOutputDirectory = temporaryDirectory.resolve("aggregated-main"),
           structureInputDirectories = listOf(structureOutputDirectory)
         ),
         classpaths = listOf(submodule.outputDirectory)
@@ -214,7 +208,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "TemporaryLifecycleDatabase",
           version = 9
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
       .assertGeneratedSources(
@@ -239,14 +233,12 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
 
     temporaryDirectory
-      .resolve("db/latest-debug.struct")
+      .resolve("latest.struct")
       .readText()
       .assertContains(
         """"temporaryViews"""",
         "temporary_lifecycle_view"
       )
-    assertThat(temporaryDirectory.resolve("db/latest_debug.version").exists()).isFalse()
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.sql").exists()).isFalse()
   }
 
   @Test
@@ -257,10 +249,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       .compile(
         submoduleDatabaseSource(),
         temporaryViewSource(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory,
-          structureOutputDirectory = structureOutputDirectory
-        )
+        kspOptions = stagingOptions(structureOutputDirectory = structureOutputDirectory)
       )
       .isOk()
       .assertGeneratedSources("FeatureGeneratedClassesManager.kt")
@@ -286,106 +275,6 @@ internal class ViewLifecycleAndRoundsContractTest {
   }
 
   @Test
-  fun `renaming only a temporary view updates current ownership without a persistent migration`() {
-    val options = debugMigrationOptions(projectDirectory = temporaryDirectory)
-    val structureFile = temporaryDirectory.resolve("db/latest-debug.struct")
-
-    compiler
-      .compile(
-        temporaryViewSource(),
-        databaseSource(
-          className = "TemporaryLifecycleDatabase",
-          version = 9
-        ),
-        kspOptions = options
-      )
-      .isOk()
-    structureFile.readText().assertContains("temporary_lifecycle_view")
-
-    compiler
-      .compile(
-        temporaryViewSource(
-          className = "RenamedTemporaryLifecycleView",
-          viewName = "renamed_temporary_lifecycle_view"
-        ),
-        databaseSource(
-          className = "TemporaryLifecycleDatabase",
-          version = 9
-        ),
-        kspOptions = options
-      )
-      .isOk()
-
-    structureFile
-      .readText()
-      .apply {
-        assertContains(""""temporaryViews"""", "renamed_temporary_lifecycle_view")
-        assertDoesNotContain(""""temporary_lifecycle_view"""")
-      }
-    assertThat(temporaryDirectory.resolve("db/latest_debug.version").exists()).isFalse()
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.sql").exists()).isFalse()
-  }
-
-  @Test
-  fun `publishes current persistent view ownership over a legacy snapshot and recreates current views`() {
-    val structureFile = temporaryDirectory.resolve("db/latest-debug.struct")
-    structureFile
-      .createParentDirectories()
-      .writeText(
-        """
-          {
-            "tables": {},
-            "indices": {},
-            "temporaryTables": {},
-            "temporaryIndices": {},
-            "views": {
-              "retired_lifecycle_view": {
-                "name": "retired_lifecycle_view",
-                "schema": "main",
-                "module": null
-              }
-            }
-          }
-        """.trimIndent()
-      )
-
-    compiler
-      .compile(
-        tableSource(
-          className = "LifecycleMigrationRow",
-          tableName = "lifecycle_migration_rows"
-        ),
-        persistentViewSource(
-          className = "CurrentLifecycleView",
-          viewName = "current_lifecycle_view"
-        ),
-        databaseSource(
-          className = "LifecycleMigrationDatabase",
-          version = 10
-        ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
-      )
-      .isOk()
-      .assertGeneratedSources("SqliteMagicDatabase.kt")
-      .withGeneratedSource("SqliteMagicDatabase.kt") {
-        it.assertContains("views.add(SqliteMagic_CurrentLifecycleView_Dao.GENERATED_VIEW)")
-      }
-
-    assertThat(structureFile.exists()).isTrue()
-    structureFile
-      .readText()
-      .apply {
-        assertContains(
-          """"views"""",
-          "current_lifecycle_view"
-        )
-        assertDoesNotContain("retired_lifecycle_view")
-      }
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.views").exists())
-      .isFalse()
-  }
-
-  @Test
   fun `recreates views for an explicit query-only database version bump`() {
     compiler
       .compile(
@@ -397,7 +286,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "QueryOnlyLifecycleDatabase",
           version = 12
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory) + (OPTION_VARIANT_DEBUG to "false")
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
       .assertGeneratedSources("SqliteMagicDatabase.kt")
@@ -407,10 +296,6 @@ internal class ViewLifecycleAndRoundsContractTest {
           "views.add(SqliteMagic_QueryOnlyLifecycleView_Dao.GENERATED_VIEW)"
         )
       }
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.sql").exists())
-      .isFalse()
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.views").exists())
-      .isFalse()
   }
 
   @Test
@@ -423,10 +308,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "FeatureCollisionRow",
           tableName = "SHARED_STAGED_IDENTITY"
         ),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory,
-          structureOutputDirectory = structureOutputDirectory
-        )
+        kspOptions = stagingOptions(structureOutputDirectory = structureOutputDirectory)
       )
       .isOk()
     assertThat(structureOutputDirectory.resolve("latest_feature.struct").exists()).isTrue()
@@ -438,8 +320,8 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "MainCollisionView",
           viewName = "shared_staged_identity"
         ),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory.resolve("main"),
+        kspOptions = stagingOptions(
+          structureOutputDirectory = temporaryDirectory.resolve("main"),
           structureInputDirectories = listOf(structureOutputDirectory)
         ),
         classpaths = listOf(submodule.outputDirectory)
@@ -473,14 +355,14 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "InvalidLifecycleDatabase",
           version = 14
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory)
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .assertCompilationError(
         "@View must declare exactly one @ViewQuery",
         "InvalidLifecycleView"
       )
       .assertNotGeneratedSources("SqliteMagicDatabase.kt")
-    assertNoDebugPublication()
+    assertNotStaged()
   }
 
   @Test
@@ -518,7 +400,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "InferredGeneratedTableDatabase",
           version = 16
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory),
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory),
         processingStepsFactory = { environment ->
           viewProcessingSteps(environment)
             .insertBeforeLast(
@@ -560,7 +442,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
     val structure = DatabaseStructureJson.read(
       temporaryDirectory
-        .resolve("db/latest-debug.struct")
+        .resolve("latest.struct")
         .readText()
     )
     assertThat(structure.tables.keys).containsExactly("late_lifecycle_rows")
@@ -583,7 +465,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "LaterViewDatabase",
           version = 17
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory),
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory),
         processingStepsFactory = { environment ->
           viewProcessingSteps(environment)
             .insertBeforeLast(
@@ -620,7 +502,7 @@ internal class ViewLifecycleAndRoundsContractTest {
       }
     val structure = DatabaseStructureJson.read(
       temporaryDirectory
-        .resolve("db/latest-debug.struct")
+        .resolve("latest.struct")
         .readText()
     )
     assertThat(structure.tables).isEmpty()
@@ -643,7 +525,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "ChangedIdentityLifecycleDatabase",
           version = 18
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory),
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory),
         processingStepsFactory = { environment ->
           viewProcessingSteps(environment).insertAfter<ViewCollectionStep>(ChangedViewElementStep(environment))
         }
@@ -653,7 +535,7 @@ internal class ViewLifecycleAndRoundsContractTest {
         "SqliteMagic_ChangedIdentityLifecycleView_Dao.kt"
       )
       .assertNotGeneratedSources("SqliteMagicDatabase.kt")
-    assertNoDebugPublication()
+    assertNotStaged()
   }
 
   @Test
@@ -668,7 +550,7 @@ internal class ViewLifecycleAndRoundsContractTest {
           className = "LateInvalidLifecycleDatabase",
           version = 19
         ),
-        kspOptions = debugMigrationOptions(projectDirectory = temporaryDirectory),
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory),
         processingStepsFactory = { environment ->
           viewProcessingSteps(environment)
             .insertBeforeLast(
@@ -702,16 +584,10 @@ internal class ViewLifecycleAndRoundsContractTest {
         "LateInvalidLifecycleView"
       )
       .assertNotGeneratedSources("SqliteMagicDatabase.kt")
-    assertNoDebugPublication()
+    assertNotStaged()
   }
 
-  private fun assertNoDebugPublication() = listOf(
-    "db/latest-debug.struct",
-    "db/latest_debug.version",
-    "src/debug/assets/1001.sql",
-    "src/debug/assets/1001.views"
-  )
-    .forEach { assertThat(temporaryDirectory.resolve(it).exists()).isFalse() }
+  private fun assertNotStaged() = assertThat(temporaryDirectory.resolve("latest.struct").exists()).isFalse()
 
   private fun persistentViewSource(
     className: String,

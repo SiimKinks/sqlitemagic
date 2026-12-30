@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteConnection
 import com.siimkinks.sqlitemagic.internal.GeneratedForeignKey
+import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 
@@ -36,6 +37,9 @@ interface GeneratedDatabase {
 
   @InternalSqliteMagicApi
   fun collectForeignKeys(foreignKeys: MutableList<GeneratedForeignKey>) = Unit
+
+  @InternalSqliteMagicApi
+  fun collectGeneratedViews(views: MutableList<GeneratedView>) = Unit
 
   @InternalSqliteMagicApi
   fun migrateViews(connection: SQLiteConnection)

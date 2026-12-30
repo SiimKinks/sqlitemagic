@@ -15,18 +15,21 @@ migration does to existing data and to test it.
 
 ## How it works
 
-- **Debug builds** (`migrateDebugDatabase = true`, the default) record the current schema in `db/` and generate a
-  debug migration script into `src/<debug variant>/assets` (`src/debug/assets`, or `src/freeDebug/assets` with
-  flavors) whenever the models change. The module with `@Database` writes one script that also covers its submodules.
-  Each flavor has its own debug history, which building that flavor updates.
+- **Debug builds** (`migrateDebugDatabase = true`, the default) record the current schema in `db/debug/<variant>` and
+  generate a debug migration script next to it whenever the models change. The scripts are compiled into the app. The
+  module with `@Database` writes one script that also covers its submodules. Each flavor has its own debug history,
+  which building that flavor updates.
 - Debug migrations are best effort: when one cannot be generated, the build warns and continues, and the next launch
   may recreate the debug database without its data.
+- Debug versions are counted in each checkout, so debug migrations work only between builds from the same checkout.
+  Clear the app's data when switching to a debug build from another machine or from CI.
 - **Release builds** run only the scripts of published releases. Raising `@Database(version)` without publishing a
   release runs no script: the new schema reaches fresh installs only, and upgraded installs break.
 - On open, the library runs, for every version between the installed and the current one, each submodule's
-  `<submodule><version>.sql` and then `<version>.sql` from assets, inside the upgrade's transaction. A failing line
-  rolls the whole upgrade back and names the script and line.
-- Persistent views are dropped and recreated on every upgrade; temporary tables and views are created on every open.
+  `<submodule><version>.sql` and then `<version>.sql`, inside the upgrade's transaction. A failing line rolls
+  the whole upgrade back and names the script and line.
+- Persistent views are dropped and recreated on every upgrade, and debug builds recreate a view whose query changed on
+  the next open. Temporary tables and views are created on every open.
 
 ## Changing models safely
 
@@ -46,7 +49,7 @@ migration does to existing data and to test it.
 | Add or remove `@RowId` | rebuilds the table, copying each row's row ID between the rowid and the `@RowId` column, so row IDs and child rows survive; a former `WITHOUT_ROWID` table gets new row IDs, and an existing column that gains `@RowId` keeps its own values | an existing column's values are unique |
 
 Every step that discards data is printed as a build warning (`Migration deletes …`, dropped columns and tables), in
-debug builds by KSP and for releases by the Gradle tasks. So is a step that fills existing rows of a transformed
+debug builds and by the release tasks. So is a step that fills existing rows of a transformed
 column with its implicit default (`Migration fills existing rows …`), which its decoder may reject on every read.
 Refilling the full-text index of an existing table (`Migration rebuilds full-text index …`) is printed too, because
 it reads the whole table while the upgrade opens the database. When the new index replaces one, under the same name or
@@ -159,20 +162,20 @@ class DatabaseMigrationTest {
 
 ## Modules shared between Android and iOS
 
-A shared (Kotlin Multiplatform) module has no variants and no assets, so its scripts are compiled into the generated
-code. Everything above applies, with these names and places:
+A shared (Kotlin Multiplatform) module has no variants and no assets, so its release scripts are compiled into the
+app like the debug scripts. Everything above applies, with these names and places:
 
 | | Android module | Shared module |
 | --- | --- | --- |
 | Release tasks | `preview<Variant>DbMigration`, `migrate<Variant>Db` | `previewDbMigration`, `migrateDb` |
 | Release scripts | `src/<build type>/assets` | `db/migrations` |
-| Debug scripts | `src/<debug variant>/assets` | `db/debug` |
+| Debug scripts | `db/debug/<variant>` | `db/debug/shared` |
 | Migration tests | unit tests of the application module | `androidHostTest`, enabled with `kotlin { android { withHostTest {} } }` |
 
 - The app picks its history when it opens the database: a debuggable Android app or a debug iOS binary runs the debug
   migrations, any other the release migrations. There is nothing to configure.
 - The release tasks, the tests and all scripts belong to the module with `@Database`. When that is an Android app, the
-  changes of its shared submodules are in the app's assets.
+  changes of its shared submodules are in the app's scripts.
 
 To move the database of a released Android app into a shared module, keep the database name and version and:
 
@@ -188,16 +191,15 @@ Android module always has database version 1.
 ## Version control
 
 Commit `db/releases/` and the release scripts (`src/<release build type>/assets/*.sql`, or `db/migrations/*.sql` in a
-shared module). Ignore the regenerated state, including the debug scripts of flavored variants and shared modules:
+shared module). Ignore the regenerated debug history:
 
 ```gitignore
-**/db/latest*.struct
-**/db/latest_*.version
 **/db/debug/
-**/src/debug/assets/*.sql
-**/src/*Debug/assets/*.sql
 ```
 
 To clear the regenerated state, run `./gradlew cleanSqliteMagicMetadata`; with a project path, such as
-`:app:cleanSqliteMagicMetadata`, it cleans only that module. It empties `db/` except `releases` and `migrations`, and
-never deletes scripts in `src/`.
+`:app:cleanSqliteMagicMetadata`, it cleans only that module. It empties `db/` except `releases` and `migrations`.
+
+Version 3.1.0 and earlier kept this state in `db/latest*` and `src/debug/assets/*.sql`. The first debug build continues
+from it, so debug databases keep their data. Delete those files once every debug install has been updated, or right
+away if you run `cleanSqliteMagicMetadata`: its new history reuses the old version numbers.

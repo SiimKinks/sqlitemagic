@@ -6,16 +6,14 @@ import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PUBLIC_EXTENSIONS
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_SHARED
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_INPUT_DIRS
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_OUTPUT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_VARIANT_NAME
-import org.junit.jupiter.api.Test
 import java.io.File
+import org.junit.jupiter.api.Test
 
 internal class CompilerOptionsTest {
   @Test
@@ -26,8 +24,6 @@ internal class CompilerOptionsTest {
         OPTION_VARIANT_DEBUG to "true",
         OPTION_DB_NAME to "library.db",
         OPTION_DB_VERSION to "12",
-        OPTION_MIGRATE_DEBUG to "false",
-        OPTION_PROJECT_DIR to "/project",
         OPTION_VARIANT_NAME to "demoDebug",
         OPTION_STRUCTURE_INPUT_DIRS to listOf(
           "/staged/one",
@@ -47,8 +43,6 @@ internal class CompilerOptionsTest {
         isDebugVariant = true,
         dbName = "library.db",
         dbVersion = 12,
-        migrateDebug = false,
-        projectDir = "/project",
         variantName = "demoDebug",
         structureInputDirectories = listOf(
           "/staged/one",
@@ -71,8 +65,6 @@ internal class CompilerOptionsTest {
         isDebugVariant = false,
         dbName = null,
         dbVersion = null,
-        migrateDebug = true,
-        projectDir = null,
         variantName = null,
         structureInputDirectories = emptyList(),
         structureOutputDirectory = null,

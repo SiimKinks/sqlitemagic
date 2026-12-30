@@ -8,16 +8,16 @@ import com.siimkinks.sqlitemagic.utils.SqliteMagicSources.PACKAGE
 import com.siimkinks.sqlitemagic.utils.SqliteMagicSources.mainDatabaseWithSubmodule
 import com.siimkinks.sqlitemagic.utils.assertCompilationError
 import com.siimkinks.sqlitemagic.utils.assertContains
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.tschuchort.compiletesting.SourceFile
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertDoesNotThrow
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
+import org.junit.jupiter.api.io.TempDir
 
 internal class IndexStructureContractTest {
   private val compiler = SqliteMagicCompiler(::indexProcessingSteps)
@@ -106,8 +106,8 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSharedTable(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
+        kspOptions = stagingOptions(
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(mainDirectory.resolve("db"))
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)
@@ -140,9 +140,7 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSharedTable(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
-          migrateDebug = false,
+        kspOptions = stagingOptions(
           structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(mainDirectory.resolve("db"))
         ),
@@ -166,8 +164,8 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSubmodule(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
+        kspOptions = stagingOptions(
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(stagedDirectory)
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)
@@ -190,8 +188,8 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSubmodule(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
+        kspOptions = stagingOptions(
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(firstStagedDirectory, secondStagedDirectory)
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)
@@ -225,8 +223,8 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSharedTable(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
+        kspOptions = stagingOptions(
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(mainDirectory.resolve("db"))
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)
@@ -260,8 +258,8 @@ internal class IndexStructureContractTest {
     compiler
       .compile(
         mainDatabaseWithSubmodule(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = mainDirectory,
+        kspOptions = stagingOptions(
+          structureOutputDirectory = mainDirectory.resolve("output"),
           structureInputDirectories = listOf(mainDirectory.resolve("db"))
         ),
         classpaths = listOf(FEATURE_SUBMODULE_CLASSES)

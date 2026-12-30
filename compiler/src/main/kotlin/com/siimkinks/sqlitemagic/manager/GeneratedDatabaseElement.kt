@@ -17,21 +17,12 @@ internal data class GeneratedDatabaseElement(
   val views: List<ViewElement>,
   val indices: List<IndexElement>,
   val submodules: List<SubmoduleDatabaseMetadata>,
-  val isShared: Boolean = false,
-  val debugVersion: Int? = null
+  val isShared: Boolean = false
 ) {
   val isSubmodule get() = submoduleName != null
   val shouldGenerate get() = tables.isNotEmpty() || views.isNotEmpty() || submodules.isNotEmpty()
   val databaseVersion get() = databaseMetadata.dbVersion ?: 1
-
-  fun withDebugVersion(version: Int?) = when {
-    isShared -> copy(debugVersion = version)
-    else -> copy(
-      databaseMetadata = databaseMetadata.copy(
-        dbVersion = version ?: databaseMetadata.dbVersion
-      )
-    )
-  }
+  val hasEmbeddedScripts get() = !isSubmodule && (isShared || isDebug)
 }
 
 internal fun Environment.generatedDatabaseElement() = GeneratedDatabaseElement(

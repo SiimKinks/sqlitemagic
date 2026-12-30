@@ -10,7 +10,6 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetContainer
 internal const val SHARED_RELEASE_NAME = "release"
 internal const val SHARED_SCRIPTS_PATH = "db/migrations"
 private const val ANDROID_MULTIPLATFORM_LIBRARY_PLUGIN_ID = "com.android.kotlin.multiplatform.library"
-private const val SHARED_DEBUG_SCRIPTS_PATH = "db/debug"
 
 internal fun configureSharedModule(
   project: Project,
@@ -28,12 +27,11 @@ internal fun configureSharedModule(
   )
   project.configureKspTask(
     variantName = SHARED_VARIANT_NAME,
-    hasDebugHistory = true,
     options = mapOf("sqlitemagic.shared" to "true"),
     dependencies = project.sharedDependencies()
   )
   project.publishSchema(SHARED_VARIANT_NAME)
-  project.addGeneratedSources()
+  project.addGeneratedSources(extension)
   project.plugins.withId(ANDROID_MULTIPLATFORM_LIBRARY_PLUGIN_ID) {
     configureSharedMigrationTesting(
       project = project,
@@ -88,27 +86,16 @@ internal fun Project.addDependencies(
   }
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
-private fun Project.addGeneratedSources() {
+private fun Project.addGeneratedSources(extension: SqliteMagicPluginExtension) {
   val kspOutput = layout.buildDirectory.dir("generated/ksp/metadata/$COMMON_MAIN_SOURCE_SET_NAME/kotlin")
   val kspTask = kspTask(SHARED_VARIANT_NAME)
-  val embeddingTask = tasks.register(
-    "embedSqliteMagicMigrationScripts",
-    EmbedSqliteMagicMigrationScripts::class.java
-  ) { task ->
-    task.description = "Generates the Kotlin sources that hold the migration scripts of the shared database"
-    val managers = fileTree(kspOutput) { tree ->
-      tree.include("com/siimkinks/sqlitemagic/SqliteMagicDatabase.kt")
-    }
-    task.dependsOn(kspTask)
-    task.generatedDatabases.set(
-      managers.elements.map { files ->
-        files.map { it.asFile.nameWithoutExtension }
-          .sorted()
-      }
-    )
-    task.debugScripts.from(migrationScripts(SHARED_DEBUG_SCRIPTS_PATH).builtBy(kspTask))
-    task.releaseScripts.from(migrationScripts(SHARED_SCRIPTS_PATH))
-    task.outputDirectory.set(layout.buildDirectory.dir("generated/sqlitemagic/$COMMON_MAIN_SOURCE_SET_NAME/kotlin"))
+  val embeddingTask = registerScriptEmbedding(
+    taskName = "embedSqliteMagicMigrationScripts",
+    variantName = SHARED_VARIANT_NAME,
+    extension = extension
+  )
+  embeddingTask.configure { task ->
+    task.releaseScripts.from(fileTree(SHARED_SCRIPTS_PATH) { it.include("*.sql") })
   }
   val kotlin = extensions.getByName("kotlin") as KotlinSourceSetContainer
   kotlin
@@ -118,5 +105,3 @@ private fun Project.addGeneratedSources() {
       sourceSet.generatedKotlin.srcDir(embeddingTask.flatMap(EmbedSqliteMagicMigrationScripts::outputDirectory))
     }
 }
-
-private fun Project.migrationScripts(path: String) = fileTree(path) { it.include("*.sql") }

@@ -11,8 +11,6 @@ import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DB_
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_DEBUG
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_INCREMENTAL_STATE_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_LIBRARIES_FINGERPRINT
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_MIGRATE_DEBUG
-import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PROJECT_DIR
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_PUBLIC_EXTENSIONS
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_SHARED
 import com.siimkinks.sqlitemagic.SqliteMagicSymbolProcessor.Companion.OPTION_STRUCTURE_INPUT_DIRS
@@ -219,8 +217,6 @@ internal data class CompilerOptions(
   val isDebugVariant: Boolean,
   val dbName: String?,
   val dbVersion: Int?,
-  val migrateDebug: Boolean,
-  val projectDir: String?,
   val variantName: String?,
   val structureInputDirectories: List<String> = emptyList(),
   val structureOutputDirectory: String? = null,
@@ -237,10 +233,6 @@ internal data class CompilerOptions(
       dbVersion = options[OPTION_DB_VERSION]
         ?.takeIf(String::isNotEmpty)
         ?.toIntOrNull(),
-      migrateDebug = options[OPTION_MIGRATE_DEBUG]
-        ?.toBoolean()
-        ?: true,
-      projectDir = options[OPTION_PROJECT_DIR].takeUnless(String?::isNullOrEmpty),
       variantName = options[OPTION_VARIANT_NAME].takeUnless(String?::isNullOrEmpty),
       structureInputDirectories = options[OPTION_STRUCTURE_INPUT_DIRS]
         ?.split(File.pathSeparator)

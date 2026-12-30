@@ -99,8 +99,6 @@ internal class SqliteMagicSymbolProcessor(
     const val OPTION_DB_VERSION = "sqlitemagic.db.version"
     const val OPTION_INCREMENTAL_STATE_DIR = "sqlitemagic.incremental.state.dir"
     const val OPTION_LIBRARIES_FINGERPRINT = "sqlitemagic.libraries.fingerprint"
-    const val OPTION_MIGRATE_DEBUG = "sqlitemagic.migrate.debug"
-    const val OPTION_PROJECT_DIR = "sqlitemagic.project.dir"
     const val OPTION_PUBLIC_EXTENSIONS = "sqlitemagic.kotlin.public.extensions"
     const val OPTION_SHARED = "sqlitemagic.shared"
     const val OPTION_STRUCTURE_INPUT_DIRS = "sqlitemagic.structure.input.dirs"

@@ -17,31 +17,22 @@ internal class EmbedSqliteMagicMigrationScriptsTest {
     output
       .resolve("StaleScripts.kt")
       .writeText("stale")
-    val scripts = mapOf(
-      "debug/1001.sql" to "ALTER TABLE \"note\" ADD COLUMN \"price\" TEXT DEFAULT '$5 \\ \t'\r\n-- done\r\n",
-      "release/2.sql" to "",
-      "release/3.sql" to (1..1001).joinToString(separator = "\n") { "DELETE FROM note WHERE id = $it" }
-    )
-      .map { (path, text) ->
-        directory
-          .resolve(path)
-          .apply { parentFile.mkdirs() }
-          .apply { writeText(text) }
-      }
-    val task = ProjectBuilder
-      .builder()
-      .build()
-      .tasks
-      .register("embed", EmbedSqliteMagicMigrationScripts::class.java)
-      .get()
-      .apply {
-        generatedDatabases.set(listOf("SqliteMagicDatabase"))
-        debugScripts.from(scripts.take(1))
-        releaseScripts.from(scripts.drop(1))
-        outputDirectory.set(output)
-      }
+    mapOf(
+      "latest.struct" to "{}",
+      "db/debug/debug/latest.struct" to "{}",
+      "db/debug/debug/latest.version" to "1001",
+      "db/debug/debug/1001.sql" to
+          "ALTER TABLE \"note\" ADD COLUMN \"price\" TEXT DEFAULT '$5 \\ \t'\r\n-- done\r\n",
+      "db/migrations/2.sql" to "",
+      "db/migrations/3.sql" to (1..1001).joinToString(separator = "\n") { "DELETE FROM note WHERE id = $it" }
+    ).forEach { (path, text) ->
+      directory
+        .resolve(path)
+        .apply { parentFile.mkdirs() }
+        .writeText(text)
+    }
 
-    task.embed()
+    embeddingTask(output).embed()
 
     val firstPart = (1..1000).joinToString(separator = "\n") {
       """      lines.add("DELETE FROM note WHERE id = $it")"""
@@ -57,6 +48,8 @@ internal class EmbedSqliteMagicMigrationScriptsTest {
 package com.siimkinks.sqlitemagic
 
 internal object SqliteMagicDatabaseScripts {
+  val debugDbVersion: Int? = 1001
+
   fun migrationScript(name: String, isDebug: Boolean): List<String>? = when {
     isDebug -> when (name) {
       "1001.sql" -> buildList(2) {
@@ -97,4 +90,45 @@ $$firstPart
       )
     )
   }
+
+  @Test
+  fun `leaves the debug history alone without debug migrations`() {
+    val output = directory.resolve("output")
+    directory
+      .resolve("latest.struct")
+      .writeText("{}")
+
+    embeddingTask(output)
+      .apply { migrateDebugDatabase.set(false) }
+      .embed()
+
+    assertThat(output.resolve("SqliteMagicDatabaseScripts.kt").readText())
+      .contains("val debugDbVersion: Int? = null")
+    assertThat(directory.resolve("db").exists()).isFalse()
+  }
+
+  @Test
+  fun `generates nothing in a submodule`() {
+    val output = directory.resolve("output")
+
+    embeddingTask(output).embed()
+
+    assertThat(output.list()).isEmpty()
+    assertThat(directory.resolve("db").exists()).isFalse()
+  }
+
+  private fun embeddingTask(output: File) = ProjectBuilder
+    .builder()
+    .build()
+    .tasks
+    .register("embed", EmbedSqliteMagicMigrationScripts::class.java)
+    .get()
+    .apply {
+      currentStructure.set(directory.resolve("latest.struct"))
+      variantName.set("debug")
+      migrateDebugDatabase.set(true)
+      databaseDirectory.set(directory.resolve("db"))
+      releaseScripts.from(directory.resolve("db/migrations").listFiles().orEmpty())
+      outputDirectory.set(output)
+    }
 }

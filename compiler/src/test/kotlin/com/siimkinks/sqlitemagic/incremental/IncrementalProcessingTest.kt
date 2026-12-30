@@ -9,18 +9,24 @@ import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
+import com.siimkinks.sqlitemagic.manager.DatabaseStructureJson
+import com.siimkinks.sqlitemagic.manager.IndexStructure
+import com.siimkinks.sqlitemagic.manager.ViewStructure
+import com.siimkinks.sqlitemagic.manager.databaseStructure
+import com.siimkinks.sqlitemagic.utils.SqliteMagicCompilation
+import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
+import com.tschuchort.compiletesting.SourceFile
+import java.io.File
+import java.nio.file.Files
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.nio.file.Files
 
 private const val ROOT = "com.siimkinks.sqlitemagic"
-private val DATABASE_VERSION = Regex("""dbVersion: Int = ([\d_]+)""")
 
 private class Edit(
   val name: String,
@@ -391,66 +397,102 @@ internal class IncrementalProcessingTest {
   }
 
   @Test
-  fun `keeps the debug database version until the schema or its history changes`() {
-    val project = directory.resolve("project")
+  fun `stages the schema again when its staged copy is gone`() {
+    val staged = directory.resolve("staged")
+    val module = IncrementalModule(
+      directory = directory,
+      options = stagingOptions(structureOutputDirectory = staged.toPath())
+    ).author()
+    module.runIncrementally()
+    val structure = staged.resolve("latest.struct").readText()
 
-    val actual = debugVersions(
-      project,
-      {},
-      { write("Unrelated.kt", "package test\n\nclass Unrelated") },
-      { author(property = "val email: String?") },
-      { write("Unrelated.kt", "package test\n\nclass Unrelated { val value = 1 }") },
-      {
-        project.resolve("db/latest_debug.version").writeText("1007")
-        write("Unrelated.kt", "package test\n\nclass Unrelated { val value = 2 }")
-      }
-    )
+    val collectedTables = listOf(false, true).map { isStagedCopyGone ->
+      if (isStagedCopyGone) check(staged.deleteRecursively())
+      module
+        .write("Unrelated.kt", "package test\n\nclass Unrelated { val value = $isStagedCopyGone }")
+        .runIncrementally()
+        .collectedTables
+    }
 
-    assertThat(actual)
-      .containsExactly(
-        "1_000" to setOf("author"),
-        "1_000" to emptySet<String>(),
-        "1_001" to setOf("author"),
-        "1_001" to emptySet<String>(),
-        "1_007" to setOf("author")
-      )
+    assertThat(collectedTables)
+      .containsExactly(emptySet<String>(), setOf("author"))
       .inOrder()
+    assertThat(staged.resolve("latest.struct").readText()).isEqualTo(structure)
   }
 
   @Test
-  fun `retries a failed debug migration`() {
-    val project = directory.resolve("project")
-    val assets = project.resolve("src/debug/assets")
+  fun `creates a temporary schema only while a staged submodule has temporary objects`() {
+    val submodule = SqliteMagicCompilation
+      .compile(
+        SourceFile.kotlin(
+          name = "Feature.kt",
+          contents = """
+            package test
 
-    val actual = debugVersions(
-      project,
-      {},
-      {
-        assets.deleteRecursively()
-        assets.parentFile.mkdirs()
-        assets.writeText("not a directory")
-        author(property = "val email: String?")
-      },
-      {
-        check(assets.delete())
-        write("Unrelated.kt", "package test\n\nclass Unrelated")
-      },
-      { write("Unrelated.kt", "package test\n\nclass Unrelated { val value = 1 }") }
-    )
+            import com.siimkinks.sqlitemagic.annotation.*
 
-    assertThat(actual)
-      .containsExactly(
-        "1_000" to setOf("author"),
-        "1" to setOf("author"),
-        "1_001" to setOf("author"),
-        "1_001" to emptySet<String>()
+            @SubmoduleDatabase("feature")
+            interface FeatureDatabase
+
+            @Table
+            data class Feature(@Id val id: Long)
+          """
+        ),
+        processingStepsFactory = null
       )
-      .inOrder()
+      .isOk()
+    val stagedSubmodule = directory.resolve("feature")
+    val module = IncrementalModule(
+      directory = directory,
+      options = stagingOptions(
+        structureOutputDirectory = directory
+          .resolve("staged")
+          .toPath(),
+        structureInputDirectories = listOf(stagedSubmodule.toPath())
+      ),
+      classpaths = listOf(submodule.outputDirectory)
+    )
+      .write(
+        "Database.kt",
+        """
+          package test
+
+          import com.siimkinks.sqlitemagic.annotation.Database
+
+          @Database(submodules = [FeatureDatabase::class])
+          interface MainDatabase
+        """
+      )
+    val persistent = databaseStructure("feature")
+
+    listOf(
+      "none" to persistent,
+      "table" to persistent.copy(temporaryTables = databaseStructure("session").tables),
+      "none again" to persistent,
+      "index" to persistent.copy(temporaryIndices = mapOf("recent" to IndexStructure(name = "recent"))),
+      "view" to persistent.copy(temporaryViews = mapOf("latest" to ViewStructure(name = "latest")))
+    ).forEachIndexed { index, (label, structure) ->
+      DatabaseStructureJson.write(
+        file = stagedSubmodule.resolve("latest_feature.struct"),
+        structure = structure
+      )
+      val run = module
+        .write("Unrelated.kt", "package test\n\nclass Unrelated { val value = $index }")
+        .runIncrementally()
+
+      assertWithMessage(label)
+        .that("createTemporarySchema" in run.sources.getValue("SqliteMagicDatabase.kt"))
+        .isEqualTo(structure.hasTemporaryObjects)
+    }
   }
 
   @Test
-  fun `drops the generated code of the last model`() {
-    val module = IncrementalModule(directory).author()
+  fun `drops the generated code and staged schema of the last model`() {
+    val staged = directory.resolve("staged")
+    val module = IncrementalModule(
+      directory = directory,
+      options = stagingOptions(structureOutputDirectory = staged.toPath())
+    ).author()
     module.runIncrementally()
 
     val actual = module
@@ -465,6 +507,7 @@ internal class IncrementalProcessingTest {
         collectedTables = emptySet()
       )
     )
+    assertThat(staged.list()).isEmpty()
   }
 
   @Test
@@ -594,25 +637,6 @@ internal class IncrementalProcessingTest {
       }
     """
   )
-
-  private fun debugVersions(
-    project: File,
-    vararg edits: IncrementalModule.() -> Unit
-  ): List<Pair<String?, Set<String>>> {
-    val module = IncrementalModule(
-      directory = directory,
-      options = debugMigrationOptions(projectDirectory = project.toPath())
-    ).author()
-    return edits.map { edit ->
-      module.edit()
-      val run = module.runIncrementally()
-      val version = DATABASE_VERSION
-        .find(run.sources.getValue("SqliteMagicDatabase.kt"))
-        ?.groupValues
-        ?.get(1)
-      version to run.collectedTables
-    }
-  }
 
   private fun table(
     name: String,

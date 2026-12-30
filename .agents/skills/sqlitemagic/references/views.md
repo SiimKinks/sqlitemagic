@@ -81,11 +81,11 @@ data class AuthorSummary(
 - Values in the definition render as escaped SQL literals: `WHERE (BOOK.STATUS IS BookStatus.PUBLISHED)` becomes part
   of the view text. Named parameters are rejected when the view is created.
 - Raw fragments in a definition must write constants into their text; SQLite rejects `?` in views.
-- The definition is rendered once per process, when views are first created, and checked then: a table- or view-typed
-  property without its entity value (`AUTHOR.all()` does not fill one), a required property fed by `nullable()`, two
-  columns with one name, or a parameter fails before any DDL.
-- Changing a view's query changes the schema: debug builds migrate automatically; a release needs a new database
-  version ([migrations.md](migrations.md)). Persistent views are dropped and recreated on every upgrade.
+- The definition is rendered once per process, when views are first created (in debug builds when the database first
+  opens), and checked then: a table- or view-typed property without its entity value (`AUTHOR.all()` does not fill
+  one), a required property fed by `nullable()`, two columns with one name, or a parameter fails before any DDL.
+- Changing a view's query changes the schema: debug builds recreate the view on the next open; a release needs a new
+  database version ([migrations.md](migrations.md)). Persistent views are dropped and recreated on every upgrade.
 - Functions and syntax in the definition must exist in every SQLite that opens the database (the framework driver's
   minimum is SQLite 3.9 on API 24).
 

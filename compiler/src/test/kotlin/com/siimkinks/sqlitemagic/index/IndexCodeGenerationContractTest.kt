@@ -8,12 +8,13 @@ import com.siimkinks.sqlitemagic.utils.assertDoesNotContain
 import com.siimkinks.sqlitemagic.utils.assertGeneratedSources
 import com.siimkinks.sqlitemagic.utils.functionBody
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.siimkinks.sqlitemagic.utils.unwrapped
 import com.siimkinks.sqlitemagic.utils.withGeneratedSource
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 internal class IndexCodeGenerationContractTest {
   private val compiler = SqliteMagicCompiler(::indexProcessingSteps)
@@ -140,12 +141,7 @@ internal class IndexCodeGenerationContractTest {
     compiler
       .compile(
         validIndexSources(),
-        kspOptions = mapOf(
-          "sqlitemagic.migrate.debug" to "true",
-          "sqlitemagic.project.dir" to temporaryDirectory.toString(),
-          "sqlitemagic.variant.name" to "debug",
-          "sqlitemagic.variant.debug" to "true"
-        )
+        kspOptions = stagingOptions(structureOutputDirectory = temporaryDirectory)
       )
       .isOk()
       .assertGeneratedSources("SqliteMagicDatabase.kt")
@@ -174,7 +170,7 @@ internal class IndexCodeGenerationContractTest {
       }
 
     Files
-      .readString(temporaryDirectory.resolve("db/latest-debug.struct"))
+      .readString(temporaryDirectory.resolve("latest.struct"))
       .assertContains(
         """"indices"""",
         "book_lookup",

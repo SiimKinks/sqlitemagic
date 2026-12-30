@@ -539,7 +539,7 @@ Debug databases migrate automatically when the schema changes. Each Android flav
 When releasing a new database version in an Android application module, raise
 `@Database(version)` and run `./gradlew migrateReleaseDb` (`migrateFreeReleaseDb` with flavors). It records the release
 schema in `db/releases` and generates its migration script into `src/release/assets`; review the script and commit
-both. The rest of `db/` and the debug migration scripts are local build state to keep
+both. The debug history in `db/debug` is local build state to keep
 [out of version control](.agents/skills/sqlitemagic/references/migrations.md#version-control).
 
 To see what the next release would contain, run `./gradlew previewReleaseDbMigration` at any time, without raising the

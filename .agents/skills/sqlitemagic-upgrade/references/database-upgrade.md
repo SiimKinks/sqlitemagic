@@ -50,8 +50,8 @@ script that `migrate<Variant>Db` generates.
 ## Release the upgrade
 
 Do this once the code compiles and its tests pass on 3.x. With `migrateDebugDatabase` on (the default), debug
-databases keep migrating automatically; a project that turned it off and runs the release scripts in debug builds
-needs the published release for debug builds too.
+databases keep migrating automatically. With it off, debug builds of an Android module always have database version 1
+and run no migrations, so uninstall the debug app before installing the upgraded one.
 
 1. Preview without publishing: `./gradlew previewReleaseDbMigration` (`preview<Variant>DbMigration` for other release
    variants). It prints the schema changes since the latest release, the migration warnings and the migration SQL,

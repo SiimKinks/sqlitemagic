@@ -41,15 +41,18 @@ Version 3.1.1 _(unreleased)_
   flavors or build types differ from the app's
 * Fix: Tests can declare a `@Database` with submodules without a `Missing staged current structure snapshot` error
 * Fix: Debug builds now include the latest migration script
+* Fix: Debug builds recreate a view when its query changes
 * Fix: Running `clean` and `cleanSqliteMagicMetadata` together no longer fails with `Unable to delete file`
 * Fix: Multiple databases can share a submodule
-* Changed: The app's debug migrations now cover its submodules. After running `cleanSqliteMagicMetadata`,
-  delete old submodule scripts such as `src/debug/assets/Feature1001.sql`
+* Changed: The app's debug migrations now cover its submodules
+* Changed: Debug migration scripts moved from `src/debug/assets` to `db/debug`. Add `**/db/debug/` to `.gitignore`.
+  Delete the old scripts, such as `src/debug/assets/1001.sql`, once your debug installs are updated, or right away
+  if you run `cleanSqliteMagicMetadata`
 * Changed: `:app:cleanSqliteMagicMetadata` cleans only the app. Run `cleanSqliteMagicMetadata` to clean all modules
 * Changed: Adding a nullable relationship with a foreign key at the end of a model no longer rebuilds the table
 * Changed: For raw statements, `notifies(…)` automatically includes tables reached by `ON DELETE CASCADE`
 * Changed: SqliteMagic generates less Kotlin code and only regenerates affected files during incremental builds.
-  Release builds can reuse cached code across project directories
+  Builds can reuse cached code across project directories
 * Changed: During incremental builds, other KSP processors in the module can no longer see SqliteMagic code
   generated for unchanged models
 

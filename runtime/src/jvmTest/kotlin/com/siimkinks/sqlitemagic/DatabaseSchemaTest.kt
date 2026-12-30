@@ -3,9 +3,12 @@ package com.siimkinks.sqlitemagic
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.connection.MEMORY_DATABASE
+import com.siimkinks.sqlitemagic.connection.long
+import com.siimkinks.sqlitemagic.internal.GeneratedView
 import com.siimkinks.sqlitemagic.migration.MigrationResources
 import com.siimkinks.sqlitemagic.migration.asScripts
 import org.junit.Assert.assertThrows
@@ -56,6 +59,73 @@ internal class DatabaseSchemaTest {
         .use { connection ->
           schema.open(connection)
           connection.query("SELECT name FROM sqlite_temp_master") { it.getText(0) }
+        }
+
+      assertWithMessage(case.label)
+        .that(actual)
+        .isEqualTo(case.expected)
+    }
+  }
+
+  @Test
+  fun `opening a debug database recreates only the views whose query changed`() {
+    data class Case(
+      val label: String,
+      val isDebug: Boolean,
+      val expected: List<String>
+    )
+
+    fun view(name: String) = GeneratedView(
+      viewName = name,
+      temporary = false,
+      query = {
+        SELECT
+          .COLUMN(PERSON.NAME)
+          .FROM(PERSON)
+      },
+      columns = listOf("person.name")
+    )
+
+    val unchanged = """CREATE VIEW "unchanged" AS SELECT "person"."name" AS "person.name" FROM "main"."person""""
+    val stale = """CREATE VIEW "changed" AS SELECT 1 AS "person.name""""
+    val unregistered = "CREATE VIEW unregistered AS SELECT 2 AS value"
+    listOf(
+      Case(
+        label = "debug",
+        isDebug = true,
+        expected = listOf(unchanged, unregistered, unchanged.replace("unchanged", "changed"))
+      ),
+      Case(
+        label = "release",
+        isDebug = false,
+        expected = listOf(stale, unchanged, unregistered)
+      )
+    ).forEach { case ->
+      val schema = DatabaseSchema(
+        scripts = { null },
+        database = object : GeneratedDatabase by TestGeneratedDatabase(tableCount = 1) {
+          override val isDebug = case.isDebug
+
+          override fun collectGeneratedViews(views: MutableList<GeneratedView>) {
+            views += view("changed")
+            views += view("unchanged")
+          }
+        },
+        downgrader = { _, _, _ -> },
+        triggers = RegisteredTriggers()
+      )
+      val actual = BundledSQLiteDriver()
+        .open(MEMORY_DATABASE)
+        .use { connection ->
+          listOf(stale, unchanged, unregistered).forEach(connection::execSQL)
+          schema.open(connection)
+          val views = connection.query("SELECT sql FROM sqlite_master ORDER BY rowid") { it.getText(0) }
+          val schemaVersion = connection.long("PRAGMA schema_version")
+          schema.open(connection)
+          assertWithMessage("${case.label}: second open")
+            .that(connection.long("PRAGMA schema_version"))
+            .isEqualTo(schemaVersion)
+          views
         }
 
       assertWithMessage(case.label)

@@ -54,7 +54,6 @@ internal class IncrementalProcessing(
   private var exposesCleanUnits = false
   private var isStarted = false
   private var isReusing = false
-  private var isManagerReusable = true
 
   private val sources = sortedMapOf<String, String>()
   private val transformerDescriptors = sortedMapOf<String, Boolean>()
@@ -158,12 +157,8 @@ internal class IncrementalProcessing(
     }
   }
 
-  fun writeManager(
-    isReusable: Boolean,
-    generate: () -> Unit
-  ) {
+  fun writeManager(generate: () -> Unit) {
     if (store == null) return generate()
-    isManagerReusable = isReusable
     codeGenerator
       .capture(generate)
       .single()
@@ -294,7 +289,7 @@ internal class IncrementalProcessing(
         IncrementalState(
           externalState = externalState(options),
           sources = writtenSources,
-          isReusable = isManagerReusable && writtenSources.size == sources.size,
+          isReusable = writtenSources.size == sources.size,
           transformerDescriptors = transformerDescriptors,
           units = units,
           manager = currentManager

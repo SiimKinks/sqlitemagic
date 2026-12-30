@@ -126,6 +126,9 @@ internal data class DatabaseStructure(
   @EncodeDefault(NEVER)
   val fullTextIndices: Map<String, FullTextIndexStructure> = emptyMap()
 ) {
+  val hasTemporaryObjects
+    get() = temporaryTables.isNotEmpty() || temporaryIndices.isNotEmpty() || temporaryViews.isNotEmpty()
+
   companion object {
     internal fun from(
       orderedTables: CreationOrderedTables,

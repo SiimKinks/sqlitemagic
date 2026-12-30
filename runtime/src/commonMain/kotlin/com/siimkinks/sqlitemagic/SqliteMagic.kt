@@ -279,13 +279,14 @@ object SqliteMagic {
         }
         val debugVersion = database.debugDbVersion?.takeIf { context.isDebuggable() }
         val version = debugVersion ?: database.dbVersion
+        val isDebug = debugVersion != null || database.isDebug
         logInfo("Initializing database with [name=$name, version=$version, logging=$loggingEnabled]")
         DbConnectionImpl(
           database = database,
           schema = DatabaseSchema(
             scripts = EmbeddedMigrationScripts(
               database = database,
-              isDebug = debugVersion != null || database.isDebug,
+              isDebug = isDebug,
               fallback = when (debugVersion) {
                 null -> context.migrationScripts()
                 else -> MigrationScripts { null }
@@ -294,7 +295,8 @@ object SqliteMagic {
             database = database,
             downgrader = downgrader,
             triggers = triggers,
-            version = version
+            version = version,
+            isDebug = isDebug
           ),
           driver = driver,
           fileName = when (name) {

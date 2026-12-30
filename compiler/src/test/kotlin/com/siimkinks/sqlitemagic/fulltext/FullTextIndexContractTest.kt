@@ -11,20 +11,20 @@ import com.siimkinks.sqlitemagic.utils.assertCompilationError
 import com.siimkinks.sqlitemagic.utils.assertContainsInOrder
 import com.siimkinks.sqlitemagic.utils.assertContainsUnwrapped
 import com.siimkinks.sqlitemagic.utils.assertDoesNotContain
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.functionBody
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.siimkinks.sqlitemagic.utils.unwrapped
 import com.siimkinks.sqlitemagic.utils.withGeneratedSource
 import com.tschuchort.compiletesting.SourceFile
+import java.io.File
+import java.nio.file.Path
+import kotlin.io.path.readText
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.io.File
-import java.nio.file.Path
-import kotlin.io.path.readText
 
 internal class FullTextIndexContractTest {
   private val compiler = SqliteMagicCompiler(::genClassesManagerProcessingSteps)
@@ -147,11 +147,7 @@ internal class FullTextIndexContractTest {
         @FullTextIndex(version = FullTextVersion.FTS4)
         data class Letter(@Id val id: Long? = null, @FullText val subject: String)
       """,
-      kspOptions = debugMigrationOptions(
-        projectDirectory = directory,
-        migrateDebug = false,
-        structureOutputDirectory = directory
-      )
+      kspOptions = stagingOptions(structureOutputDirectory = directory)
     ).isOk()
 
     assertThat(DatabaseStructureJson.read(directory.resolve("latest.struct").readText()).fullTextIndices).isEqualTo(

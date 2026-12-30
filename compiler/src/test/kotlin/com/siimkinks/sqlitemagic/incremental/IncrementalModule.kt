@@ -21,6 +21,7 @@ private val CONSUMER_LIBRARIES = listOf("/annotations/", "/runtime/", "/androidx
 internal class IncrementalModule(
   private val directory: File,
   private val options: Map<String, String> = emptyMap(),
+  private val classpaths: List<File> = emptyList(),
   private val otherProcessors: List<SymbolProcessorProvider> = emptyList()
 ) {
   private val sourceDirectory = directory.resolve("src")
@@ -74,7 +75,7 @@ internal class IncrementalModule(
         .getProperty("java.class.path")
         .split(File.pathSeparator)
         .map(::File)
-        .filter { file -> CONSUMER_LIBRARIES.any { it in file.path } }
+        .filter { file -> CONSUMER_LIBRARIES.any { it in file.path } } + classpaths
       projectBaseDir = directory
       outputBaseDir = output
       cachesDir = caches

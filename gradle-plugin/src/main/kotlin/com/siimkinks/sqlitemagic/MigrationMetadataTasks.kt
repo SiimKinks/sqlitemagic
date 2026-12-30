@@ -205,7 +205,7 @@ abstract class CleanSqliteMagicMetadata : DefaultTask() {
       .filterNot { it.name == "releases" || it.name == "migrations" }
       .forEach(::deleteMetadata)
     val buildRoot = buildDirectory.get().asFile
-    listOf("sqlitemagic", "kspCaches", "generated/ksp")
+    listOf("sqlitemagic", "kspCaches", "generated/ksp", "generated/sqlitemagic")
       .map(buildRoot::resolve)
       .forEach(::deleteMetadata)
   }

@@ -44,7 +44,7 @@ internal class SharedMigrationTest {
         )
       )
     ).isEqualTo(
-      listOf("db/migrations/2.sql", "db/debug/1001.sql")
+      listOf("db/migrations/2.sql", "db/debug/shared/1001.sql")
         .map { File(it).readLines() }
     )
   }

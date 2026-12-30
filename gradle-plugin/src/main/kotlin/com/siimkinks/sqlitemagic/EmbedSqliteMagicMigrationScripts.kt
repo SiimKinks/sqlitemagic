@@ -1,31 +1,51 @@
 package com.siimkinks.sqlitemagic
 
+import com.siimkinks.sqlitemagic.manager.DebugMigrationCoordinator
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.provider.ListProperty
-import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import java.io.File
 
+private const val SCRIPTS_OBJECT_NAME = "SqliteMagicDatabaseScripts"
 private const val LINES_PER_OBJECT = 1000
 
-/** Generates Kotlin sources containing the migration scripts of a shared database. */
-@CacheableTask
+/** Migrates the debug history to the current schema and generates Kotlin sources containing the migration scripts. */
+@DisableCachingByDefault(because = "Reads and updates the debug history of the module")
 abstract class EmbedSqliteMagicMigrationScripts : DefaultTask() {
-  /** Generated database names without the file extension, empty in a submodule. */
-  @get:Input
-  abstract val generatedDatabases: ListProperty<String>
-
-  /** SQL files from the debug history. */
+  /** Current schema, which is absent in a submodule. */
   @get:InputFiles
-  @get:PathSensitive(PathSensitivity.NAME_ONLY)
-  abstract val debugScripts: ConfigurableFileCollection
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val currentStructure: RegularFileProperty
+
+  /** Variant whose debug history to migrate. */
+  @get:Input
+  abstract val variantName: Property<String>
+
+  /** Whether to generate debug migrations. */
+  @get:Input
+  abstract val migrateDebugDatabase: Property<Boolean>
+
+  /** Directory of the module's database history. */
+  @get:Internal
+  abstract val databaseDirectory: DirectoryProperty
+
+  /** Debug history of the variant, which this task also updates. */
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  val debugHistory: Provider<Directory>
+    get() = databaseDirectory.dir(variantName.map { "debug/$it" })
 
   /** SQL files from the release history. */
   @get:InputFiles
@@ -36,29 +56,43 @@ abstract class EmbedSqliteMagicMigrationScripts : DefaultTask() {
   @get:OutputDirectory
   abstract val outputDirectory: DirectoryProperty
 
-  /** Replace the generated sources with the scripts in the current debug and release histories. */
+  /** Update the debug history and replace the generated sources with the scripts of both histories. */
   @TaskAction
   fun embed() {
     val directory = outputDirectory.get().asFile
     check(directory.deleteRecursively() && directory.mkdirs()) {
       "Failed to replace the embedded SqliteMagic migration scripts in ${directory.absolutePath}"
     }
-    generatedDatabases.get().forEach { database ->
-      val objectName = "${database}Scripts"
-      directory
-        .resolve("$objectName.kt")
-        .writeText(
-          migrationScriptsSource(
-            objectName = objectName,
-            debugScripts = debugScripts.map(::embeddedScript),
-            releaseScripts = releaseScripts.map(::embeddedScript)
-          )
-        )
+    val structureFile = currentStructure
+      .get()
+      .asFile
+      .takeIf(File::isFile)
+      ?: return
+    val debugHistory = when {
+      migrateDebugDatabase.get() -> DebugMigrationCoordinator.migrate(
+        databaseDirectory = databaseDirectory.get().asFile,
+        variantName = variantName.get(),
+        currentStructureFile = structureFile,
+        warn = logger::warn
+      )
+      else -> null
     }
+    directory
+      .resolve("$SCRIPTS_OBJECT_NAME.kt")
+      .writeText(
+        migrationScriptsSource(
+          debugVersion = debugHistory?.version,
+          debugScripts = debugHistory
+            ?.scripts
+            .orEmpty()
+            .map(::embeddedScript),
+          releaseScripts = releaseScripts.map(::embeddedScript)
+        )
+      )
   }
 }
 
-internal class EmbeddedScript(
+private class EmbeddedScript(
   val name: String,
   val lines: List<String>
 )
@@ -70,8 +104,8 @@ private fun embeddedScript(file: File) = EmbeddedScript(
     .readLines()
 )
 
-internal fun migrationScriptsSource(
-  objectName: String,
+private fun migrationScriptsSource(
+  debugVersion: Int?,
   debugScripts: List<EmbeddedScript>,
   releaseScripts: List<EmbeddedScript>
 ) = buildString {
@@ -85,7 +119,9 @@ internal fun migrationScriptsSource(
   )
   appendLine("package com.siimkinks.sqlitemagic")
   appendLine()
-  appendLine("internal object $objectName {")
+  appendLine("internal object $SCRIPTS_OBJECT_NAME {")
+  appendLine("  val debugDbVersion: Int? = $debugVersion")
+  appendLine()
   appendLine("  fun migrationScript(name: String, isDebug: Boolean): List<String>? = when {")
   appendSelection(
     condition = "isDebug",

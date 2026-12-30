@@ -13,6 +13,7 @@ local.properties
 **/db/latest*.struct
 **/db/latest_*.version
 **/db/*.changed
+**/db/debug/
 
 # Generated debug migration assets
 **/*debug/assets/**

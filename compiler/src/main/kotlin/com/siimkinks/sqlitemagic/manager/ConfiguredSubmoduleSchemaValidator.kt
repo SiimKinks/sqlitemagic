@@ -9,9 +9,8 @@ internal fun configuredStructure(
   database: GeneratedDatabaseElement,
   currentStructure: DatabaseStructure
 ): DatabaseStructure? {
-  if (database.isSubmodule || database.submodules.isEmpty() || environment.options.projectDir == null) {
-    return currentStructure
-  }
+  val isStaged = environment.options.structureOutputDirectory != null
+  if (database.submodules.isEmpty() || !isStaged) return currentStructure
   val stagedDirectories = environment.options.structureInputDirectories.map(::File)
   val structures = buildList {
     add("main" to currentStructure)

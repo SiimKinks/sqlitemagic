@@ -8,17 +8,17 @@ import com.siimkinks.sqlitemagic.utils.assertContains
 import com.siimkinks.sqlitemagic.utils.assertContainsInOrder
 import com.siimkinks.sqlitemagic.utils.assertDoesNotContain
 import com.siimkinks.sqlitemagic.utils.assertGeneratedSources
-import com.siimkinks.sqlitemagic.utils.debugMigrationOptions
 import com.siimkinks.sqlitemagic.utils.functionBody
 import com.siimkinks.sqlitemagic.utils.isOk
+import com.siimkinks.sqlitemagic.utils.stagingOptions
 import com.siimkinks.sqlitemagic.utils.unwrapped
 import com.siimkinks.sqlitemagic.utils.withGeneratedSource
 import com.tschuchort.compiletesting.SourceFile
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 internal class IndexManagerContractTest {
   private val compiler = SqliteMagicCompiler(::indexProcessingSteps)
@@ -167,46 +167,13 @@ internal class IndexManagerContractTest {
   }
 
   @Test
-  fun `temporary-only changes do not create migration SQL or a version marker`() {
-    val options = debugMigrationOptions(projectDirectory = temporaryDirectory)
-    compiler
-      .compile(
-        indexedTemporaryTable(tableName = "temporary_items_v1"),
-        kspOptions = options
-      )
-      .isOk()
-    compiler
-      .compile(
-        indexedTemporaryTable(tableName = "temporary_items_v2"),
-        kspOptions = options
-      )
-      .isOk()
-
-    assertThat(temporaryDirectory.resolve("db/latest_debug.version").exists()).isFalse()
-    assertThat(temporaryDirectory.resolve("src/debug/assets/1001.sql").exists()).isFalse()
-    temporaryDirectory
-      .resolve("db/latest-debug.struct")
-      .readText()
-      .assertContains(
-        """"temporaryTables"""",
-        "temporary_items_v2",
-        """"temporaryIndices"""",
-        "session_name_index"
-      )
-  }
-
-  @Test
-  fun `publishes the current submodule structure when automatic debug migration is disabled`() {
+  fun `stages the current submodule structure`() {
     val stagedDirectory = temporaryDirectory.resolve("staged")
 
     compiler
       .compile(
         indexedSubmodule(),
-        kspOptions = debugMigrationOptions(
-          projectDirectory = temporaryDirectory.resolve("feature"),
-          migrateDebug = false,
-          structureOutputDirectory = stagedDirectory
-        )
+        kspOptions = stagingOptions(structureOutputDirectory = stagedDirectory)
       )
       .isOk()
 

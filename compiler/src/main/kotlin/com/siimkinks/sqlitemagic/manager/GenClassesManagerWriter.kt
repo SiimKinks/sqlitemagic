@@ -68,7 +68,8 @@ internal class GenClassesManagerWriter(
 ) {
   fun write(
     database: GeneratedDatabaseElement,
-    orderedTables: CreationOrderedTables
+    orderedTables: CreationOrderedTables,
+    hasTemporarySchema: Boolean
   ) {
     val genClassesManager = with(database) {
       when {
@@ -98,7 +99,7 @@ internal class GenClassesManagerWriter(
                 temporary = false
               )
             )
-            if (hasTemporarySchema(orderedTables)) {
+            if (hasTemporarySchema) {
               addFunction(
                 createSchema(
                   functionName = METHOD_CREATE_TEMPORARY_SCHEMA,
@@ -112,14 +113,14 @@ internal class GenClassesManagerWriter(
         }
         .addFunction(getNrOfTables())
         .apply {
-          if (isShared && !isSubmodule) addFunction(migrationScript())
+          if (hasEmbeddedScripts) addFunction(migrationScript())
         }
         .addTablePositions(database)
         .apply {
           if (!isSubmodule) {
             addProperty(submoduleNames())
             addProperty(dbVersion())
-            debugVersion?.let { addProperty(debugDbVersion(it)) }
+            if (isShared) addProperty(debugDbVersion())
             addProperty(dbName())
             addProperty(debug())
           }
@@ -170,12 +171,6 @@ internal class GenClassesManagerWriter(
         submodules.forEach { addStatement("%T.%N(connection)", it.managerClassName, METHOD_APPLY_SCHEMA_PRAGMAS) }
       }
       .build()
-
-  private fun GeneratedDatabaseElement.hasTemporarySchema(orderedTables: CreationOrderedTables) =
-    submodules.isNotEmpty() ||
-        orderedTables.temporary.isNotEmpty() ||
-        views.any { it.schema == TEMPORARY } ||
-        indices.any { it.schema == TEMPORARY }
 
   private fun createSchema(
     functionName: String,
@@ -349,10 +344,13 @@ internal class GenClassesManagerWriter(
     .returns(LIST.parameterizedBy(STRING).copy(nullable = true))
     .addStatement(
       "return %T.%N(name, isDebug)",
-      className.peerClass(className.simpleName + CLASS_NAME_SUFFIX_MIGRATION_SCRIPTS),
+      embeddedScripts,
       METHOD_MIGRATION_SCRIPT
     )
     .build()
+
+  private val GeneratedDatabaseElement.embeddedScripts
+    get() = className.peerClass(className.simpleName + CLASS_NAME_SUFFIX_MIGRATION_SCRIPTS)
 
   private fun GeneratedDatabaseElement.submoduleNames() = PropertySpec
     .builder(name = PROPERTY_SUBMODULE_NAMES, type = STRING_ARRAY.copy(nullable = true))
@@ -379,13 +377,18 @@ internal class GenClassesManagerWriter(
   private fun GeneratedDatabaseElement.dbVersion() = PropertySpec
     .builder(name = PROPERTY_DB_VERSION, type = INT)
     .addModifiers(OVERRIDE)
-    .initializer("%L", databaseVersion)
+    .apply {
+      when {
+        isDebug -> initializer("%T.%N ?: %L", embeddedScripts, PROPERTY_DEBUG_DB_VERSION, databaseVersion)
+        else -> initializer("%L", databaseVersion)
+      }
+    }
     .build()
 
-  private fun debugDbVersion(version: Int) = PropertySpec
-    .builder(name = PROPERTY_DEBUG_DB_VERSION, type = INT)
+  private fun GeneratedDatabaseElement.debugDbVersion() = PropertySpec
+    .builder(name = PROPERTY_DEBUG_DB_VERSION, type = INT.copy(nullable = true))
     .addModifiers(OVERRIDE)
-    .initializer("%L", version)
+    .initializer("%T.%N", embeddedScripts, PROPERTY_DEBUG_DB_VERSION)
     .build()
 
   private fun GeneratedDatabaseElement.dbName() = PropertySpec

@@ -75,6 +75,36 @@ object SqlUtil {
       )
     }
 
+  internal fun synchronizeViews(
+    connection: SQLiteConnection,
+    views: Collection<GeneratedView>
+  ) {
+    if (views.all(GeneratedView::temporary)) return
+    val storedSql = MutableScatterMap<String, String>(views.size)
+    connection
+      .prepare("SELECT name, sql FROM main.sqlite_master WHERE type = 'view'")
+      .use { statement ->
+        while (statement.step()) {
+          storedSql[statement.getText(0)] = statement.getText(1)
+        }
+      }
+    val changedViews = GeneratedViewResolver(views)
+      .resolve(temporary = false)
+      .filter { storedSql[it.viewName] != "CREATE VIEW ${it.namedDefinition()}".trimEnd() }
+    if (changedViews.isNotEmpty()) {
+      inTransaction(connection) {
+        logDebug { "Recreating changed views" }
+        changedViews.forEach {
+          connection.execSQL("DROP VIEW IF EXISTS main.${quoteSqlIdentifier(it.viewName)}")
+          createViewSql(
+            connection = connection,
+            view = it
+          )
+        }
+      }
+    }
+  }
+
   private fun createSchemaViews(
     connection: SQLiteConnection,
     schema: GeneratedSchema,
@@ -121,8 +151,10 @@ object SqlUtil {
       view.temporary -> "CREATE TEMPORARY VIEW"
       else -> "CREATE VIEW"
     }
-    connection.execSQL("$create IF NOT EXISTS ${quoteSqlIdentifier(view.viewName)} AS ${view.definition.sql}")
+    connection.execSQL("$create IF NOT EXISTS ${view.namedDefinition()}")
   }
+
+  private fun GeneratedView.namedDefinition() = "${quoteSqlIdentifier(viewName)} AS ${definition.sql}"
 
   internal fun quoteSqlIdentifier(name: String) = buildString(capacity = name.length + 2) {
     appendQuotedSqlIdentifier(name)
