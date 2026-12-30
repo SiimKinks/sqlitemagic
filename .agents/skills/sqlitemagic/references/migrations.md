@@ -40,6 +40,7 @@ migration does to existing data and to test it.
 | Add a non-null relationship, `@ForeignKey`, `@Unique` or unique-index column | rebuilds the table empty, without copying its rows | add it nullable, or fill it in the script |
 | Make a nullable property non-null | rebuilds the table, NULLs become the SQL default; rows that cannot take a default are deleted | give it `@Column(defaultValue)` (one its decoder accepts for a transformed type), or update the NULLs in the script first |
 | Rename a property | drops the old column, adds the new one; an integer `@Id` keeps its values, unless the table is `WITHOUT_ROWID` | keep the column with `@Column("old_name")` |
+| Change a property's stored type or its transformer's encoding | a new stored type rebuilds the table and copies the old values as they are (a name in an INTEGER column reads as `0`); a new encoding of the same type generates nothing | convert every stored value in the script: `UPDATE book SET status = CASE status WHEN 'DRAFT' THEN 0 WHEN 'PUBLISHED' THEN 1 END` |
 | Rename a class | renames the table when its columns are unchanged; otherwise drop plus create | keep the name with `@Table("old_name")` |
 | Remove a property or class | drops the column (rebuild) or table | confirm the data is no longer needed |
 | Change a view query | recreates the view | nothing |
@@ -83,7 +84,10 @@ Other variants' release tasks fail while migration testing is on (the default in
 - The upgrade's transaction wraps every script: lines with `BEGIN`, `COMMIT`, `END` or `ROLLBACK` fail it, while
   `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` work.
 - Put data fixes where they apply: `UPDATE … SET column = … WHERE column IS NULL` before the rebuild statements that
-  would delete or default those rows, backfills after the column exists.
+  would delete or default those rows, backfills after the column exists. Debug migrations do not include these fixes:
+  clear the debug app's data.
+- A release that changes only data gets no generated script: after raising the version, create `<version>.sql` where
+  the generated one would be, then run `migrate<Variant>Db`, which keeps and records it.
 - Declare triggers with `TRIGGER` and register them on the builder ([triggers.md](triggers.md)), not in scripts. They
   need no migration and do not run while scripts do. The builder must keep registering them.
 - Models cannot declare virtual tables other than full-text indexes, and release scripts run only on upgrades, never on

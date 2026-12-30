@@ -52,7 +52,9 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 
 - [ ] Non-null properties wherever a value is required; nullable only for real absence.
 - [ ] Auto-increment IDs are `@Id val id: Long? = null`; client-assigned IDs say `autoIncrement = false`.
-- [ ] Enums and other custom types have one transformer pair; enums are stored by name or explicit code.
+- [ ] Enums and other custom types have one transformer pair; new enums are stored as an explicitly assigned `Int`,
+  never by `ordinal`; changing the stored form, removing a constant or renaming one stored by `name` comes with an
+  `UPDATE` in the release script.
 - [ ] `@ForeignKey` on every relationship and ID column that must not dangle, with the `onDelete` action the feature
   needs; relationship cycles broken with `handleRecursively = false` (the referenced row is then written first).
 - [ ] The columns of every foreign key lead an index; indexes on columns that frequent queries filter and sort by; no

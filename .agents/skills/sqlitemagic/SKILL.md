@@ -106,17 +106,20 @@ data class Book(
   @ForeignKey(onDelete = CASCADE)
   val author: Author,
   val editor: Author? = null,
-  @Column(defaultValue = "'DRAFT'")
+  @Column(defaultValue = "0")
   val status: BookStatus = BookStatus.DRAFT
 )
 
-enum class BookStatus { DRAFT, PUBLISHED }
+enum class BookStatus(val code: Int) {
+  DRAFT(0),
+  PUBLISHED(1)
+}
 
 @ObjectToDbValue
-fun bookStatusToDb(value: BookStatus): String = value.name
+fun bookStatusToDb(value: BookStatus): Int = value.code
 
 @DbValueToObject
-fun bookStatusFromDb(value: String): BookStatus = BookStatus.valueOf(value)
+fun bookStatusFromDb(value: Int): BookStatus = BookStatus.entries.first { it.code == value }
 ```
 
 `Book` reaches `Author` along two relationships, `author` and `editor`, so a query over `BOOK` that uses `AUTHOR.NAME`
@@ -126,8 +129,8 @@ must join the path it means; [queries.md](references/queries.md#joins-and-aliase
 
 1. **Model with Kotlin types.** Data classes with `val`s; `@Id val id: Long? = null` for generated row IDs; non-null
    wherever the value is required; Kotlin default values for new objects; a related `@Table` object instead of a raw
-   foreign key; `@Embedded` for value objects; one transformer pair per custom type (enums stored by name, not
-   ordinal). See [models.md](references/models.md).
+   foreign key; `@Embedded` for value objects; one transformer pair per custom type (enums stored as an
+   explicitly assigned `Int`, not the ordinal). See [models.md](references/models.md).
 2. **Keep queries next to their model.** Put reusable queries in the model's companion object or a repository as
    functions or properties that *return the query*, not its result, so each caller picks `execute()`, `observe()`,
    `takeFirst()` or `count()`:

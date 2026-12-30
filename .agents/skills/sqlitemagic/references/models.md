@@ -92,10 +92,9 @@ data class Author(
   ```
 
 - A non-null transformed property needs a `defaultValue` its decoder accepts, such as
-  `@Column(defaultValue = "'DRAFT'")` for `BookStatus`: the implicit default is the storage type's (such as `''` or
-  `0`), and
-  existing rows that a migration fills with it fail to decode (`BookStatus.valueOf("")` throws) on every read. The
-  build warns when a migration does this.
+  `@Column(defaultValue = "0")` for `BookStatus`. The implicit default is the storage type's (such as `''` or `0`).
+  When the decoder rejects it, existing rows that a migration fills with it throw on every read. The build warns when
+  a migration fills a transformed column with its implicit default.
 
 - A required relationship or other foreign key column, a `@Unique` column and a column of a unique index have no
   implicit default: adding one to an existing table makes the migration delete that table's rows. Add such a column as
@@ -125,13 +124,16 @@ Enums, dates, value classes and wrappers need a transformer: a pair of functions
 `@DbValueToObject`, top-level or in an `object`/companion object, not private, suspending or extensions:
 
 ```kotlin
-enum class BookStatus { DRAFT, PUBLISHED }
+enum class BookStatus(val code: Int) {
+  DRAFT(0),
+  PUBLISHED(1)
+}
 
 @ObjectToDbValue
-fun bookStatusToDb(value: BookStatus): String = value.name
+fun bookStatusToDb(value: BookStatus): Int = value.code
 
 @DbValueToObject
-fun bookStatusFromDb(value: String): BookStatus = BookStatus.valueOf(value)
+fun bookStatusFromDb(value: Int): BookStatus = BookStatus.entries.first { it.code == value }
 
 @JvmInline
 value class Isbn(val value: String)
@@ -145,8 +147,14 @@ fun isbnFromDb(value: String): Isbn = Isbn(value)
 
 - One transformer pair per Kotlin type, used everywhere that type appears: columns, IDs, comparisons, `SET` values,
   parameters. The transformed type cannot itself be a built-in type or a `@Table` model.
-- Store enums by `name` (stable under reordering) or by an explicit code, never by `ordinal`. Store instants as epoch
-  milliseconds (`Long`), so they sort and compare in SQL.
+- Store enums as an explicitly assigned `Int`, never by `ordinal`: reordering the constants would change what stored
+  rows mean. Never change a number that rows already store or reuse one of a removed constant. Set `defaultValue` to
+  the number existing rows should get when the column is added, ideally `0`, the implicit SQL default.
+- Keep the stored form of an enum that a released app already stores. Changing it, removing a constant or renaming one
+  stored by `name` leaves the old values in existing rows, which then throw or read as the wrong constant. The
+  generated migration does not convert them: update them in the release script
+  ([migrations.md](migrations.md#changing-models-safely)), and any `defaultValue` that holds an old value.
+- Store instants as epoch milliseconds (`Long`), so they sort and compare in SQL.
 - The storage type decides SQL behavior: ordering, `LIKE`, arithmetic and aggregates work on the stored value.
 - A transformer is not called for SQL NULL of a nullable property unless its decoder parameter is nullable; write the
   pair non-null unless NULL needs a decoded value. An encoder must not return NULL for a non-null property: SQLite
@@ -173,7 +181,7 @@ data class Book(
   @ForeignKey(onDelete = CASCADE)
   val author: Author,
   val editor: Author? = null,
-  @Column(defaultValue = "'DRAFT'")
+  @Column(defaultValue = "0")
   val status: BookStatus = BookStatus.DRAFT
 )
 ```
