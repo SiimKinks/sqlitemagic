@@ -23,13 +23,13 @@ version.
 dependencies {
   // the device's SQLite
   implementation("com.siimkinks.sqlitemagic:sqlitemagic-framework-driver:<plugin version>")
-  // or a SQLite shipped with the app
-  implementation("androidx.sqlite:sqlite-bundled:<androidx.sqlite version>")
+  // Alternative driver instead of the framework dependency
+  // implementation("androidx.sqlite:sqlite-bundled:<androidx.sqlite version>")
 
-  // where code observes or runs queries reactively, one or more of
+  // Keep the existing reactive library. This example uses RxJava 2.
   implementation("com.siimkinks.sqlitemagic:sqlitemagic-rxjava2:<plugin version>")
-  implementation("com.siimkinks.sqlitemagic:sqlitemagic-rxjava3:<plugin version>")
-  implementation("com.siimkinks.sqlitemagic:sqlitemagic-coroutines:<plugin version>")
+  // implementation("com.siimkinks.sqlitemagic:sqlitemagic-rxjava3:<plugin version>")
+  // implementation("com.siimkinks.sqlitemagic:sqlitemagic-coroutines:<plugin version>")
 }
 ```
 
@@ -37,37 +37,27 @@ dependencies {
   their own: the runtime brings `androidx.sqlite` for the generated code; a JVM test driver such as
   `androidx.sqlite:sqlite-bundled-jvm` keeps its own version.
 - Remove `androidx.sqlite:sqlite-framework`, which only served `sqliteFactory(…)`.
-- The Gradle plugin needs Gradle 9.1 and KSP 2.3.14, or newer. The rest of the toolchain is the one 2.0 needed: minimum
-  Android API 24 and a Kotlin compiler that reads Kotlin 2.4 metadata.
+- The build needs Java 21, Gradle 9.1 and KSP 2.3.14, or newer. Use Android API 24 or newer
+  and a Kotlin compiler that reads Kotlin 2.4 metadata.
 - The adapters bring neither RxJava nor coroutines: a module that uses their types keeps declaring RxJava or
   `kotlinx-coroutines-core`, as before. A module that declared RxJava only for the runtime's signatures can drop it.
 
 ## Choose a driver
 
-The database runs on an androidx `SQLiteDriver` instead of a SupportSQLite helper factory:
+Replace `.sqliteFactory(FrameworkSQLiteOpenHelperFactory())` with `.driver(FrameworkSQLiteDriver())`.
+Remove the old factory import.
 
 ```kotlin
-// legacy
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-
-SqliteMagic.builder(app)
-    .database(SqliteMagicDatabase())
-    .sqliteFactory(FrameworkSQLiteOpenHelperFactory())
-    .openDefaultConnection()
-
-// new: the device's SQLite, as before
 import com.siimkinks.sqlitemagic.framework.FrameworkSQLiteDriver
 
 SqliteMagic.builder(app)
-    .database(SqliteMagicDatabase())
-    .driver(FrameworkSQLiteDriver())
-    .openDefaultConnection()
-
-// or a SQLite shipped with the app
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-
-    .driver(BundledSQLiteDriver())
+  .database(SqliteMagicDatabase())
+  .driver(FrameworkSQLiteDriver())
+  .openDefaultConnection()
 ```
+
+For bundled SQLite, import `androidx.sqlite.driver.bundled.BundledSQLiteDriver` and use
+`.driver(BundledSQLiteDriver())` instead.
 
 - Default to `FrameworkSQLiteDriver` for a mechanical upgrade: it runs the same SQLite as legacy, with Android's typed
   `SQLiteException` subclasses, the `LOCALIZED` and `UNICODE` collations, ICU case folding in `lower`, `upper` and
@@ -116,12 +106,12 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 - A transaction started with `newTransaction()` or `inTransaction {}` belongs to its thread. Reading a reactive query
   on that thread (collecting it, `runQueryOnce()`, `Query.run()`, a raw SELECT's `await()`) fails with
   `IllegalStateException`; use `execute()` inside the transaction.
-- The transaction behavior changes are in [behavior.md](behavior.md#smaller-behavior-changes).
+- The transaction behavior changes are in [runtime.md](runtime.md#transactions).
 
 ## Connection behavior
 
-File databases now use WAL with one writer and up to four reader connections. The changes this makes are
-[behavior items](behavior.md#smaller-behavior-changes); the builder options that tune them are:
+File databases now use WAL with one writer and up to four readers. Review
+[connection changes](runtime.md#drivers-and-connections) before tuning these settings.
 
 - `readerConnections(count)`: `0` runs every statement on one connection and leaves the journal mode to
   `configureConnection`.

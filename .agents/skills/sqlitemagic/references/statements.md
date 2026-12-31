@@ -1,7 +1,7 @@
-# INSERT, UPDATE, DELETE and raw SQL
+# INSERT, UPDATE and DELETE
 
-Statements that insert rows of chosen columns or change rows chosen by a condition, and whole raw SQL for what the DSL
-does not express. Saving whole objects is in [entity-operations.md](entity-operations.md).
+For whole objects see [entity operations](entity-operations.md). For raw statements and features without a DSL
+see [raw SQL](raw-sql.md).
 
 ## Contents
 
@@ -10,9 +10,6 @@ does not express. Saving whole objects is in [entity-operations.md](entity-opera
 - [UPDATE](#update)
 - [DELETE](#delete)
 - [Statement terminals](#statement-terminals)
-- [Raw SELECT](#raw-select)
-- [Raw INSERT, UPDATE and DELETE](#raw-insert-update-and-delete)
-- [What has no DSL](#what-has-no-dsl)
 
 ## INSERT
 
@@ -262,7 +259,7 @@ DELETE
 ```
 
 `DELETE FROM BOOK` without `WHERE` deletes every row. Rows that reference a deleted row follow
-their `@ForeignKey(onDelete = …)` ([models.md](models.md#foreign-keys)).
+their `@ForeignKey(onDelete = …)` ([relationships.md](relationships.md#foreign-keys)).
 
 ## Statement terminals
 
@@ -282,83 +279,3 @@ their `@ForeignKey(onDelete = …)` ([models.md](models.md#foreign-keys)).
 - One statement that changes many rows beats a loop of entity operations: one round trip, one notification.
 - A statement with list rows is prepared for each run, since every list size is its own SQL; other statements reuse
   the connection's prepared statement.
-
-## Raw SELECT
-
-For SQL the DSL cannot express (recursive CTEs, `PRAGMA`, SQLite features newer than the DSL), run
-the whole statement raw, bind its arguments and declare what it reads:
-
-```kotlin
-data class TitleMatch(val id: Long, val title: String)
-
-val matches: List<TitleMatch> = SELECT
-  .RAW("SELECT id, title FROM book WHERE title LIKE ? ESCAPE '!' ORDER BY title", "${prefix.escapeLike()}%")
-  .observes(BOOK)
-  .readAs(SqlType.LONG, SqlType.STRING)
-  .mapTo(::TitleMatch)
-  .execute()
-
-val pages: Long? = SELECT.RAW("SELECT max(pages) FROM book")
-  .readAs(SqlType.LONG.nullable)
-  .takeFirst()
-  .execute()
-
-val columns = SELECT.RAW("PRAGMA table_info(book)").useRows { rows ->
-  buildList {
-    while (rows.step()) {
-      add(rows.read(1, SqlType.STRING))
-    }
-  }
-}
-```
-
-- `SELECT.RAW(sql, args…)` binds the arguments to `?` in order as native values; infix `SELECT RAW "…"` is for text
-  without arguments.
-- `.observes(TABLE, …)` declares the tables it reads: then `observe()` is a live stream like a typed query's. Without
-  it, `observe()` runs once (`Single`/`Maybe`, or the coroutine `await()`). Raw text that reads no tables declares
-  none.
-- `readAs(type)` reads one column, `readAs(a, b, …)` up to nine columns as `Row2`…`Row9`, by position. A field can
-  lend its reader and nullness: `readAs(BOOK.STATUS)`. Each execution checks that the column count matches. Then
-  `mapTo(::Dto)`, `execute()`, `takeFirst()`, `useRows`, `compile()`, `observe()`.
-- Without `readAs`, read rows inside `useRows { rows -> }`: `rows.step()` advances (forward only),
-  `rows.read(index, SqlType.X)`, `rows.isNull(index)`, `rows.columnType(index)`, `rows.columnCount`,
-  `rows.columnName(index)`. Rows exist only inside the block.
-- A connection keeps the columns of `*` that it first prepared: name the columns of a table altered at runtime.
-- Raw SQL names tables and columns itself. Interpolate generated fields for typo-proof names only in typed raw
-  fragments ([expressions.md](expressions.md#raw-fragments-and-functions)); in whole raw statements write plain SQL.
-- Reading a view through raw SQL quotes its dotted column names: `SELECT "author.name" FROM book_card`
-  ([views.md](views.md#columns-and-names)).
-
-## Raw INSERT, UPDATE and DELETE
-
-```kotlin
-INSERT.RAW("INSERT INTO book (title, pages, author) VALUES (?, ?, ?)", "Dune", 412, authorId)
-  .notifies(BOOK)
-  .execute()
-
-UPDATE.RAW("UPDATE book SET pages = pages + ? WHERE author = ?", 10, authorId)
-  .notifies(BOOK)
-  .execute()
-
-DELETE.RAW("DELETE FROM book WHERE author = ? AND pages < ?", authorId, 10)
-  .notifies(BOOK)
-  .execute()
-```
-
-- `.notifies(TABLE, …)` names the generated tables the statement changes; undeclared changes notify nothing. Tables
-  that `ON DELETE CASCADE` or registered [triggers](triggers.md) reach from them are added, whatever the statement
-  does. Tables without generated code cannot be observed.
-- A conflict clause goes into the text (`UPDATE OR IGNORE …`).
-- Terminals as for typed statements: `execute()`, `compile()`, `usingConnection`, `await()`, `observe()`.
-
-## What has no DSL
-
-| Need | Use |
-| --- | --- |
-| `RETURNING` | read back with a query; the new row's ID with `readRowId()` |
-| UPSERT on a partial index or an expression (`ON CONFLICT (x) WHERE …`) | raw INSERT |
-| Recursive CTE, reading a `PRAGMA` | raw SELECT |
-| `ATTACH`, setting a `PRAGMA` | `configureConnection`, which runs on every connection; a raw statement reaches one connection only |
-| DDL (tables, indexes, triggers) | models and annotations; full-text indexes with `@FullTextIndex` ([full-text-search.md](full-text-search.md)); triggers with `TRIGGER` ([triggers.md](triggers.md)); other virtual tables are not supported ([migrations.md](migrations.md)) |
-| Full-text index commands | `ARTICLE_FTS.rebuild()`, `optimize()` and `integrityCheck()` ([full-text-search.md](full-text-search.md#search)); other commands, such as FTS5's `'automerge'`, as raw INSERT into the index. Settings are stored in the index, so a migration that recreates it drops them, with a build warning to re-apply them. Weigh columns with `BM25` in `ORDER_BY` instead of the `'rank'` setting, which changes what `RANK` returns |
-| `UPDATE … FROM`, `NULLS FIRST/LAST`, named windows | subqueries, `CASE` in `ORDER_BY`, or raw SQL |

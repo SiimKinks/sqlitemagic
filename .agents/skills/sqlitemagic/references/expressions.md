@@ -1,7 +1,7 @@
 # Expressions
 
-Values, predicates, NULL, arithmetic, aggregates, windows, conditionals, text helpers, CAST, row values, raw fragments
-and declared functions. Examples use the schema in [SKILL.md](../SKILL.md#example-schema).
+Examples use the [example schema](../SKILL.md#example-schema). See [raw SQL](raw-sql.md) for fragments and
+custom functions.
 
 ## Contents
 
@@ -15,7 +15,6 @@ and declared functions. Examples use the schema in [SKILL.md](../SKILL.md#exampl
 - [Conditionals](#conditionals)
 - [Text, CAST and collation](#text-cast-and-collation)
 - [Row values](#row-values)
-- [Raw fragments and functions](#raw-fragments-and-functions)
 
 ## Types of expressions
 
@@ -127,7 +126,7 @@ val exactHalf = CAST(BOOK.PAGES AS REAL) / 2.0    // Number?: REAL division
 | --- | --- |
 | `COUNT()`, `COUNT(x)`, `COUNT(DISTINCT(x))` | `Long`, never NULL (`COUNT(x)` skips NULLs) |
 | `SUM(x)` | `Number?`: NULL for no rows, exact integers, throws on integer overflow |
-| `TOTAL(x)` | `Double?`: `0.0` for no rows, never overflows |
+| `TOTAL(x)` | `Double?`: `0.0` for no non-NULL inputs, no integer overflow |
 | `AVG(x)` | `Double?` |
 | `MIN(x)`, `MAX(x)` | `x`'s type, nullable |
 | `GROUP_CONCAT(x)`, `GROUP_CONCAT(x, ", ")`, `GROUP_CONCAT(DISTINCT(x))` | `String?` |
@@ -143,7 +142,8 @@ val longCount = COUNT() FILTER_WHERE (BOOK.PAGES GREATER_THAN 500)
 
 - Aggregates go in `COLUMNS`, `HAVING` and `ORDER_BY`; without `GROUP_BY` they reduce the whole result to one row.
   SQLite reports misuse elsewhere.
-- Use `SUM` when exact integer totals matter and handle `null`; use `TOTAL` for a never-null floating sum.
+- Use `SUM` when exact integer totals matter and handle `null`; `TOTAL` returns `0.0` for empty input.
+  It can still return NULL when extreme values of opposite signs make the result indeterminate.
 - `FILTER_WHERE (predicate)` restricts one aggregate's rows (SQLite 3.30: bundled driver or API 31+); a `CASE` inside
   the aggregate works on every version.
 - Aggregate results compare with host values: `HAVING (COUNT() GREATER_THAN 3L)`.
@@ -224,42 +224,3 @@ val statusLabel = CASE(BOOK.STATUS)
 `row(a, b, …)` compares tuples in one predicate (SQLite 3.15: bundled driver or API 26+):
 `row(BOOK.TITLE, BOOK.ID) GREATER_THAN row(lastTitle, lastId)`. Elements are expressions or native host values;
 custom types go through `asValue()`.
-
-## Raw fragments and functions
-
-When the DSL lacks a construct, write a raw fragment with its result type and bound arguments:
-
-```kotlin
-val recent = "${BOOK.ID} > (SELECT max(id) - ? FROM book)".expr(SqlType.BOOLEAN, 100L)
-  .observes(BOOK)
-
-val ROUND = scalarFunction("round").readAs(SqlType.DOUBLE.nullable)
-val averageRounded = ROUND(AVG(BOOK.PAGES), 1)
-
-val INSTR = scalarFunction("instr").readAs(SqlType.LONG.nullable)
-val hasColon = INSTR(BOOK.TITLE, ":") GREATER_THAN 0L
-```
-
-- `"sql".expr(SqlType.X, args…)`: the text is used as an operand, parenthesized; `?` placeholders bind the arguments
-  in order (native values: `10L`, not `"10"`). `SqlType` gives the result: `BOOLEAN` for predicates, `LONG`, `INT`,
-  `STRING`, `DOUBLE`, `BYTE_ARRAY`, `NUMBER` (read-only, `Long` or `Double` per value), generated
-  `SqlType.<TRANSFORMED>`, and `.nullable` of each.
-- Interpolating a generated field renders its quoted, qualified name (`"${BOOK.TITLE}"` → `"book"."title"`, or the
-  alias of an aliased occurrence). A computed expression without values renders as a parenthesized operand
-  (`"${BOOK.ID + BOOK.AUTHOR} * 2"` → `("book"."id" + "book"."author") * 2`); its tables are not observed, so declare
-  an interpolated subquery's with `.observes(…)`. An expression holding values or parameters renders `{…}` after its
-  SQL (`("book"."id" + ?) {value}`), which SQLite rejects when prepared; pass it as a typed operand or bind the values
-  as raw arguments instead. Never interpolate values.
-- An interpolated subquery renders on its own: it has no automatic joins, so a field of a table it does not join refers
-  to the enclosing query; join explicitly. To read a common table expression from it, name it with `query AS "name"`.
-  An alias does not name it, and without a name the text fails with `no such table: {cte1}`.
-- `row[expression]` of an unselected expression fails naming it with the same text:
-  `("book"."id" + ?) {value} was not selected`. Bound values are never written out.
-- A raw fragment is assumed to read only the query's own tables. Declare others with `.observes(TABLE, …)` so observed
-  queries re-run when they change.
-- `scalarFunction(name).readAs(type)` declares an SQLite built-in the DSL does not wrap (`round`, `instr`, `date`,
-  `strftime`, `json_extract`, `random`, …) or a function the driver registers; call it like a function with
-  expressions or host values. Declare it once as a top-level or object property. `.observes(…)` declares tables the
-  function reads.
-- Prefer a typed expression whenever one exists: raw text is not checked, and SQLite reports its mistakes only when
-  the statement is prepared.

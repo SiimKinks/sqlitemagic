@@ -1,7 +1,7 @@
 # Changes that compile but behave differently
 
-Walk this list for every migrated query and for code around entity operations, transactions, views, migrations and
-loggers. Each item says how to find affected code and what to do.
+Check each migrated query, including calls whose spelling did not change.
+Also review [runtime and schema changes](runtime.md) for writes, transactions, observation and migrations.
 
 ## Contents
 
@@ -21,9 +21,6 @@ loggers. Each item says how to find affected code and what to do.
 - [Compounds type by the left arm](#compounds-type-by-the-left-arm)
 - [View columns have qualified names](#view-columns-have-qualified-names)
 - [Subqueries and views reject repeated column names](#subqueries-and-views-reject-repeated-column-names)
-- [Entity operations throw SQLite's exceptions](#entity-operations-throw-sqlites-exceptions)
-- [The schema follows Kotlin nullability](#the-schema-follows-kotlin-nullability)
-- [Smaller behavior changes](#smaller-behavior-changes)
 
 ## Queries are immutable
 
@@ -236,83 +233,3 @@ ported to `BOOK` and `BOOK.TITLE`, exports `book.title` twice; so does `BOOK.all
 
 - Find: subqueries and view definitions that select a table's block or `all()` beside one of its fields.
 - Do: alias one of the two (`BOOK.TITLE AS "title"`) and point its `@ViewColumn` key at the alias.
-
-## Entity operations throw SQLite's exceptions
-
-`insert()` and `persist()` wrapped SQLite errors in `OperationFailedException`, and a bulk insert or persist conflict
-returned `false`. Now single and bulk insert, persist, update and delete throw the driver's exception as it is, roll
-back bulk work, and `observe()` emits it. The exception is an `android.database.SQLException`: `FrameworkSQLiteDriver`
-throws Android's typed subclasses such as `SQLiteConstraintException`, while `BundledSQLiteDriver` throws a plain
-`SQLException` with SQLite's result code in the message.
-
-- `OperationFailedException` remains only for outcomes SQLite completes without an error: an `update().observe()` that
-  changed no row, an insert that wrote no row under a non-ignoring conflict algorithm, a skipped relationship write and
-  a relationship that resolved to a NULL ID. `CONFLICT_IGNORE` results are unchanged.
-- An entity `observe()` resolves the default connection when subscribed, not when `observe()` is called; a `Single`
-  built before setup no longer throws at the call.
-- Each failing terminal logs one `Operation failed` error; entity transactions no longer log
-  `Error while executing db transaction`.
-- Find: `catch (… OperationFailedException …)`, `onError` handlers matching it, and uses of a bulk insert/persist
-  `Boolean` result.
-- Do: catch `android.database.SQLException`, which every driver throws, and treat a bulk conflict as an exception,
-  not `false`. Catching `SQLiteConstraintException` matches only on `FrameworkSQLiteDriver`.
-
-## The schema follows Kotlin nullability
-
-Legacy created every column without `NOT NULL`, so a NULL written by raw SQL or another writer could sit in a column
-of a non-null property, where generated readers read `0`/`false` or failed. Columns of non-null properties are now
-`NOT NULL` (a relationship by its own property; values inside a nullable embedded value stay nullable), whatever their
-`@ObjectToDbValue` function returns, and the next generated migration rebuilds each affected table once. The rebuild
-fills an existing NULL with the column's default (`''`, `0`, `0.0`, `false`, an empty blob or `@Column(defaultValue)`),
-so a NULL that an encoder stored for a real value reads back as the decoded default. A required relationship, a unique
-column, a column of a unique index and one with a `@ForeignKey` have no default, so the rebuild leaves out the rows
-that hold NULL there (`INSERT INTO … SELECT … WHERE … IS NOT NULL`) and their `ON DELETE CASCADE` dependents. A new
-non-null column without a default has no value for existing rows, so its migration recreates the table empty. Afterwards
-SQLite rejects a NULL written to such a column, including one an encoder returns for a non-null property. Selected
-values keep the property's type, as legacy typed them.
-
-- Find: raw SQL or other writers that store NULL in columns of non-null properties, `@ObjectToDbValue` functions that
-  can return null for a non-null value, and the "Migration deletes …" warnings that `preview<Variant>DbMigration`
-  prints.
-- Do: declare the property nullable where NULL is meant, or have the encoder return a non-null value; where stored
-  NULLs need another value than the default or their rows must survive, replace those values in the release's
-  migration SQL before the rebuild statements; where a warning names data that must survive, give the
-  new column a default, make it nullable or edit the rebuild; release the new database version as
-  [database-upgrade.md](database-upgrade.md#release-the-upgrade) describes.
-
-## Smaller behavior changes
-
-| Change | Action |
-| --- | --- |
-| Every non-zero stored Boolean reads `true` (legacy generated readers read only 1 as `true`) | none for data the library wrote; store 0 for false |
-| A required scalar read of SQL NULL throws `android.database.SQLException`; legacy scalar reads returned `0`, `0.0` or `null` | select or read nullable where NULL is possible |
-| A failed UPDATE/DELETE that reached SQLite notifies its table, so observers re-run | none |
-| A bulk entity write, an entity delete or a write of an entity with recursively handled relationships that fails, is ignored or applies nothing inside a caller's transaction no longer makes that transaction roll back; a bulk or recursive write undoes only its own changes in a savepoint, a delete runs without one, and legacy rolled the whole transaction back | after catching the failure or checking the result, end the transaction without `markSuccessful()` when it must roll back |
-| A bulk entity write or a write of an entity with recursively handled relationships after the caller's `markSuccessful()` runs instead of throwing `IllegalStateException`, as a single write already did | don't write between `markSuccessful()` and `end()` |
-| After a statement makes SQLite roll back the whole transaction, such as a `CONFLICT_ROLLBACK` conflict or a trigger's `RAISE(ROLLBACK)`, later statements and nested transactions in it throw `IllegalStateException`; legacy ran later statements outside the transaction, each committing on its own | after catching such a failure, end the transaction instead of continuing it |
-| An entity read of a nullable property passes SQL NULL to a `@DbValueToObject` function that accepts NULL, as column selections do; legacy read null without calling it | return null from the decoder for NULL where the property should read null |
-| Observed queries combine changes made during an emission into one further emission; a write inside an emission emits after that emission returns | don't count emissions as writes; each emission reads the current data |
-| Observing a query on a closed connection completes without emitting; its `Single` results (`runQueryOnce()`, `runQueryOnceOrDefault()`, `observe()` of a raw SELECT without declared tables) fail with `NoSuchElementException` | observe only open connections |
-| `count()` skips joins that only an entity read needs; its observer re-runs only for tables that can change the count | none |
-| Without `scheduleRxQueriesOn`, observed queries look up `Schedulers.io()` when subscribed, so an `RxJavaPlugins` io handler set after setup applies | none |
-| Values inside view definitions render as SQL literals; legacy failed view creation with bound arguments | drop `asColumn` workarounds |
-| `Float`/`Double` NaN is rejected with `IllegalArgumentException` when encoded | handle NaN before building SQL values |
-| A read during another thread's transaction returns the last committed data instead of waiting for the transaction (WAL with reader connections) | read inside the transaction, on its thread, to see its changes |
-| WAL runs with `PRAGMA synchronous = NORMAL`: a transaction committed just before a power loss or system crash can be rolled back; committed data can sit in the `-wal` file | `PRAGMA synchronous = FULL` in `configureConnection` where needed; copy and back up the `-wal` and `-shm` files with the database ([database-upgrade](database-upgrade.md#files-on-disk)) |
-| On `BundledSQLiteDriver`, `lower`, `upper` and `LIKE` fold only ASCII, and the `LOCALIZED` and `UNICODE` collations and Android functions such as `PHONE_NUMBERS_EQUAL` are missing | keep `FrameworkSQLiteDriver` where raw SQL needs them ([setup](setup.md#choose-a-driver)) |
-| Errors are the driver's: `FrameworkSQLiteDriver` keeps Android's typed `SQLiteException` subclasses; `BundledSQLiteDriver` throws `SQLException` with the result code in the message | catch `SQLException` |
-| A corrupt database throws and keeps its files; legacy deleted the database and created it again | handle the exception where a fresh database is acceptable |
-| On `FrameworkSQLiteDriver` before API 28, a row larger than the cursor window (about 2 MB) fails with `SQLiteException`; legacy read its values as NULL | keep rows below 2 MB on the framework driver, or use the bundled driver |
-| On `FrameworkSQLiteDriver`, each connection takes the default locale when it opens: after a locale change while the app runs, connections that open later sort `LOCALIZED` text by the new locale and earlier ones by the old locale | don't rely on `LOCALIZED` order right after a locale change; restart the app to apply the locale |
-| A statement waiting longer than `connectionPoolTimeout` (30 s) for a connection held by other threads throws `SQLException` | keep transactions short, or raise the timeout |
-| An empty `IN` list renders `IN ()` instead of a bound `'0'` | none; results are the same |
-| `takeFirst()` keeps explicit `LIMIT`/`OFFSET`; `LIMIT(0).takeFirst()` returns null | none |
-| `REPLACE`, `TRIM`, `FORMAT` and `GROUP_CONCAT` arguments bind as `?` (literals only in views) | update tests asserting SQL text |
-| Generated SQL quotes identifiers and qualifies tables (`"main"."book"`) | update tests asserting SQL text |
-| `x AS ""` renders `AS ""`, a column named `""` (legacy dropped the alias) | drop empty aliases |
-| Raw `UPDATE.RAW`/`DELETE.RAW` notify only tables declared with `notifies(…)` and the tables that foreign key actions and registered triggers reach from them | declare tables observed elsewhere |
-| The default downgrade drops the newer version's views as well as tables | none |
-| Migration scripts run inside the upgrade's transaction, so a script line with `COMMIT`, `END` or `ROLLBACK` fails the upgrade before it runs and SQLite fails a `BEGIN` line; `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` still work | delete `BEGIN`, `COMMIT`, `END` and `ROLLBACK` lines from hand-written scripts |
-| With migration testing disabled, `migrate<Variant>Db` publishes the release under the `@Database` version instead of one above the latest release, and fails when that version is already released | raise `@Database(version)` before running it |
-| Query execution time is no longer logged | time queries in the caller if needed |
-| Entity result singletons (`EntityInsertResult.Ignored`, …) are data objects (`toString()` is `Ignored`) | none unless code parsed the old text |

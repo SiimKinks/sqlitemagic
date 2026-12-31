@@ -1,114 +1,101 @@
 ---
 name: sqlitemagic-upgrade
 description: >-
-  Upgrade an Android app or library from SqliteMagic 2.x or 0.x to SqliteMagic 3: dependencies and setup
-  (sqliteFactory → driver(...), the framework or bundled driver, the RxJava and coroutines adapters), porting
-  legacy queries (Select.from, Update.table, Delete.from, is/greaterThan, @ViewQuery) to the SQL-first DSL,
-  changes that still compile but alter results, exceptions or transactions, and the first 3.x release of installed
-  databases. Use when upgrading any code on SqliteMagic 2.x or 0.x, or fixing compile errors and behavior differences
-  after the upgrade, even if the request only says "bump SqliteMagic" or "update the queries". Not for later schema
-  migrations of an app already on 3.x (use sqlitemagic), nor for changing or testing SqliteMagic itself.
+  Port Android apps and libraries from SqliteMagic 2.x or 0.x to 3.x. Use for dependency bumps, sqliteFactory,
+  legacy Select.from, Update.table, Delete.from or @ViewQuery code, post-upgrade compile errors, behavior changes
+  and the first release for installed databases. Use sqlitemagic for routine work and later schema changes on 3.x.
+  Also use when a request only says "bump SqliteMagic" or "update the queries" in a legacy project.
+  Excludes development of SqliteMagic itself.
 ---
 
-# Upgrading to SqliteMagic 3
+# Upgrade to SqliteMagic 3
 
-Port an app written against SqliteMagic 2.x (or 0.x) to SqliteMagic 3, which rewrites the query DSL, runs the database
-on an androidx `SQLiteDriver`, moves reactive support into adapters and makes the schema follow Kotlin nullability.
-Most changes are spelling the compiler finds; the costly ones compile and then return different values, throw
-different exceptions, run different SQL or change the installed database. Treat an upgrade as done only after every
-kind is handled.
+A clean build catches API changes. Queries can still return different rows, transactions can commit different
+writes and migrations can delete data. Check each of these separately.
 
-## Know the sources
+## Inventory before editing
 
-The steps below point to `setup.md`, `behavior.md` and `database-upgrade.md` where they apply. For step 2, read the
-spelling reference a file needs, not all of them up front:
+Record the current library and database versions, shipped variants, driver or custom helper, reactive library
+and source sets. Include tests, Java callers, migration assets, backup rules and code that copies database files.
 
-- [references/queries.md](references/queries.md): imports, construction order, entity and column selections,
-  ordering, joins, subqueries and compounds. Every file that builds a query needs it.
-- [references/expressions.md](references/expressions.md): values, raw SQL fragments, predicates, aggregates, text
-  helpers and arithmetic.
-- [references/statements-and-types.md](references/statements-and-types.md): whole raw SQL, UPDATE/DELETE, views,
-  compiled plans and declared types, reading rows without `Cursor`, `Logger`, generated code and removed API.
-- In the [SqliteMagic repository](https://github.com/SiimKinks/sqlitemagic), the
-  [README](https://github.com/SiimKinks/sqlitemagic/blob/3.x/README.md) documents 3.x setup and release
-  migrations, the legacy sources are at tag `2.0.0` (`git show 2.0.0:<path>`), and
-  `git diff 2.0.0 3.1.0 -- sqlitemagic-sample` is a worked upgrade of a real app, which also adds full-text search to
-  the sample.
-- Code on 2.x needs only this skill's references and the 3.x entries of the
-  [changelog](https://github.com/SiimKinks/sqlitemagic/blob/3.x/CHANGELOG.md). Code on an older 0.x release also
-  needs its 2.0.0 entries, such as the move to the KSP processor and the raised minimum API.
+Run these commands from the consumer repository. They search tracked files only. Follow wrappers and aliases,
+inspect ignored query results and check untracked sources separately. Search results are a starting point.
 
-## Scope the work
+```bash
+git grep -lE 'sqlitemagic|androidx[.]sqlite|rxjava' -- '*.gradle*' '*.toml' '*.kt' '*.java'
+git grep -nE \
+  -e 'usingConnection|queryDeep|mapTo|readAs|observe|inTransaction|markSuccessful' \
+  -e '[.](count|sum|avg|join|leftJoin|union|unionAll|intersect|except|toCursor)' \
+  -e '(^|[^[:alnum:]_])(SELECT|UPDATE|DELETE|JOIN|LEFT_OUTER_JOIN|WITH_ARGS)([^[:alnum:]_]|$)' \
+  -e 'Select[.]|Update[.]|Delete[.]|@ViewQuery|sqliteFactory|SupportSQLite|onDeleteCascade' \
+  -e 'OperationFailedException|SQLiteConstraintException|newTransaction|scheduleRxQueriesOn' \
+  -e 'asColumn|asRawColumn|[.]expr|toColumn|toTable|inTable|toNotNullable|toExpr|setNullable' \
+  -e 'WITH_CONFLICT_ALGORITHM|`(is|in|as)`|[.](isNot|greater|less|notIn|notLike|glob|notGlob|between|notBetween)' \
+  -e 'OpenHelperFactory|DbDowngrader|MigrationDatabase|BooleanTransformer|logQueryTime|logWarning' \
+  -e 'Cursor|getFromCurrentPosition|QueryObservable|[.]run[(]|Compiled.*(Select|Update|Delete)' \
+  -e 'Query[.]Mapper|OrderingTerm|NotNullable|(Numeric|Boolean|Complex|Function|Raw|Selection)Column' \
+  -e '[.](asc|desc|isNull|isNotNull)[(]|(^|[^[:alnum:]_])Expr([^[:alnum:]_]|$)' \
+  -- '*.kt' '*.java'
+git ls-files '*assets/*.sql' '*backup*.xml' '*extraction*.xml'
+```
 
-1. Upgrade the plugin and every SqliteMagic artifact together and regenerate: generated tables, columns and readers
-   changed with the DSL, so code compiled against old generated sources proves nothing.
-2. Inventory legacy call sites before editing, so nothing hides behind the first wave of compile errors. The query
-   DSL:
+Flag joins, aliases, division, aggregates, counts, nested and compound queries, raw reads of views and entity
+error handlers for the behavior pass. Some of these need no syntax changes.
 
-   ```bash
-   grep -rnE --include='*.kt' --include='*.java' 'Select\.(from|all|column|columns|distinct|raw|count|avg|sum|min|max|groupConcat|concat|lower|upper|length|abs|format|asColumn|asRawColumn)|\b(Update|Delete)\.(table|from|withConflictAlgorithm)|asColumn|\bExpr\b|\.expr\b|WITH_ARGS|WITH_CONFLICT_ALGORITHM|\bJOIN\b|LEFT_OUTER_JOIN|\.(toColumn|toTable|inTable|toNotNullable|toExpr|setNullable|union|unionAll|intersect|except)\(|\.(asc|desc|isNull|isNotNull)\(\)|`(is|in|as)`|\.(isNot|greaterThan|greaterOrEqual|lessThan|lessOrEqual|notIn|notLike|glob|notGlob|between|notBetween)\(|@ViewQuery|Select\.Companion' <source roots>
-   ```
+Read the 3.x [changelog](https://github.com/SiimKinks/sqlitemagic/blob/3.x/CHANGELOG.md). For 0.x, also apply
+the 2.0.0 changes, including KSP and the minimum Android API. In the SqliteMagic repository, inspect legacy code
+with `git show 2.0.0:<path>`. For a worked example, run
+`git diff 2.0.0 3.1.0 -- sqlitemagic-sample`. The diff also adds full-text search.
 
-   Setup, reactive, transaction and type API:
+## 1. Update setup and regenerate
 
-   ```bash
-   grep -rnE --include='*.kt' --include='*.java' 'sqliteFactory|OpenHelperFactory|SupportSQLite|DbDowngrader|toCursor|getFromCurrentPosition|\bCursor\b|scheduleRxQueriesOn|\.observe\(\)|\.run\(\)|(List|SingleItem|Count)QueryObservable|inTransaction|newTransaction|markSuccessful|OperationFailedException|SQLiteConstraintException|BooleanTransformer|logQueryTime|logWarning|Compiled[A-Za-z]*(Select|Update|Delete)|Query\.Mapper|OrderingTerm|\bNotNullable\b|(Numeric|Boolean|Complex|Function|Raw|Selection)Column\b|\bMigrationDatabase\b|onDeleteCascade' <source roots>
-   ```
+Follow [setup](references/setup.md). Upgrade the plugin and all SqliteMagic artifacts together. Regenerate tables,
+columns and readers before porting callers. Keep the existing reactive library and use `FrameworkSQLiteDriver` for
+a standard Android helper. A custom helper needs a compatible driver. Confirm any change of SQLite engine.
 
-   Also list the build files that declare SqliteMagic, `androidx.sqlite` or RxJava, hand-written migration scripts
-   (`src/*/assets/*.sql`), and code that copies or backs up the database file. Expect false positives; the lists scope
-   the work, the compiler confirms it. Note every query that joins, aliases, divides, aggregates, counts, nests a
-   query, compounds, reads a view through raw SQL or catches entity-operation failures: those are the behavior
-   checklist's sites.
-3. The rewritten DSL targets Kotlin. Port Java code that builds queries, and Java `@View` models, to Kotlin rather
-   than writing Java against the new stages; Java table models stay supported if they are public.
+## 2. Port callers
 
-## Upgrade in order
+| Legacy code | Reference |
+| --- | --- |
+| SELECT, joins, ordering, subqueries, compounds, result mapping | [Queries](references/queries.md) |
+| Predicates, values, fragments, aggregates, text and arithmetic | [Expressions](references/expressions.md) |
+| Raw SQL, writes, views, types, Cursor, Logger | [Statements and types](references/statements-and-types.md) |
+| Reactive imports, transaction blocks, connection settings | [Setup](references/setup.md) |
 
-**Step 1, setup.** Follow [setup.md](references/setup.md): dependencies, `driver(…)`, adapter imports, transaction
-blocks. Keep the device's SQLite (`FrameworkSQLiteDriver`) and the project's reactive library unless the user decides
-otherwise.
+- Port Java query builders and Java `@View` models to Kotlin. Public Java table models remain supported.
+- Rewrite calls directly. Avoid compatibility wrappers that hide changed behavior. Prefer inferred types.
+- Keep fluent calls fluent and infix calls infix. Use uppercase SQL names and parenthesize infix operands.
+  Select before `FROM`, put `DISTINCT` immediately after `SELECT` and put `ON` or `USING` after the joined source.
+- Chain or reassign each immutable query. Apply `queryDeep()`, `readAs`, `mapTo` and `usingConnection` after
+  clauses and before terminals. Previously, a discarded `queryDeep()` or `usingConnection()` still took effect.
+- Import the `observe` and `run` extensions from the adapter package. Replace `Cursor` reads with `useRows`.
+- Compile each affected source set, including tests, against regenerated code.
 
-**Step 2, spelling.** Rewrite each site with the spelling references above, file by file, compiling often. The rules
-behind most edits:
+## 3. Check behavior even where no edits were needed
 
-- Queries are immutable values. Every call returns a new query, so reassign or chain; a discarded result does nothing.
-  Legacy `usingConnection()` and `queryDeep()` mutated a shared builder, so ignored results used to work.
-- Clauses follow SQL order: selection before `FROM`, `DISTINCT` right after `SELECT`, a join's `ON`/`USING` after the
-  joined source. `queryDeep()`, `readAs`, `mapTo` and `usingConnection()` are final configuration after the last
-  clause; terminals (`execute()`, `useRows { }`, `takeFirst()`, `count()`, `compile()`, `observe()`) come last.
-- One uppercase spelling per SQL construct, callable infix or with a dot. Lowercase Java-style builders
-  (`.where(…)`, `.orderBy(…)`, `.leftJoin(…)`) become the uppercase dot-call (`.WHERE(…)`, `.ORDER_BY(…)`).
-- Keep each call site's existing style: infix stays infix, fluent stays fluent. Kotlin infix precedence is not SQL
-  precedence, so keep or add the parentheses around infix operands.
-- Prefer inference over spelling the new generic types; delete explicit legacy type annotations where possible.
-- `observe()` and `run()` come from the reactive adapter's package (`com.siimkinks.sqlitemagic.rxjava2`, `.rxjava3`
-  or `.coroutines`); `Cursor` reads become `useRows`.
+Review both lists for a full upgrade. For a targeted fix, follow the relevant sections.
 
-Port each call site to the new spelling at the site itself, so the behavior pass sees every changed site. Local
-extension functions, wrappers or typealiases that keep legacy names shrink the diff but keep legacy semantics alive in
-the caller's head while the engine behaves differently, and they hide those sites.
+- [Query behavior](references/behavior.md) covers bindings, arithmetic, aggregates, counts, joins, partial
+  entities, nested queries, compounds and views. For example, legacy `Select.sum` used `TOTAL`, not `SUM`.
+- [Runtime behavior](references/runtime.md) covers exceptions, writes, transaction rollback, observation,
+  drivers, schema and migration changes.
 
-**Step 3, behavior.** Walk [behavior.md](references/behavior.md) for every migrated query and for the code around
-entity operations, transactions and views, not only the sites that needed edits: several changes apply to code whose
-spelling is unchanged. Fix the cause the checklist names (lift a field with `.nullable()`, select a required property,
-join explicitly, choose `SUM` or `TOTAL`, catch `SQLException`) instead of silencing it with `!!`, broad catches or
-`readAs` casts. When an item needs a product decision, such as whether a result should keep legacy semantics, settle
-it with the concrete before/after rather than picking one silently.
+Preserve existing behavior when possible. For decisions that affect users, show the old and new results and
+confirm the intended outcome. Fix nullability and ambiguity at the source. Avoid `!!`, broad catches and casts
+that hide the difference. Run the existing tests for migrated code. Add focused SQLite tests for uncovered
+changes in preparation, values, failures and transaction outcomes.
 
-**Step 4, installed databases.** Follow [database-upgrade.md](references/database-upgrade.md): preview the generated
-migration, resolve the rows it would delete, raise `@Database(version)`, run `migrate<Variant>Db` and commit the
-release. Every app with a shipped file database needs this step; raising the version alone leaves installed tables
-without `NOT NULL`.
+## 4. Upgrade installed databases
 
-## Verify
+If a database survives the app update, follow [the release procedure](references/database-upgrade.md).
+Preview the migration, resolve data-loss warnings, raise `@Database(version)`, run `migrate<Variant>Db` and
+include the release snapshot and script together. A version bump alone leaves installed tables without the
+new constraints. Skip this step for disposable databases and apps that have never shipped.
 
-- Compile every migrated source set, including tests, after regeneration.
-- Run the tests covering migrated queries. Rejections before SQL, changed values and changed exceptions only show at
-  runtime, preferably against a real SQLite database (Android device or emulator, or a JVM SQLite driver). Add a
-  focused test where a behavior item applies and nothing covers it.
-- Run the JVM migration tests after the release is published, and upgrade a device or emulator from the last 2.x
-  build with data in place ([database-upgrade](references/database-upgrade.md#test-the-upgrade)).
-- Record the migrated files, the behavior items that applied and how each was resolved, the migration warnings and
-  how each was resolved, the decisions still open, and which runtime behavior no test exercised, for example in the
-  change's description. Claim only the parity a test established, and list the runtime behavior no test exercised.
+For installed databases, run JVM migration tests after generating the release. Upgrade a populated installation
+of the last shipped version in place on a device or emulator and verify affected tables and views.
+
+## Report verification
+
+List changed files, behavior decisions, migration warnings and resolutions, open decisions and untested paths.
+Claim parity only for behavior verified by tests.

@@ -21,6 +21,8 @@ Each extension returns a builder; nothing runs until `execute()` (blocking) or a
 
 ```kotlin
 import com.siimkinks.sqlitemagic.delete
+import com.siimkinks.sqlitemagic.entity.EntityInsertResult
+import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.insert
 import com.siimkinks.sqlitemagic.persist
 import com.siimkinks.sqlitemagic.update
@@ -34,6 +36,7 @@ val result: EntityInsertResult = Book(
   .execute()
 val bookId = (result as? EntityInsertResult.Inserted)?.rowId
 
+// For the remaining examples, book is an existing row loaded with its ID.
 val updated: Boolean = book.copy(title = "Dune Messiah")
   .update()
   .execute()
@@ -54,8 +57,9 @@ val deletedRows: Int = book
 | `persist()` | `UPDATE` by ID, `INSERT` when nothing was updated or the ID is null | `EntityPersistResult.Inserted(rowId)`, `Updated` or `Ignored` |
 | `delete()` | `DELETE … WHERE id = ?` | deleted row count |
 
-`rowId` is SQLite's row ID (`null` for `WITHOUT ROWID` tables); for an auto-increment `Long` ID it is the new ID. An
-immutable model is not updated with it, so use it, or the returned row, from here on.
+`rowId` is SQLite's row ID (`null` for `WITHOUT ROWID` tables). For an auto-increment `Long` ID, it is the new ID.
+An immutable data class keeps its original ID. Use `author.copy(id = rowId)` before updating it. If the insert
+also generated IDs for immutable related objects, reload the graph to get those IDs too.
 
 ## Bulk operations
 
@@ -63,7 +67,7 @@ The generated object named by the model name plus `s` (`Books`, `Authors`; `Acco
 one transaction, reusing one prepared statement:
 
 ```kotlin
-val allInserted: Boolean = Books
+val anyInserted: Boolean = Books
   .insert(books)
   .execute()
 
@@ -165,7 +169,7 @@ With recursively handled relationships (the default), writing a `Book` also writ
   `queryDeep()`, change the parent's own columns with an UPDATE statement, or make the relationship
   `handleRecursively = false` when the parent should never write it.
 - Delete removes only the object's own row; rows that reference it follow their
-  `@ForeignKey(onDelete = …)` ([models.md](models.md#foreign-keys)), and without a foreign key they stay.
+  `@ForeignKey(onDelete = …)` ([foreign keys](relationships.md#foreign-keys)). Other rows stay.
 
 ## Tables without an ID
 
@@ -188,11 +192,10 @@ Without such a column, change and delete rows with UPDATE and DELETE statements.
   in the message. Catch `SQLException` so the code works on both; catch around the smallest operation whose failure
   the code can handle.
 - `OperationFailedException` (in `com.siimkinks.sqlitemagic.exception`) reports outcomes SQLite completes without an
-  error: an insert or persist that wrote no row under a non-ignoring conflict algorithm, a skipped relationship write,
-  a relationship whose ID resolved to NULL, an RxJava `update().observe()` that updated no row (unless
-  `CONFLICT_IGNORE`), and an RxJava bulk `observe()` in which one of these entity outcomes, or an update that found no
-  row, rolled back the whole operation. SQLite errors are not `OperationFailedException`: they arrive as the
-  `SQLException` itself.
+  error: an insert or persist that wrote no row under a non-ignoring conflict algorithm, a skipped relationship
+  write or a relationship whose ID resolved to NULL. RxJava also reports
+  this exception for an update that found no row (unless `CONFLICT_IGNORE`) and for a bulk operation rolled back
+  by one of these outcomes. SQLite errors propagate as `SQLException`.
 - A failed single write leaves the caller's transaction usable, except a `CONFLICT_ROLLBACK` conflict, which ends the
   transaction (every later statement throws `IllegalStateException`); a failed bulk or graph write undoes its own
   savepoint. The exception still propagates, so an `inTransaction { }` that does not catch it rolls back.

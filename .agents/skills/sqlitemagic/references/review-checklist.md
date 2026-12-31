@@ -4,8 +4,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 
 ## Correctness
 
-- [ ] **Discarded query or builder calls.** `query.WHERE(p)`, `query.usingConnection(c)`, `book.insert()` without using
-  the result change nothing. Assign or chain; every builder call returns a new value.
+- [ ] **Discarded queries.** Chain or assign immutable query calls such as `query.WHERE(p)` and
+  `query.usingConnection(c)`. Entity operation builders mutate their options. Avoid sharing them between writes.
 - [ ] **Missing terminal.** An entity operation or statement without `execute()`, `await()` or a subscribed
   `observe()` never runs. An RxJava write `Single` that nobody subscribes to never runs; one subscribed twice runs
   twice.
@@ -25,7 +25,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
   `asScalar()` are nullable. Handled with `?:`, `IFNULL`/`COALESCE`, or `checkNotNull(…) { "why" }` — never `!!`.
 - [ ] **`count()` meaning.** It counts the rows the query returns (after `GROUP_BY`, `DISTINCT`, `LIMIT`); per-group
   counts select `COUNT()` with `GROUP_BY`.
-- [ ] **`SUM` vs `TOTAL`.** `SUM` is `null` for no rows and exact; `TOTAL` is `0.0` and floating.
+- [ ] **`SUM` vs `TOTAL`.** For no non-NULL inputs, `SUM` returns NULL and `TOTAL` returns `0.0`.
+  Integer-only `SUM` is exact and can overflow. `TOTAL` uses floating point.
 - [ ] **Integer division.** `INTEGER / INTEGER` truncates; cast to `REAL` for fractions.
 - [ ] **Partial entities and shallow reads are not written back blindly.** Objects from `mapTo(TABLE)` or with
   ID-only related objects are written with `persist().ignoreNullValues()` only when the missing properties read
@@ -39,7 +40,7 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
   call suspend functions; `withTransaction` blocks do not call `runBlocking` or collect observed queries; no network or
   UI waits inside.
 - [ ] **Results that must match.** A list and its count, or other results shown together, come from
-  [one query](queries.md#several-results-in-one-query) or `query { }`, not from `combine` over observed
+  [one query](nested-queries.md#several-results-in-one-query) or `query { }`, not from `combine` over observed
   queries or separate reads. A `query { }` block only reads, and does no slow work.
 - [ ] **Raw SQL.** Values are bound arguments, never interpolated; arguments have their storage type (`10L`, not
   `"10"`); `observes(…)`/`notifies(…)` declare every table read or changed; views' dotted column names are quoted.

@@ -15,7 +15,7 @@ temporary databases, or an app that has never shipped).
 
 - Columns of non-null properties become `NOT NULL`. The generated migration rebuilds each affected table once, fills
   stored NULLs with the column's default and deletes the rows it cannot fill
-  ([behavior](behavior.md#the-schema-follows-kotlin-nullability)). For a transformed property without
+  ([runtime](runtime.md#the-schema-follows-kotlin-nullability)). For a transformed property without
   `@Column(defaultValue)` that default is the storage type's implicit default (such as `''` or `0`), which its decoder
   may reject on every read; the build warns (`Migration fills existing rows …`), so give such a column a
   `defaultValue` its decoder accepts.
@@ -49,7 +49,8 @@ script that `migrate<Variant>Db` generates.
 
 ## Release the upgrade
 
-Do this once the code compiles and its tests pass on 3.x. With `migrateDebugDatabase` on (the default), debug
+Start after the port compiles and ordinary tests pass. Schema validation can fail until step 3 records the release.
+With `migrateDebugDatabase` on (the default), debug
 databases keep migrating automatically. With it off, debug builds of an Android module always have database version 1
 and run no migrations, so uninstall the debug app before installing the upgraded one.
 
@@ -60,14 +61,13 @@ and run no migrations, so uninstall the debug app before installing the upgraded
    them in the models first (declare the property nullable where NULL is meant, give the column a
    `@Column(defaultValue)`), then preview again.
 3. Raise `@Database(version)` and run `./gradlew migrateReleaseDb` (`migrate<Variant>Db`). It records the release in
-   `db/releases` and writes the migration script to `src/release/assets`; commit both. With migration testing
-   disabled it publishes under the `@Database` version and fails when that version is already released, so raise the
-   version first.
+   `db/releases` and writes the migration script to `src/release/assets`. Commit both after review.
+   With migration testing disabled, publication fails if the declared version already exists.
 4. Where stored NULLs need another value than the column default, or rows the script deletes must survive, edit the
    generated script: put `UPDATE … SET column = … WHERE column IS NULL` statements before the rebuild statements, or
    edit the statements that copy and delete rows. Settle each data-dropping step with the user; the build only warns.
 5. Hand-written migration scripts run inside the upgrade's transaction: remove `BEGIN`, `COMMIT`, `END` and `ROLLBACK`
-   lines, which now fail the upgrade. Savepoints still work.
+   lines, which now fail the upgrade. Keep `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` statements.
 
 The `migration-testing` helper's API is unchanged. Data-migration tests that pass `toVersion` move it to the new
 version, or omit it to migrate to the current one. JVM migration tests
@@ -89,8 +89,8 @@ is on 3.x until step 3 publishes the new release. That failure is expected; do n
 
 ## Test the upgrade
 
-- Run the JVM migration tests after step 3; they validate every recorded release against the current schema.
-- Install the last 2.x build on a device or emulator, create data that exercises NULL-prone columns, views and
+- After finalizing the release SQL, run JVM migration tests for every recorded release.
+- Install the last shipped build on a device or emulator, create data that exercises NULL-prone columns, views and
   relationships, upgrade to the new build without uninstalling, then read every view and the affected tables. This is
   the path every existing user takes, and nothing else exercises the real installed schema.
 - On the bundled driver, also check raw SQL that relies on ICU case folding or Android collations

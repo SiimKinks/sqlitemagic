@@ -136,7 +136,7 @@ fun save(book: Book): Completable = book
 - **Observe what the screen shows.** A list screen observes its list query; a detail screen observes the item; a badge
   observes a `count()`. The streams re-run independently and only when their own tables change.
 - **Results that must match.** `combine` (RxJava: `combineLatest`) of two observed queries also emits a new list with
-  an old count. Select them [in one query](queries.md#several-results-in-one-query) and observe that, or observe a
+  an old count. Observe [one query](nested-queries.md#several-results-in-one-query) or use a
   `query { }` when Kotlin decides between the queries.
 - **An item that may disappear.** `takeFirst().observe().runQuery()` skips `null`, so it never reports deletion. When
   absence matters, observe a one-row list and map it:

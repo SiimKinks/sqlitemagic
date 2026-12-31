@@ -30,7 +30,7 @@ asks. Apply these in order of impact.
 - **Filter and paginate in SQL.** `WHERE` and `LIMIT` instead of `filter`/`take` on a full list; keyset pagination
   instead of large `OFFSET`s ([queries.md](queries.md#filtering-grouping-ordering-pagination)).
 - **One query instead of N.** Join or use `IN query` instead of querying per item in a loop; `query.asList()` for the
-  related rows of each row ([queries.md](queries.md#lists-in-rows)), with an index on the column it filters by; a
+  [related rows](nested-queries.md#lists-in-rows), indexing the filter column. For counts use a
   subquery column (`asScalar() AS "…"`) or a grouped derived source instead of a count query per row.
 - **Stream large results.** `useRows { rows -> … }` reads rows lazily without building the whole list. Keep the block
   short; it holds a connection. When only the first rows are needed, add `LIMIT`: on the framework driver SQLite goes

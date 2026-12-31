@@ -17,7 +17,7 @@
 - A read followed by a write that depends on it, so no other writer interleaves.
 
 Reads that must match each other but write nothing do not need one: a transaction makes every other writer wait. Read
-them [in one query](queries.md#several-results-in-one-query) or a `query { }`, which use a reader connection.
+them [in one query](nested-queries.md#several-results-in-one-query) or a `query { }`, which use a reader connection.
 
 A single entity operation, bulk operation or statement is already atomic and needs no transaction of its own; an
 entity write with related objects runs its own transaction. The exception is a bulk write of objects with recursive

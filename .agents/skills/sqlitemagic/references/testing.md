@@ -42,19 +42,24 @@ class BookTest {
 
   @Test
   fun `books are found by their author`() {
-    val author = Author(
-      id = 1,
-      name = "Frank Herbert"
-    )
+    val author = Author(name = "Frank Herbert")
     val book = Book(
-      id = 1,
       title = "Dune",
       pages = 412,
       author = author
     )
-    book.insert().execute()
+    book.insert()
+      .execute()
 
-    assertEquals(listOf(book), Book.byAuthor(1).queryDeep().execute())
+    // Both tables start empty and generate their first ID independently.
+    val expected = book.copy(
+      id = 1,
+      author = author.copy(id = 1)
+    )
+    val actual = Book.byAuthor(1)
+      .queryDeep()
+      .execute()
+    assertEquals(listOf(expected), actual)
   }
 }
 ```
@@ -76,7 +81,7 @@ tests need no changes:
 
 ```kotlin
 tasks.withType<Test>().configureEach {
-  maxParallelForks = Runtime.getRuntime().availableProcessors() / 2
+  maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
 }
 ```
 
@@ -96,15 +101,21 @@ and transaction:
 
 ```kotlin
 @Test
-fun `books are found by their author`() = SqliteMagic
+fun `authors use the test connection`() = SqliteMagic
   .testBuilder()
   .database(SqliteMagicDatabase())
   .driver(BundledSQLiteDriver())
   .openNewConnection()
   .use { connection ->
-    book.insert().usingConnection(connection).execute()
+    val author = Author(name = "Frank Herbert")
+    author.insert()
+      .usingConnection(connection)
+      .execute()
 
-    assertEquals(listOf(book), Book.byAuthor(1).usingConnection(connection).queryDeep().execute())
+    val authors = (SELECT FROM AUTHOR)
+      .usingConnection(connection)
+      .execute()
+    assertEquals(listOf(author.copy(id = 1)), authors)
   }
 ```
 

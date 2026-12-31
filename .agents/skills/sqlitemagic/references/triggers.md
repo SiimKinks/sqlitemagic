@@ -4,6 +4,7 @@ A trigger runs statements for each row that an INSERT, UPDATE or DELETE changes.
 it on the database connection builder.
 
 ```kotlin
+// TITLE_LOG is an audit table with bookId and title columns.
 import com.siimkinks.sqlitemagic.TRIGGER
 
 val LOG_TITLE = TRIGGER("log_title") AFTER UPDATE OF BOOK.TITLE ON BOOK WHEN {
@@ -17,7 +18,7 @@ val LOG_TITLE = TRIGGER("log_title") AFTER UPDATE OF BOOK.TITLE ON BOOK WHEN {
 SqliteMagic.builder(this)
   .database(SqliteMagicDatabase())
   .driver(FrameworkSQLiteDriver())
-  .triggers(LOG_TITLE, MOVE_BOOK)
+  .triggers(LOG_TITLE)
   .openDefaultConnection()
 ```
 
@@ -53,10 +54,13 @@ Do not use one to observe changes: `observe()` does that.
   `(TRIGGER("t") AFTER UPDATE).OF(a, b)` or `DELETE`.
 - `NEW` is the inserted or updated row and `OLD` the updated or deleted one, with the fields of the table. They work
   in `WHEN`, in the statements and in their subqueries.
-- `BEGIN` returns one statement, or a `listOf(…)` statements that run in order:
+- `BEGIN` returns one statement or a list of statements in execution order. This example adds a
+  `val books: Int = 0` counter to `Author` and assumes separate insert and delete triggers maintain it.
 
   ```kotlin
-  val MOVE_BOOK = TRIGGER("move_book") AFTER UPDATE OF BOOK.AUTHOR ON BOOK BEGIN {
+  val MOVE_BOOK = TRIGGER("move_book") AFTER UPDATE OF BOOK.AUTHOR ON BOOK WHEN {
+    NEW.AUTHOR IS_DISTINCT_FROM OLD.AUTHOR
+  } BEGIN {
     listOf(
       UPDATE TABLE AUTHOR SET (AUTHOR.BOOKS to AUTHOR.BOOKS - 1) WHERE (AUTHOR.ID IS OLD.AUTHOR),
       UPDATE TABLE AUTHOR SET (AUTHOR.BOOKS to AUTHOR.BOOKS + 1) WHERE (AUTHOR.ID IS NEW.AUTHOR)

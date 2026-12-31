@@ -32,7 +32,7 @@ them.
 The Android setup follows below. To use SqliteMagic on iOS, macOS or the desktop JVM, or to share models, queries and
 migrations between platforms, follow the [setup of shared and desktop modules][shared-setup].
 
-[shared-setup]: .agents/skills/sqlitemagic/references/setup.md#shared-and-desktop-modules
+[shared-setup]: .agents/skills/sqlitemagic/references/platforms.md#shared-and-desktop-modules
 
 ### Build From Source
 
