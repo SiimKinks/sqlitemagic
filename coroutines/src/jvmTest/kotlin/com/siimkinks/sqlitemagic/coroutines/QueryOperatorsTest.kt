@@ -6,26 +6,43 @@ import com.siimkinks.sqlitemagic.AUTHOR
 import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.Query
 import com.siimkinks.sqlitemagic.SELECT
+import com.siimkinks.sqlitemagic.SelectQuery
 import com.siimkinks.sqlitemagic.UPDATE
 import com.siimkinks.sqlitemagic.closedConnection
+import com.siimkinks.sqlitemagic.connectionClosedByItsFirstRead
 import com.siimkinks.sqlitemagic.libraryDatabase
 import com.siimkinks.sqlitemagic.listQuery
 import com.siimkinks.sqlitemagic.rowStatement
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart.LAZY
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.mockito.Mockito.mockConstruction
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import kotlin.time.Duration.Companion.seconds
 
 internal class QueryOperatorsTest {
+  @get:Rule
+  val folder = TemporaryFolder()
+
   @Test
   fun `single-row operators skip, replace or return a missing row`() = runBlocking {
     libraryDatabase(adapterSettings = dispatcherSettings()).use { database ->
@@ -147,6 +164,106 @@ internal class QueryOperatorsTest {
 
       assertThat(failures to missing).isEqualTo(List(3) { NoSuchElementException::class.java } to null)
     }
+
+  @Test
+  fun `closing the connection while a run waits for one completes the flow`() {
+    val operators = mapOf<String, suspend (SelectQuery<String, *>) -> Any?>(
+      "in the collector's context" to { query ->
+        withContext(Dispatchers.IO) {
+          query
+            .observe()
+            .runQuery()
+            .toList()
+        }
+      },
+      "on the query dispatcher" to { query ->
+        query
+          .observe()
+          .runQuery()
+          .toList()
+      },
+      "after another operator" to { query ->
+        query
+          .observe()
+          .onEach {}
+          .runQuery()
+          .toList()
+      },
+      "first result" to { query ->
+        query
+          .takeFirst()
+          .observe()
+          .runQueryOnce()
+      },
+      "first result after another operator" to { query ->
+        query
+          .takeFirst()
+          .observe()
+          .onEach {}
+          .runQueryOnce()
+      }
+    )
+
+    val results = operators.mapValues { (_, collect) ->
+      val names = SELECT
+        .COLUMN(AUTHOR.NAME)
+        .FROM(AUTHOR)
+        .usingConnection(
+          connectionClosedByItsFirstRead(
+            fileName = folder.newFile().path,
+            adapterSettings = dispatcherSettings(Dispatchers.IO)
+          )
+        )
+      runBlocking {
+        withTimeout(10.seconds) { collect(names) }
+      }
+    }
+
+    assertThat(results).isEqualTo(
+      mapOf(
+        "in the collector's context" to emptyList<String>(),
+        "on the query dispatcher" to emptyList<String>(),
+        "after another operator" to emptyList<String>(),
+        "first result" to null,
+        "first result after another operator" to null
+      )
+    )
+  }
+
+  @Test
+  @OptIn(ExperimentalCoroutinesApi::class)
+  fun `closing one connection while a run waits for it keeps the results of the next one`() {
+    libraryDatabase(adapterSettings = dispatcherSettings()).use { database ->
+      val switched = CompletableDeferred<Unit>()
+      val closing = connectionClosedByItsFirstRead(
+        fileName = folder.newFile().path,
+        adapterSettings = dispatcherSettings(Dispatchers.IO),
+        onRead = { switched.complete(Unit) }
+      )
+      val connections = flow {
+        emit(closing)
+        switched.await()
+        emit(database.connection)
+      }
+
+      val names = runBlocking {
+        withTimeout(10.seconds) {
+          connections
+            .flatMapLatest {
+              SELECT
+                .COLUMN(AUTHOR.NAME)
+                .FROM(AUTHOR)
+                .usingConnection(it)
+                .observe()
+            }
+            .runQuery()
+            .first()
+        }
+      }
+
+      assertThat(names).containsExactly("Ada", "Grace", "Linus")
+    }
+  }
 
   @Test
   fun `a mapping failure fails the flow`() {

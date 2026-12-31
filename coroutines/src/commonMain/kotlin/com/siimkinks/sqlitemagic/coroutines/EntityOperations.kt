@@ -19,7 +19,7 @@ import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.DeferredOperation
 import com.siimkinks.sqlitemagic.internal.ReactiveAdapterSupport
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 
 /**
  * Execute this configured insert operation against a database and return its result. Operation will be executed inside
@@ -241,4 +241,7 @@ suspend fun EntityDeleteTableBuilder.await() = ReactiveAdapterSupport
 
 private suspend fun <T> DeferredOperation<T>.awaitResult() = ReactiveAdapterSupport
   .connection(this)
-  .withQueryDispatcher { execute(isCancelled = { !isActive }) }
+  .withQueryDispatcher {
+    val job = coroutineContext.job
+    execute(isCancelled = { !job.isActive })
+  }

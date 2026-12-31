@@ -2,9 +2,6 @@ package com.siimkinks.sqlitemagic.rxjava3
 
 import androidx.annotation.CheckResult
 import com.siimkinks.sqlitemagic.Query
-import com.siimkinks.sqlitemagic.rxjava3.OperatorCountZeroOrNot.Companion.countNotZero
-import com.siimkinks.sqlitemagic.rxjava3.OperatorCountZeroOrNot.Companion.countZero
-import com.siimkinks.sqlitemagic.rxjava3.OperatorRunSingleItemQuery.Companion.emitNotNull
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Observer
 import io.reactivex.rxjava3.core.Single
@@ -17,7 +14,7 @@ open class CountQueryObservable internal constructor(
 
   /** Runs each emitted [Query] and propagates its count to downstream. */
   @CheckResult
-  fun runQuery(): Observable<Long> = lift(emitNotNull())
+  fun runQuery(): Observable<Long> = lift(runEach())
 
   /**
    * Runs only the first emitted [Query] and propagates its count to downstream.
@@ -28,7 +25,7 @@ open class CountQueryObservable internal constructor(
   @CheckResult
   fun runQueryOnce(): Single<Long> =
     firstQuery(upstream)
-      .lift(emitNotNull())
+      .lift(runEach())
       .firstOrError()
 
   /**
@@ -36,12 +33,12 @@ open class CountQueryObservable internal constructor(
    * [Query] result is equal to zero; `false` otherwise.
    */
   @CheckResult
-  fun isZero(): Observable<Boolean> = lift(countZero)
+  fun isZero(): Observable<Boolean> = lift(runEach { it == 0L })
 
   /**
    * Runs each emitted [Query] and propagates `true` to downstream if
    * [Query] result is not equal to zero; `false` otherwise.
    */
   @CheckResult
-  fun isNotZero(): Observable<Boolean> = lift(countNotZero)
+  fun isNotZero(): Observable<Boolean> = lift(runEach { it != 0L })
 }

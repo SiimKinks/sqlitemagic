@@ -7,6 +7,7 @@ import com.siimkinks.sqlitemagic.internal.AtomicInteger
 import com.siimkinks.sqlitemagic.internal.CANCELLED
 import com.siimkinks.sqlitemagic.internal.CLAIMED
 import com.siimkinks.sqlitemagic.internal.Closeable
+import com.siimkinks.sqlitemagic.internal.ClosedConnectionException
 import com.siimkinks.sqlitemagic.internal.GRANTED
 import com.siimkinks.sqlitemagic.internal.InterruptedException
 import com.siimkinks.sqlitemagic.internal.LeaseOwner
@@ -957,14 +958,18 @@ internal class ConnectionPool(
     }
   }
 
-  fun heldWriter() = checkNotNull(writer) { CLOSED }
+  fun heldWriter() = writer ?: throw ClosedConnectionException()
 
   private fun closeWriter() {
     writer?.close()
     writer = null
   }
 
-  fun checkOpen() = check(!isClosed) { CLOSED }
+  fun checkOpen() {
+    if (isClosed) {
+      throw ClosedConnectionException()
+    }
+  }
 
   private fun yieldWriter(level: TransactionLevel): Int {
     heldWriter().execute("COMMIT")
@@ -1222,7 +1227,6 @@ private const val WAL_AUTOCHECKPOINT_PAGES = 1000
 private const val SAVEPOINT = "SAVEPOINT sqlitemagic_operation"
 private const val RELEASE_SAVEPOINT = "RELEASE sqlitemagic_operation"
 private const val ROLLBACK_TO_SAVEPOINT = "ROLLBACK TO sqlitemagic_operation"
-private const val CLOSED = "DB connection closed"
 private const val NO_TRANSACTION = "Cannot perform this operation because there is no current transaction."
 private const val LENT = "Cannot use this transaction while a coroutine transaction started inside it runs. Wait " +
     "for withTransaction to return, as runBlocking does, before continuing the transaction."

@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic.rxjava3
 
 import androidx.annotation.CheckResult
 import com.siimkinks.sqlitemagic.Query
+import com.siimkinks.sqlitemagic.internal.ClosedConnectionException
 import com.siimkinks.sqlitemagic.internal.ReactiveAdapterSupport
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.MaybeObserver
@@ -45,7 +46,7 @@ private class QueryMaybe<T>(private val query: Query<T>) : Maybe<T & Any>() {
       Exceptions.throwIfFatal(failure)
       when {
         subscription.compareAndSet(false, true) -> observer.onError(failure)
-        else -> RxJavaPlugins.onError(failure)
+        failure !is ClosedConnectionException -> RxJavaPlugins.onError(failure)
       }
     }
   }

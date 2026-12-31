@@ -3,9 +3,11 @@ package com.siimkinks.sqlitemagic.coroutines
 import androidx.annotation.CheckResult
 import com.siimkinks.sqlitemagic.DbConnection
 import com.siimkinks.sqlitemagic.Query
+import com.siimkinks.sqlitemagic.internal.ClosedConnectionException
 import com.siimkinks.sqlitemagic.internal.QueryObservation
 import com.siimkinks.sqlitemagic.internal.ReactiveAdapterSupport
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
@@ -15,9 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
 import kotlin.jvm.JvmName
 
 /**
@@ -153,10 +156,20 @@ suspend fun <T> Query<T>.run(): T = runOnce { awaitResult(it) }
 internal suspend fun <T> Query<T>.awaitResult(
   connection: DbConnection = ReactiveAdapterSupport.connection(this)
 ) = connection.withQueryDispatcher {
+  val job = coroutineContext.job
   ReactiveAdapterSupport.run(
     query = this@awaitResult,
-    isDisposed = { !isActive }
+    isDisposed = { !job.isActive }
   )
+}
+
+private suspend inline fun <T> Query<out T>.awaitResultOrElse(
+  connection: DbConnection = ReactiveAdapterSupport.connection(this),
+  onClosed: () -> T
+): T = try {
+  awaitResult(connection)
+} catch (_: ClosedConnectionException) {
+  onClosed()
 }
 
 private fun <T, R : Any> Flow<Query<T>>.runEach(transform: (T) -> R?): Flow<R> = when (this) {
@@ -164,7 +177,9 @@ private fun <T, R : Any> Flow<Query<T>>.runEach(transform: (T) -> R?): Flow<R> =
     observation = observation,
     transform = transform
   )
-  else -> mapNotNull { transform(it.awaitResult()) }
+  else -> mapNotNull { query ->
+    transform(query.awaitResultOrElse { return@mapNotNull null })
+  }
 }
 
 internal class QueryResults<T, R>(
@@ -178,30 +193,18 @@ internal class QueryResults<T, R>(
     val context = currentCoroutineContext()
     observation.listen(connection = connection) { changes ->
       when {
-        context[ContinuationInterceptor] == dispatcher || !dispatcher.isDispatchNeeded(context) -> {
-          val isDisposed = { !context.isActive }
-          changes.repeatOnChange {
-            context.ensureActive()
-            collector.emitResult(
-              execute(
-                connection = connection,
-                isDisposed = isDisposed
-              )
-            )
-          }
-        }
+        context[ContinuationInterceptor] == dispatcher || !dispatcher.isDispatchNeeded(context) ->
+          changes.forEachResult(
+            connection = connection,
+            context = context
+          ) { collector.emitResult(it) }
         else -> coroutineScope {
           val results = Channel<T>()
           launch(dispatcher) {
-            val isDisposed = { !isActive }
-            changes.repeatOnChange {
-              results.send(
-                execute(
-                  connection = connection,
-                  isDisposed = isDisposed
-                )
-              )
-            }
+            changes.forEachResult(
+              connection = connection,
+              context = coroutineContext
+            ) { results.send(it) }
           }
           .invokeOnCompletion(results::close)
           results.consumeEach { collector.emitResult(it) }
@@ -210,14 +213,27 @@ internal class QueryResults<T, R>(
     }
   }
 
-  private suspend inline fun execute(
+  private suspend inline fun TableChanges.forEachResult(
     connection: DbConnection,
-    noinline isDisposed: () -> Boolean
-  ) = connection.waitingForWriter {
-    ReactiveAdapterSupport.run(
-      query = observation.query,
-      isDisposed = isDisposed
-    )
+    context: CoroutineContext,
+    action: (T) -> Unit
+  ) {
+    val job = context[Job]
+    val isDisposed = { job?.isActive == false }
+    repeatOnChange {
+      job?.ensureActive()
+      val result = try {
+        connection.waitingForWriter {
+          ReactiveAdapterSupport.run(
+            query = this@QueryResults.observation.query,
+            isDisposed = isDisposed
+          )
+        }
+      } catch (_: ClosedConnectionException) {
+        return
+      }
+      action(result)
+    }
   }
 
   private suspend inline fun FlowCollector<R>.emitResult(result: T) {
@@ -238,12 +254,15 @@ private suspend inline fun <T> Flow<Query<out T>>.runFirst(absent: () -> T): T =
   is QueryChanges -> observation.query.runOnce { connection ->
     when {
       ReactiveAdapterSupport.isClosed(connection) -> absent()
-      else -> awaitResult(connection)
+      else -> awaitResultOrElse(
+        connection = connection,
+        onClosed = absent
+      )
     }
   }
   else -> when (val query = firstOrNull()) {
     null -> absent()
-    else -> query.awaitResult()
+    else -> query.awaitResultOrElse(onClosed = absent)
   }
 }
 
@@ -258,8 +277,9 @@ private suspend inline fun <T> Query<out T>.runOnce(outsideTransaction: Query<ou
 
 private suspend fun <T> Query<out T>.awaitInTransaction(connection: DbConnection): T = connection
   .withQueryDispatcher {
+    val job = coroutineContext.job
     ReactiveAdapterSupport.runInTransaction(
       query = this@awaitInTransaction,
-      isDisposed = { !isActive }
+      isDisposed = { !job.isActive }
     )
   }

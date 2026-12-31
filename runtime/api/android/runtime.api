@@ -2234,6 +2234,9 @@ public final class com/siimkinks/sqlitemagic/internal/BulkUpdateByColumnBuilder 
 	public fun execute (Lcom/siimkinks/sqlitemagic/Unique;)Z
 }
 
+public final class com/siimkinks/sqlitemagic/internal/ClosedConnectionException : java/lang/IllegalStateException {
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/internal/CursorWindowReads {
 	public abstract fun getBlobOrNull (I)[B
 	public abstract fun getRowCount ()I

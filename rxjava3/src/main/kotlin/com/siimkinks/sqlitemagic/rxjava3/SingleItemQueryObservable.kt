@@ -2,7 +2,6 @@ package com.siimkinks.sqlitemagic.rxjava3
 
 import androidx.annotation.CheckResult
 import com.siimkinks.sqlitemagic.Query
-import com.siimkinks.sqlitemagic.rxjava3.OperatorRunSingleItemQuery.Companion.emitNotNull
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Observer
@@ -24,7 +23,7 @@ open class SingleItemQueryObservable<R>(
    * This operator ignores queries with empty result or a `null` scalar result.
    */
   @CheckResult
-  fun runQuery(): Observable<R & Any> = lift(emitNotNull())
+  fun runQuery(): Observable<R & Any> = lift(runEach())
 
   /**
    * Transform each emitted [Query] which returns a single row to `R`.
@@ -35,7 +34,7 @@ open class SingleItemQueryObservable<R>(
    * @param defaultValue Value emitted if [Query] result is empty or the selected scalar value is `null`
    */
   @CheckResult
-  fun runQueryOrDefault(defaultValue: R): Observable<R & Any> = lift(OperatorRunSingleItemQuery(defaultValue))
+  fun runQueryOrDefault(defaultValue: R): Observable<R & Any> = lift(runEach { it ?: defaultValue })
 
   /**
    * Transform only the first emitted [Query] which returns a single row to `R`.
@@ -45,7 +44,7 @@ open class SingleItemQueryObservable<R>(
   @CheckResult
   fun runQueryOnce(): Maybe<R & Any> =
     firstQuery(upstream)
-      .lift(emitNotNull())
+      .lift(runEach())
       .elementAt(0)
 
   /**
@@ -59,6 +58,6 @@ open class SingleItemQueryObservable<R>(
   @CheckResult
   fun runQueryOnceOrDefault(defaultValue: R): Single<R & Any> =
     firstQuery(upstream)
-      .lift(OperatorRunSingleItemQuery(defaultValue))
+      .lift(runEach { it ?: defaultValue })
       .firstOrError()
 }

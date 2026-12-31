@@ -1261,6 +1261,8 @@ final class com.siimkinks.sqlitemagic.exception/OperationFailedException : kotli
     constructor <init>(kotlin/String, kotlin/Throwable?) // com.siimkinks.sqlitemagic.exception/OperationFailedException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
 
+final class com.siimkinks.sqlitemagic.internal/ClosedConnectionException : kotlin/IllegalStateException // com.siimkinks.sqlitemagic.internal/ClosedConnectionException|null[0]
+
 final class com.siimkinks.sqlitemagic.internal/DeferredCompletion : com.siimkinks.sqlitemagic.internal/DeferredOperation<kotlin/Boolean> { // com.siimkinks.sqlitemagic.internal/DeferredCompletion|null[0]
     final fun complete(kotlin/Function0<kotlin/Boolean>): kotlin/Exception? // com.siimkinks.sqlitemagic.internal/DeferredCompletion.complete|complete(kotlin.Function0<kotlin.Boolean>){}[0]
 }

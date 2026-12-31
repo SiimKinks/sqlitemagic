@@ -95,6 +95,25 @@ internal fun testDbConnection(
   triggers = triggers
 )
 
+internal fun connectionClosedByItsFirstRead(
+  fileName: String,
+  adapterSettings: ScatterMap<AdapterSettingKey<*>, Any>,
+  onRead: () -> Unit = {}
+): DbConnectionImpl {
+  lateinit var connection: DbConnectionImpl
+  connection = testDbConnection(
+    fileName = fileName,
+    adapterSettings = adapterSettings,
+    options = ConnectionOptions(
+      configureConnection = {
+        onRead()
+        connection.close()
+      }
+    )
+  )
+  return connection
+}
+
 internal class TestDatabase(
   vararg schema: String,
   adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),

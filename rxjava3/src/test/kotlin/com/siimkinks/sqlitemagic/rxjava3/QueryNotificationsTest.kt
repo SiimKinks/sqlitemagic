@@ -7,14 +7,20 @@ import com.siimkinks.sqlitemagic.SELECT
 import com.siimkinks.sqlitemagic.SqlType.STRING
 import com.siimkinks.sqlitemagic.asValue
 import com.siimkinks.sqlitemagic.closedConnection
+import com.siimkinks.sqlitemagic.connectionClosedByItsFirstRead
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.libraryDatabase
 import com.siimkinks.sqlitemagic.testDbConnection
+import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.core.Observable
+import io.reactivex.rxjava3.disposables.SerialDisposable
 import io.reactivex.rxjava3.observers.TestObserver
 import io.reactivex.rxjava3.plugins.RxJavaPlugins
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.mockito.Mockito.mockConstruction
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
@@ -23,6 +29,9 @@ import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
 
 internal class QueryNotificationsTest {
+  @get:Rule
+  val folder = TemporaryFolder()
+
   @Test
   fun `changes during an emission collapse into one further emission that starts after the last change`() {
     withSingleThreadScheduler { connection, scheduled ->
@@ -124,6 +133,100 @@ internal class QueryNotificationsTest {
       observer
         .assertValueCount(1)
         .assertComplete()
+    }
+  }
+
+  @Test
+  fun `closing the connection while a run waits for one completes the stream`() {
+    val operators = mapOf<String, (ListQueryObservable<String>, CountQueryObservable) -> TestObserver<*>>(
+      "rows" to { names, _ ->
+        names
+          .runQuery()
+          .test()
+      },
+      "count" to { _, count ->
+        count
+          .runQuery()
+          .test()
+      },
+      "count is zero" to { _, count ->
+        count
+          .isZero()
+          .test()
+      }
+    )
+
+    for ((label, observe) in operators) {
+      val query = SELECT
+        .COLUMN(AUTHOR.NAME)
+        .FROM(AUTHOR)
+        .usingConnection(
+          connectionClosedByItsFirstRead(
+            fileName = folder.newFile().path,
+            adapterSettings = querySchedulerSettings()
+          )
+        )
+
+      observe(
+        query.observe(),
+        query
+          .count()
+          .observe()
+      )
+        .withTag(label)
+        .assertResult()
+    }
+  }
+
+  @Test
+  fun `closing one connection while a run waits for it keeps the results of the next one`() {
+    libraryDatabase(adapterSettings = querySchedulerSettings()).use { database ->
+      val closing = connectionClosedByItsFirstRead(
+        fileName = folder.newFile().path,
+        adapterSettings = querySchedulerSettings()
+      )
+
+      ListQueryObservable(Observable.concat(authorNames(closing), authorNames(database.connection)))
+        .runQuery()
+        .take(1)
+        .test()
+        .assertResult(listOf("Ada", "Grace", "Linus"))
+    }
+  }
+
+  @Test
+  fun `a run that fails because the connection closed after its disposal reports no error`() {
+    val undeliverable = mutableListOf<Pair<String, Throwable>>()
+    try {
+      for ((label, run) in mapOf<String, (ListQueryObservable<String>) -> Completable>(
+        "runQuery" to { names ->
+          names
+            .runQuery()
+            .ignoreElements()
+        },
+        "run" to { names ->
+          names
+            .blockingFirst()
+            .run()
+            .ignoreElement()
+        }
+      )) {
+        RxJavaPlugins.setErrorHandler { undeliverable += label to it }
+        val subscription = SerialDisposable()
+        val connection = connectionClosedByItsFirstRead(
+          fileName = folder.newFile().path,
+          adapterSettings = querySchedulerSettings(),
+          onRead = subscription::dispose
+        )
+
+        run(authorNames(connection))
+          .doOnSubscribe(subscription::set)
+          .subscribe()
+      }
+
+      assertThat(undeliverable).isEmpty()
+    } finally {
+      RxJavaPlugins.reset()
     }
   }
 
