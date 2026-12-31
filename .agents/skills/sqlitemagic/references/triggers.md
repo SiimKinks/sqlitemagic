@@ -99,8 +99,9 @@ is skipped after a `BEFORE` trigger wrote to another table.
 
 ## Pitfalls
 
-- **`UPDATE OF` looks at the statement, not the value.** An entity `update()` or `persist()` sets every column
-  (`replaceAll()` does so only for rows that differ). Compare `OLD` and `NEW` in `WHEN` to react to changed values.
+- **`UPDATE OF` checks the SET list.** An entity update can assign a column its current value. Even when
+  `replaceAll()` skips unchanged rows, a change to another column can cause an update that includes this one.
+  Compare `OLD` and `NEW` in `WHEN` to react only to value changes.
 - **Compare with `IS_DISTINCT_FROM`** when a value can be NULL: `IS_NOT` gives NULL then, and the trigger does not run.
 - **A trigger that updates its own table runs again.** With triggers registered, `PRAGMA recursive_triggers` is on, and
   an endless trigger fails with "too many levels of trigger recursion". Name the columns it reacts to with `OF`, without
@@ -121,8 +122,8 @@ is skipped after a `BEFORE` trigger wrote to another table.
   - `persist()` whose update is skipped inserts the entity: that fails on the existing ID, overwrites the row with
     `CONFLICT_REPLACE`, and stores a second row when the ID is generated. Protect rows that `persist()` writes with
     `RAISE(ABORT, …)`.
-  - `replaceAll()` whose insert or update is skipped throws `OperationFailedException` and undoes everything. A row
-    whose deletion is skipped stays, and is not in `deleted`.
+  - For `replaceAll()`, a skipped insert or update throws `OperationFailedException` and rolls back the operation.
+    A skipped delete leaves the row in place and does not increase `deleted`.
 - **Full-text indexes** stay correct when an `AFTER` trigger changes an indexed row again. Two triggers can still leave
   the index out of date: one that puts back a row that is being deleted, and one that fails with `CONFLICT_FAIL` or
   `RAISE(FAIL)`. Check with `integrityCheck()` and repair with `rebuild()`.

@@ -42,9 +42,8 @@ asks. Apply these in order of impact.
 
 - Many objects: `Books.insert(list)`, `Books.persist(list)`, `Books.update(list)`, `Books.delete(list)` run in one
   transaction with one notification (recursive writes under `CONFLICT_IGNORE` commit each object graph on its own).
-- A list that should replace the stored rows, such as a server response: `Books.replaceAll(list)` writes only the rows
-  that differ, so an unchanged refresh writes nothing and re-runs no observed query
-  ([entity-operations.md](entity-operations.md#making-a-table-match-a-list)).
+- For a [complete replacement](entity-operations.md#making-a-table-match-a-list), `Books.replaceAll(list)`
+  skips unchanged rows. If nothing changes, observers do no extra work.
 - Several different writes: one `inTransaction { }` or `withTransaction { }`; outside a transaction every statement
   is its own commit.
 - Rows chosen by a condition: one UPDATE or DELETE statement instead of loading entities and writing them back.
@@ -105,6 +104,6 @@ asks. Apply these in order of impact.
 
 ## Measure
 
-Find slow and repeated queries in the debug log of a debug build ([setup.md](setup.md#logging-and-downgrades)), then
+Find slow or repeated queries in the [debug log](setup.md#logging-and-downgrades), then
 time the code path on a release build on a device. Check query plans before and after adding an index, and prefer
 fewer, narrower queries over micro-optimizing one.

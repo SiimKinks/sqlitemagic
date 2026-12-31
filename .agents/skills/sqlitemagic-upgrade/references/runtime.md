@@ -107,7 +107,7 @@ Review the SQL from `preview<Variant>DbMigration`. Each affected table is rebuil
 - Remove standalone transaction control from migration scripts. Savepoints still work. With migration testing
   disabled, publication now uses the declared version and rejects a previously released version.
   [Review the installed database upgrade](database-upgrade.md).
-- `Logger.logQueryTime` is gone. With logging enabled, the `logDebug` messages include the time of each query and
-  statement. Time queries in the caller if code needs the value, for example for metrics.
+- Remove `Logger.logQueryTime` overrides. With logging enabled, `logDebug` receives timings in `QUERY` and
+  `STATEMENT` messages. For numeric metrics, time the operation in the caller.
 - Entity result singletons are data objects. Update tests or parsers that expect the old `toString()` output,
   such as for `EntityInsertResult.Ignored`, which now prints `Ignored`.

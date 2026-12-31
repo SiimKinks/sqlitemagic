@@ -197,11 +197,13 @@ their parents along cascade relationships where possible. Observers are notified
 
 ## Logging and downgrades
 
-- `SqliteMagic.setLoggingEnabled(BuildConfig.DEBUG)` logs database actions, on the desktop JVM with
-  `System.getLogger("SqliteMagic")`; `SqliteMagic.setLogger(logger)` routes them (`Logger.logDebug`,
-  `Logger.logError`). Every failing entity operation logs one `Operation failed` error; query and statement errors are
-  only thrown.
-- The log shows what runs, how long it takes and why observed queries run again:
+- Enable logging with `SqliteMagic.setLoggingEnabled(BuildConfig.DEBUG)` on Android. Desktop JVM uses
+  `System.getLogger("SqliteMagic")`. Supply a custom `Logger` with `SqliteMagic.setLogger(logger)` to receive
+  `logDebug` and `logError`. A failing entity operation logs one `Operation failed` error. Query and statement
+  failures propagate without an error log.
+- **Entity logs can include property values** even when the SQL shows `?` placeholders. Keep sensitive data
+  out of shared logs.
+- A write that causes an observed query to run again can produce these messages.
 
   ```text
   STATEMENT 0.4ms, 1 row: UPDATE "main"."book" SET "title" = ? WHERE "book"."id" = ?
@@ -210,14 +212,14 @@ their parents along cascade relationships where possible. Observers are notified
   QUERY 2.1ms, 120 rows: SELECT "book"."title" FROM "main"."book"
   ```
 
-  - Times include reading the rows, and the block of `useRows`, but not waiting for a connection. Row counts are
-    missing for `takeFirst()`, `count()` and `useRows`. SQL keeps its `?` placeholders, but entity operations also log
-    the entity itself.
-  - `NOTIFY` appears once per observer that a change reaches. Changes in quick succession are combined, so there can be
-    fewer `QUERY` lines. For an observed `query { }` the line ends in `query { }` instead of SQL.
-  - `replaceAll` logs its reads as `QUERY`. On the bundled driver, and for tables with `ByteArray` columns, that
-    includes one line per object that has a row, without a row count.
-  - The queries that load the lists of `asList()` are part of the outer query's time and have no lines of their own.
+  - `STATEMENT` and `QUERY` show execution time excluding the wait for a connection. Query time includes
+    reading rows and running the `useRows` block. `takeFirst()`, `count()` and `useRows` omit row counts.
+  - `TRIGGER [book]` reports a table change. It does not imply a SQL trigger ran. Each affected observer
+    produces a `NOTIFY` line. Bursts can coalesce into fewer query runs. For an observed `query { }`, the
+    notification shows `query { }` in place of SQL.
+  - `replaceAll` logs reads as `QUERY`. On the bundled driver or for tables with BLOB columns, you may see
+    a comparison query without a row count for each existing match.
+  - `asList()` reads contribute to the outer query's time without separate log lines.
 - When the installed database version is higher than the app's (a downgrade), the default downgrader drops and
   recreates every table and view, deleting all data. Provide `downgrader { connection, oldVersion, newVersion -> … }`
   (a `DbDowngrader`) to do something else; it runs in an exclusive transaction with a `SQLiteConnection`.

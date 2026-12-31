@@ -214,7 +214,8 @@ notified.
 ## Logger, generated code and models
 
 - `Logger`: delete overrides of `logQueryTime(…)`, `logWarning(message)` and the one-argument `logError(message)`
-  ("overrides nothing"); keep `logDebug(message)` and `logError(message, throwable)`.
+  ("overrides nothing"). Keep `logDebug(message)` and `logError(message, throwable)`.
+  See [query timing](runtime.md#release-and-diagnostics) if you used the old callback for metrics.
 - Regenerate with the new processor. Generated DAOs now live in `com.siimkinks.sqlitemagic`; only code that calls a
   DAO directly (normally tests) changes its import.
 - Java models, their persisted members and external transformer functions must be public.
