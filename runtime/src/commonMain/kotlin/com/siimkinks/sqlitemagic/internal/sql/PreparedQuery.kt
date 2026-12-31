@@ -6,8 +6,10 @@ import com.siimkinks.sqlitemagic.ParameterAssignment
 import com.siimkinks.sqlitemagic.QueryDependencies
 import com.siimkinks.sqlitemagic.RunningSnapshot
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
+import com.siimkinks.sqlitemagic.internal.LogUtil.loggingStatement
 import com.siimkinks.sqlitemagic.internal.MutableObjectIntMap
 import com.siimkinks.sqlitemagic.internal.ScatterSet
+import com.siimkinks.sqlitemagic.internal.UNKNOWN_ROW_COUNT
 
 private const val NOT_A_PARAMETER = -1
 
@@ -51,6 +53,7 @@ internal class PreparedQuery(
     dbConnection: DbConnectionImpl,
     values: List<NativeValue>,
     rows: Boolean = false,
+    rowCount: (R) -> Int = { UNKNOWN_ROW_COUNT },
     block: (SQLiteStatement) -> R
   ): R = dbConnection.read(
     requiresWriter = requiresWriter,
@@ -60,13 +63,15 @@ internal class PreparedQuery(
       query = this
     )
   ) { pooled ->
-    pooled.withStatement(sql) { statement ->
-      bindNativeValues(
-        statement = statement,
-        values = values
-      )
-      checkReadWidth(statement)
-      block(statement)
+    loggingQuery(rowCount) {
+      pooled.withStatement(sql) { statement ->
+        bindNativeValues(
+          statement = statement,
+          values = values
+        )
+        checkReadWidth(statement)
+        block(statement)
+      }
     }
   }
 
@@ -74,6 +79,7 @@ internal class PreparedQuery(
     dbConnection: DbConnectionImpl,
     values: List<NativeValue>,
     rows: Boolean = false,
+    rowCount: (R) -> Int = { UNKNOWN_ROW_COUNT },
     noinline isDisposed: () -> Boolean,
     block: (SQLiteStatement, ListExecution) -> R
   ): R = dbConnection.read(
@@ -85,28 +91,40 @@ internal class PreparedQuery(
     )
   ) { pooled ->
     pooled.inSnapshot {
-      pooled.withStatement(sql) { statement ->
-        bindNativeValues(
-          statement = statement,
-          values = values,
-          count = ownBindings
-        )
-        block(
-          statement,
-          ListExecution(
-            pooled = pooled,
-            arguments = values,
-            offset = ownBindings,
-            rowsPerStatement = when {
-              statement is CursorWindowReads || pooled.driverPoolsConnections -> ROWS_PER_LIST_STATEMENT
-              else -> 1
-            },
-            isDisposed = isDisposed
+      loggingQuery(rowCount) {
+        pooled.withStatement(sql) { statement ->
+          bindNativeValues(
+            statement = statement,
+            values = values,
+            count = ownBindings
           )
-        )
+          block(
+            statement,
+            ListExecution(
+              pooled = pooled,
+              arguments = values,
+              offset = ownBindings,
+              rowsPerStatement = when {
+                statement is CursorWindowReads || pooled.driverPoolsConnections -> ROWS_PER_LIST_STATEMENT
+                else -> 1
+              },
+              isDisposed = isDisposed
+            )
+          )
+        }
       }
     }
   }
+
+  inline fun <R> loggingQuery(
+    rowCount: (R) -> Int,
+    block: () -> R
+  ) = loggingStatement(
+    label = "QUERY",
+    sql = sql,
+    rowCount = rowCount,
+    block = block
+  )
 
   fun checkReadWidth(statement: SQLiteStatement) {
     if (readWidth != 0) {

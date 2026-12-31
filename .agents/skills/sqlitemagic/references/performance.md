@@ -102,5 +102,6 @@ asks. Apply these in order of impact.
 
 ## Measure
 
-Measure on a release build on a device. Time the code path (the library does not log query times), check query plans
-before and after adding an index, and prefer fewer, narrower queries over micro-optimizing one.
+Find slow and repeated queries in the debug log of a debug build ([setup.md](setup.md#logging-and-downgrades)), then
+time the code path on a release build on a device. Check query plans before and after adding an index, and prefer
+fewer, narrower queries over micro-optimizing one.

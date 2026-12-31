@@ -151,6 +151,7 @@ public final class com/siimkinks/sqlitemagic/CompiledSelect : com/siimkinks/sqli
 	public final fun execute ()Ljava/util/List;
 	public synthetic fun mapLists$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lcom/siimkinks/sqlitemagic/internal/sql/ListExecution;)Ljava/lang/Object;
 	public synthetic fun mapRows$com_siimkinks_sqlitemagic_runtime (Landroidx/sqlite/SQLiteStatement;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public synthetic fun rowCount$com_siimkinks_sqlitemagic_runtime (Ljava/lang/Object;)I
 	public final fun useRows (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 

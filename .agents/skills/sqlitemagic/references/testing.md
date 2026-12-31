@@ -72,7 +72,8 @@ class BookTest {
 - Register the app's triggers and connection settings on the test's builder as well. A function that adds them to a
   `SqliteMagic.DatabaseSetupBuilder` can serve the app and the tests.
 - With `configureAutomatically = false`, add `com.siimkinks.sqlitemagic:sqlitemagic-testing` to the tests yourself.
-- `SqliteMagic.setLoggingEnabled(true)` prints the SQL of an Android module's test to its output.
+- `SqliteMagic.setLoggingEnabled(true)` logs the SQL, time and changes of a test
+  ([setup.md](setup.md#logging-and-downgrades)), in an Android module to the test's output.
 
 ## Run tests in parallel
 

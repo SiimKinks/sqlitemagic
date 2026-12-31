@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.annotation.CheckResult
+import com.siimkinks.sqlitemagic.internal.LoggedObserver
 import com.siimkinks.sqlitemagic.internal.MutableScatterSet
 import com.siimkinks.sqlitemagic.internal.QueryObservation
 import com.siimkinks.sqlitemagic.internal.ReentrantLock
@@ -160,17 +161,19 @@ private class SnapshotObservation<T>(
   override val observesChanges get() = observedTables.isNotEmpty()
 
   override fun addObserver(connection: DbConnectionImpl, observer: TableChangeObserver): AutoCloseable {
-    this.observer = observer
+    val logged = LoggedObserver(
+      query = "query { }",
+      observer = observer
+    )
+    this.observer = logged
     return connection.tableObservers.add(
       tables = null,
-      observer = object : TableChangeObserver {
+      observer = object : TableChangeObserver by logged {
         override fun onTablesChanged(tables: Set<String>) {
           if (affectsLastRun(tables)) {
-            observer.onTablesChanged(tables)
+            logged.onTablesChanged(tables)
           }
         }
-
-        override fun onClosed() = observer.onClosed()
       }
     )
   }

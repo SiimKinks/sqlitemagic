@@ -19,6 +19,7 @@ Version 3.1.1 _(unreleased)_
 * New: Null-safe comparisons with `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM`
 * New: Define SQL triggers in the Kotlin DSL and change them without a database migration
 * New: Support for Gradle's isolated projects
+* New: The debug log shows the SQL and time of queries and statements, and which observed queries a change reaches
 * Fix: Observed queries that wait for a connection when the database closes now complete instead of failing with
   `DB connection closed`
 * Fix: Each Android flavor generates debug migrations from its own previous schema

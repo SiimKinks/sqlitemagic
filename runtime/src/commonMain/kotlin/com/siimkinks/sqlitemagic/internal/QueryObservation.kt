@@ -5,6 +5,7 @@ import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.NO_REGISTRATION
 import com.siimkinks.sqlitemagic.Query
 import com.siimkinks.sqlitemagic.SelectPlan
+import com.siimkinks.sqlitemagic.internal.LogUtil.logDebug
 
 /**
  * Change notifications of a query, for reactive adapters.
@@ -67,12 +68,25 @@ internal class PlanObservation<T>(
   override fun addObserver(connection: DbConnectionImpl, observer: TableChangeObserver) = when {
     observesChanges -> connection.tableObservers.add(
       tables = plan.prepared.dependencies.observedTables,
-      observer = observer
+      observer = LoggedObserver(
+        query = plan.sql,
+        observer = observer
+      )
     )
     else -> NO_REGISTRATION.also {
       if (connection.isClosed) {
         observer.onClosed()
       }
     }
+  }
+}
+
+internal class LoggedObserver(
+  private val query: String,
+  private val observer: TableChangeObserver
+) : TableChangeObserver by observer {
+  override fun onTablesChanged(tables: Set<String>) {
+    logDebug { "NOTIFY $tables: $query" }
+    observer.onTablesChanged(tables)
   }
 }

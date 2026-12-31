@@ -1,7 +1,6 @@
 package com.siimkinks.sqlitemagic
 
 import com.google.common.truth.Truth.assertThat
-import com.siimkinks.sqlitemagic.LogLevel.DEBUG
 import org.junit.Test
 
 internal class EntityOperationLoggingTest {
@@ -43,23 +42,21 @@ internal class EntityOperationLoggingTest {
         .usingConnection(persistInsertConnection.dbConnection)
         .execute()
 
-      assertThat(logger.events.filterNot { it.message.startsWith("TRIGGER") })
-        .containsExactlyElementsIn(
-          listOf(
-            "INSERT\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
-            "INSERT id: 41",
-            "UPDATE\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
-            "UPDATE rows affected: 1",
-            "PERSIST\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
-            "PERSIST\n  table: books\n  object: TestEntity(id=id-2, key=key-2, name=name, generatedRowId=null)",
-            "PERSIST update failed; trying insertion",
-            "PERSIST insert id: 7"
-          ).map {
-            LoggedMessage(
-              level = DEBUG,
-              message = it
-            )
-          }
+      assertThat(logger.untimedMessages().filterNot { it.startsWith("TRIGGER") })
+        .containsExactly(
+          "INSERT\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
+          "STATEMENT <time>, 1 row: INSERT INTO books (id, key, name) VALUES (?, ?, ?)",
+          "INSERT id: 41",
+          "UPDATE\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
+          "STATEMENT <time>, 1 row: UPDATE books SET name=? WHERE id=?",
+          "UPDATE rows affected: 1",
+          "PERSIST\n  table: books\n  object: TestEntity(id=id-1, key=key-1, name=name, generatedRowId=null)",
+          "STATEMENT <time>, 1 row: UPDATE books SET name=? WHERE id=?",
+          "PERSIST\n  table: books\n  object: TestEntity(id=id-2, key=key-2, name=name, generatedRowId=null)",
+          "STATEMENT <time>, 0 rows: UPDATE books SET name=? WHERE id=?",
+          "PERSIST update failed; trying insertion",
+          "STATEMENT <time>, 1 row: INSERT INTO books (id, key, name) VALUES (?, ?, ?)",
+          "PERSIST insert id: 7"
         )
         .inOrder()
     }

@@ -1,6 +1,7 @@
 package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteStatement
+import com.siimkinks.sqlitemagic.internal.LogUtil.loggingStatement
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import com.siimkinks.sqlitemagic.internal.sql.PreparedQuery
@@ -63,25 +64,27 @@ class CompiledMutation internal constructor(
     var changedUnreported = false
     val result = connection.write { pooled ->
       prelude.forEach(pooled::execute)
-      pooled.withStatement(
-        sql = prepared.sql,
-        cache = cache
-      ) { statement ->
-        bindNativeValues(
-          statement = statement,
-          values = arguments
-        )
-        notifyingOnFailure(
-          notify = { connection.sendChangedTables() },
-          block = {
-            pooled.trackingChanges(
-              tracked = tracksChanges,
-              reported = changed,
-              onUnreported = { changedUnreported = true },
-              block = { run(pooled.mutations, statement) }
-            )
-          }
-        )
+      loggingMutation(prepared.sql) {
+        pooled.withStatement(
+          sql = prepared.sql,
+          cache = cache
+        ) { statement ->
+          bindNativeValues(
+            statement = statement,
+            values = arguments
+          )
+          notifyingOnFailure(
+            notify = { connection.sendChangedTables() },
+            block = {
+              pooled.trackingChanges(
+                tracked = tracksChanges,
+                reported = changed,
+                onUnreported = { changedUnreported = true },
+                block = { run(pooled.mutations, statement) }
+              )
+            }
+          )
+        }
       }
     }
     if (changedUnreported || changed(result)) {
@@ -98,6 +101,19 @@ class CompiledMutation internal constructor(
 
   internal fun resolveConnection() = prepared.connection.orDefault()
 }
+
+internal inline fun <T> loggingMutation(sql: String, block: () -> T) = loggingStatement(
+  label = "STATEMENT",
+  sql = sql,
+  rowCount = { result ->
+    when (result) {
+      null -> 0
+      is Int -> result
+      else -> 1
+    }
+  },
+  block = block
+)
 
 internal inline fun <T> notifyingOnFailure(notify: () -> Unit, block: () -> T) = try {
   block()

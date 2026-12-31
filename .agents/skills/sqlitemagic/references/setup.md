@@ -200,7 +200,22 @@ their parents along cascade relationships where possible. Observers are notified
 - `SqliteMagic.setLoggingEnabled(BuildConfig.DEBUG)` logs database actions, on the desktop JVM with
   `System.getLogger("SqliteMagic")`; `SqliteMagic.setLogger(logger)` routes them (`Logger.logDebug`,
   `Logger.logError`). Every failing entity operation logs one `Operation failed` error; query and statement errors are
-  only thrown. Query times are not logged; time them in the caller.
+  only thrown.
+- The log shows what runs, how long it takes and why observed queries run again:
+
+  ```text
+  STATEMENT 0.4ms, 1 row: UPDATE "main"."book" SET "title" = ? WHERE "book"."id" = ?
+  TRIGGER [book]
+  NOTIFY [book]: SELECT "book"."title" FROM "main"."book"
+  QUERY 2.1ms, 120 rows: SELECT "book"."title" FROM "main"."book"
+  ```
+
+  - Times include reading the rows, and the block of `useRows`, but not waiting for a connection. Row counts are
+    missing for `takeFirst()`, `count()` and `useRows`. SQL keeps its `?` placeholders, but entity operations also log
+    the entity itself.
+  - `NOTIFY` appears once per observer that a change reaches. Changes in quick succession are combined, so there can be
+    fewer `QUERY` lines. For an observed `query { }` the line ends in `query { }` instead of SQL.
+  - The queries that load the lists of `asList()` are part of the outer query's time and have no lines of their own.
 - When the installed database version is higher than the app's (a downgrade), the default downgrader drops and
   recreates every table and view, deleting all data. Provide `downgrader { connection, oldVersion, newVersion -> … }`
   (a `DbDowngrader`) to do something else; it runs in an exclusive transaction with a `SQLiteConnection`.

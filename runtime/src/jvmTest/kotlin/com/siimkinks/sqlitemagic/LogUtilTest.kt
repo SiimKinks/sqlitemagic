@@ -3,11 +3,14 @@ package com.siimkinks.sqlitemagic
 import com.google.common.truth.Truth.assertThat
 import com.siimkinks.sqlitemagic.internal.LeaseOwner
 import com.siimkinks.sqlitemagic.internal.LogUtil
+import com.siimkinks.sqlitemagic.internal.UNKNOWN_ROW_COUNT
 import com.siimkinks.sqlitemagic.internal.WriterWait
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.mockito.kotlin.mock
+import java.util.Locale
 import java.util.concurrent.CancellationException
+import kotlin.concurrent.thread
 
 internal class LogUtilTest {
   @Test
@@ -73,6 +76,38 @@ internal class LogUtilTest {
           throwable = failure
         )
       )
+    }
+  }
+
+  @Test
+  fun `statement messages have the same time and row count text in every locale`() {
+    val messages = mapOf(
+      (49_999L to UNKNOWN_ROW_COUNT) to "QUERY 0.0ms: SELECT 1",
+      (50_000L to 0) to "QUERY 0.1ms, 0 rows: SELECT 1",
+      (3_449_999L to 1) to "QUERY 3.4ms, 1 row: SELECT 1",
+      (1_234_560_000L to 2) to "QUERY 1234.6ms, 2 rows: SELECT 1"
+    )
+    val formatLocale = Locale.getDefault(Locale.Category.FORMAT)
+    Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY)
+    try {
+      withLogger(loggingEnabled = true) { logger ->
+        thread {
+          messages.keys.forEach { (nanos, rowCount) ->
+            LogUtil.logStatement(
+              label = "QUERY",
+              sql = "SELECT 1",
+              rowCount = rowCount,
+              nanos = nanos
+            )
+          }
+        }.join()
+
+        assertThat(logger.events.map(LoggedMessage::message))
+          .containsExactlyElementsIn(messages.values)
+          .inOrder()
+      }
+    } finally {
+      Locale.setDefault(Locale.Category.FORMAT, formatLocale)
     }
   }
 }

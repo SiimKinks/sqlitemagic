@@ -150,9 +150,13 @@ internal data class LoggedMessage(
   val throwable: Throwable? = null
 )
 
+private val STATEMENT_TIME = Regex("""\d+\.\dms""")
+
 internal class RecordingLogger : Logger {
   val events: List<LoggedMessage>
     field = mutableListOf()
+
+  fun untimedMessages() = events.map { it.message.replace(STATEMENT_TIME, "<time>") }
 
   override fun logDebug(message: String) {
     events += LoggedMessage(
@@ -170,13 +174,13 @@ internal class RecordingLogger : Logger {
   }
 }
 
-internal fun withLogger(loggingEnabled: Boolean, block: (RecordingLogger) -> Unit) {
+internal fun <T> withLogger(loggingEnabled: Boolean, block: (RecordingLogger) -> T): T {
   val previousLogger = SqliteMagic.logger
   val previousLoggingEnabled = SqliteMagic.loggingEnabled
   val logger = RecordingLogger()
   SqliteMagic.logger = logger
   SqliteMagic.loggingEnabled = loggingEnabled
-  try {
+  return try {
     block(logger)
   } finally {
     SqliteMagic.logger = previousLogger

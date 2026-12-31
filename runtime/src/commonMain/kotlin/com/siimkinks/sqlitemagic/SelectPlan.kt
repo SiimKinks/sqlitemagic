@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.PlanObservation
 import com.siimkinks.sqlitemagic.internal.QueryObservation
+import com.siimkinks.sqlitemagic.internal.UNKNOWN_ROW_COUNT
 import com.siimkinks.sqlitemagic.internal.sql.ListExecution
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
 import com.siimkinks.sqlitemagic.internal.sql.PreparedQuery
@@ -30,18 +31,22 @@ sealed class SelectPlan<T>(
 
   internal fun boundArguments() = arguments ?: prepared.bind(emptyList())
 
+  internal open fun rowCount(result: T) = UNKNOWN_ROW_COUNT
+
   internal abstract fun mapLists(statement: SQLiteStatement, execution: ListExecution): T
 
   internal fun run(dbConnection: DbConnectionImpl, isDisposed: () -> Boolean) = when {
     prepared.hasLists -> prepared.withLists(
       dbConnection = dbConnection,
       values = boundArguments(),
+      rowCount = ::rowCount,
       isDisposed = isDisposed,
       block = ::mapLists
     )
     else -> prepared.withStatement(
       dbConnection = dbConnection,
-      values = boundArguments()
+      values = boundArguments(),
+      rowCount = ::rowCount
     ) { statement ->
       mapRows(
         statement = statement,
@@ -51,8 +56,11 @@ sealed class SelectPlan<T>(
   }
 
   internal fun executePlan() = when {
-    prepared.hasLists -> useLists(block = ::mapLists)
-    else -> useStatement { statement ->
+    prepared.hasLists -> useLists(
+      rowCount = ::rowCount,
+      block = ::mapLists
+    )
+    else -> useStatement(rowCount = ::rowCount) { statement ->
       mapRows(
         statement = statement,
         isDisposed = NOT_DISPOSED
@@ -62,22 +70,26 @@ sealed class SelectPlan<T>(
 
   internal inline fun <R> useLists(
     rows: Boolean = false,
+    rowCount: (R) -> Int = { UNKNOWN_ROW_COUNT },
     block: (SQLiteStatement, ListExecution) -> R
   ) = prepared.withLists(
     values = boundArguments(),
     dbConnection = prepared.connection.orDefault(),
     rows = rows,
+    rowCount = rowCount,
     isDisposed = NOT_DISPOSED,
     block = block
   )
 
   internal inline fun <R> useStatement(
     rows: Boolean = false,
+    rowCount: (R) -> Int = { UNKNOWN_ROW_COUNT },
     block: (SQLiteStatement) -> R
   ) = prepared.withStatement(
     values = boundArguments(),
     dbConnection = prepared.connection.orDefault(),
     rows = rows,
+    rowCount = rowCount,
     block = block
   )
 
@@ -187,6 +199,8 @@ class CompiledSelect<T> internal constructor(
       ).use(block)
     }
   }
+
+  override fun rowCount(result: List<T>) = result.size
 
   override fun mapRows(statement: SQLiteStatement, isDisposed: () -> Boolean): List<T> {
     if (isDisposed() || !statement.step()) {

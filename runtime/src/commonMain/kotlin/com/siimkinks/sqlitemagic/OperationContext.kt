@@ -152,8 +152,11 @@ internal class OperationContext private constructor(
     sql: () -> String,
     block: (SQLiteStatement, PooledConnection) -> T
   ) = connection.write { pooled ->
-    pooled.withStatement(sql()) { statement ->
-      block(statement, pooled)
+    val statementSql = sql()
+    loggingMutation(statementSql) {
+      pooled.withStatement(statementSql) { statement ->
+        block(statement, pooled)
+      }
     }
   }
 
