@@ -15,6 +15,7 @@ import com.siimkinks.sqlitemagic.bulkUpdate
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.newConnection
 import com.siimkinks.sqlitemagic.oneShotIterable
+import com.siimkinks.sqlitemagic.replaceAll
 import io.reactivex.Completable
 import io.reactivex.observers.TestObserver
 import org.junit.Test
@@ -22,7 +23,7 @@ import org.junit.Test
 internal class EntityBulkOperationsTest {
   @Test
   fun `disposed bulk operations roll back partial work without table triggers`() {
-    mapOf<String, (Iterable<TestEntity>, DbConnectionImpl) -> Completable>(
+    mapOf<String, (Collection<TestEntity>, DbConnectionImpl) -> Completable>(
       "bulk insert" to { entities, connection ->
         TestAdapter()
           .bulkInsert(entities)
@@ -40,6 +41,13 @@ internal class EntityBulkOperationsTest {
           .bulkPersist(entities)
           .usingConnection(connection)
           .observe()
+      },
+      "replace all" to { entities, connection ->
+        TestAdapter()
+          .replaceAll(entities)
+          .usingConnection(connection)
+          .observe()
+          .ignoreElement()
       }
     ).forEach { (operationName, operation) ->
       val connection = newConnection()
@@ -47,8 +55,10 @@ internal class EntityBulkOperationsTest {
       connection.sqliteConnection.updateResults += 1
       val observer = TestObserver<Void>()
       val (first, second) = twoEntities()
-      val entities = Iterable {
-        iterator {
+      val entities = object : AbstractCollection<TestEntity>() {
+        override val size = 2
+
+        override fun iterator() = iterator {
           yield(first)
           observer.dispose()
           yield(second)

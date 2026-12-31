@@ -5,6 +5,7 @@ import com.siimkinks.sqlitemagic.entity.EntityBulkPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityBulkUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.runtime.support.ReactiveAdapter
 import com.siimkinks.sqlitemagic.runtime.support.withConflictAlgorithm
@@ -15,7 +16,8 @@ data class StandardOperationBuilders<T>(
   val update: (T) -> EntityUpdateBuilder,
   val bulkUpdate: (Iterable<T>) -> EntityBulkUpdateBuilder,
   val persist: (T) -> EntityPersistBuilder,
-  val bulkPersist: (Iterable<T>) -> EntityBulkPersistBuilder
+  val bulkPersist: (Iterable<T>) -> EntityBulkPersistBuilder,
+  val replaceAll: (Collection<T>) -> EntityReplaceAllBuilder
 )
 
 interface StandardUpdateModelCase<T> : UpdateModelCase<T> {

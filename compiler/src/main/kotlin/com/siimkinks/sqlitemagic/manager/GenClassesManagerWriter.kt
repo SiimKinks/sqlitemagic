@@ -296,14 +296,12 @@ internal class GenClassesManagerWriter(
       val tablesByType = tables.associateBy(TableElement::typeKey)
       tables
         .flatMap { table ->
-          table.foreignKeys
-            .filter { it.onDelete.changesRows || it.onUpdate.changesRows }
-            .map { foreignKey ->
-              foreignKey.generatedForeignKey(
-                table = table,
-                referencedTable = tablesByType.getValue(foreignKey.referencedTableTypeKey)
-              )
-            }
+          table.foreignKeys.map { foreignKey ->
+            foreignKey.generatedForeignKey(
+              table = table,
+              referencedTable = tablesByType.getValue(foreignKey.referencedTableTypeKey)
+            )
+          }
         }
         .distinct()
         .forEach { addStatement("foreignKeys.add(%L)", it) }

@@ -119,11 +119,12 @@ internal class TestDatabase(
   adapterSettings: ScatterMap<AdapterSettingKey<*>, Any> = MutableScatterMap(initialCapacity = 0),
   triggers: List<TriggerDefinition> = emptyList(),
   foreignKeys: List<GeneratedForeignKey> = emptyList(),
-  driver: SQLiteDriver = BundledSQLiteDriver()
+  driver: SQLiteDriver = BundledSQLiteDriver(),
+  tableCount: Int = 1
 ) : AutoCloseable {
   val connection = testDbConnection(
     database = TestGeneratedDatabase(
-      tableCount = 1,
+      tableCount = tableCount,
       schema = schema.asList(),
       foreignKeys = foreignKeys
     ),

@@ -61,11 +61,12 @@ internal object PersistExecutors {
       }
       else -> {
         context.logPersist(entity = entity)
-        val hasIdentityValue = columnName in context.generatedRelationshipIds || adapter.hasIdentityValue(
+        val hasIdentity = context.hasIdentity(
+          adapter = adapter,
           entity = entity,
           columnName = columnName
         )
-        val updated = hasIdentityValue && UpdateExecutors.updateEntity(
+        val updated = hasIdentity && UpdateExecutors.updateEntity(
           adapter = adapter,
           entity = entity,
           context = context,

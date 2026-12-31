@@ -82,17 +82,23 @@ internal class ForeignKeyContractTest {
   }
 
   @Test
-  fun `collects the foreign keys whose actions change rows`() {
+  fun `collects foreign keys with their actions that change rows`() {
     val foreignKeys = buildList {
       LIBRARY.database().collectForeignKeys(this)
     }
 
     assertThat(foreignKeys.map(GeneratedForeignKey::description)).containsExactly(
       "book(author) -> author(id) SET_NULL CASCADE false",
+      "book(editor_id) -> author(id) NO_ACTION NO_ACTION false",
       "book(author_name) -> author(name) NO_ACTION CASCADE true",
       "book(owner_id) -> author(id) SET_DEFAULT NO_ACTION false",
+      "book(publisher_id) -> author(id) NO_ACTION NO_ACTION false",
+      "task(reviewer_id) -> author(id) NO_ACTION NO_ACTION false",
       "task(tenant_id, project_number) -> project(tenant_id, number) CASCADE NO_ACTION false",
-      "author_details(author_id) -> author(id) CASCADE NO_ACTION false"
+      "author_details(author_id) -> author(id) CASCADE NO_ACTION false",
+      "event(at_host) -> author(id) NO_ACTION NO_ACTION false",
+      "event(at_guest) -> author(id) NO_ACTION NO_ACTION false",
+      "event(at_guest) -> author_details(author_id) NO_ACTION NO_ACTION false"
     )
   }
 

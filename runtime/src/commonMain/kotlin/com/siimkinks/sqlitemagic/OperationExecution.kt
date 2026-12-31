@@ -29,7 +29,7 @@ internal class RelationshipOperations(
       entity = entity,
       context = relationshipContext
     ) ?: return false
-    rememberGeneratedId(
+    context.rememberGeneratedId(
       columnName = generatedIdColumnName,
       adapter = adapter,
       relationshipContext = relationshipContext,
@@ -71,7 +71,7 @@ internal class RelationshipOperations(
       EntityPersistResult.Updated -> null
       is EntityPersistResult.Inserted -> result.rowId
     }
-    rememberGeneratedId(
+    context.rememberGeneratedId(
       columnName = generatedIdColumnName,
       adapter = adapter,
       relationshipContext = relationshipContext,
@@ -79,19 +79,19 @@ internal class RelationshipOperations(
     )
     return true
   }
+}
 
-  private fun rememberGeneratedId(
-    columnName: String?,
-    adapter: EntityDefaultIdentityAdapter<*>,
-    relationshipContext: OperationContext,
-    rowId: Long?
-  ) {
-    if (columnName != null) {
-      context.rememberGeneratedId(
-        columnName = columnName,
-        rowId = relationshipContext.generatedRelationshipIds[adapter.defaultIdentityColumnName] ?: rowId
-      )
-    }
+internal fun OperationContext.rememberGeneratedId(
+  columnName: String?,
+  adapter: EntityDefaultIdentityAdapter<*>,
+  relationshipContext: OperationContext,
+  rowId: Long?
+) {
+  if (columnName != null) {
+    rememberGeneratedId(
+      columnName = columnName,
+      rowId = relationshipContext.generatedRelationshipIds[adapter.defaultIdentityColumnName] ?: rowId
+    )
   }
 }
 

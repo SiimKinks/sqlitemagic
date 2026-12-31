@@ -17,6 +17,9 @@ import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllByColumnBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllResult
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.DeferredCompletion
@@ -24,6 +27,7 @@ import com.siimkinks.sqlitemagic.internal.DeferredOperation
 import com.siimkinks.sqlitemagic.internal.ReactiveAdapterSupport
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Single
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Creates a [Single] that when subscribed to executes this configured insert operation against a
@@ -193,6 +197,35 @@ fun <P> EntityBulkPersistByColumnBuilder<P>.observe(byColumn: Unique<P>): Comple
     .observeBulk()
 
 /**
+ * Creates a [Single] that when subscribed to makes the rows of the table match the entities of this configured
+ * operation, inside one transaction, and emits the number of changed rows to downstream only once. An error or disposal
+ * of the subscription undoes every change of the operation.
+ *
+ * @return Deferred [Single] that when subscribed to executes the operation and emits its result to downstream
+ */
+@CheckResult
+fun EntityReplaceAllBuilder.observe(): Single<EntityReplaceAllResult> = ReactiveAdapterSupport
+  .deferred(this)
+  .observeCancellableSingle()
+
+/**
+ * Creates a [Single] that when subscribed to makes the rows of the table match the entities of this configured
+ * operation, inside one transaction, using the provided column to identify each entity row, and emits the number of
+ * changed rows to downstream only once. An error or disposal of the subscription undoes every change of the operation.
+ *
+ * @param byColumn Generated non-null unique column of the table for this operation
+ * @return Deferred [Single] that when subscribed to executes the operation and emits its result to downstream
+ */
+@CheckResult
+fun <P> EntityReplaceAllByColumnBuilder<P>.observe(byColumn: Unique<P>): Single<EntityReplaceAllResult> =
+  ReactiveAdapterSupport
+    .deferred(
+      builder = this,
+      byColumn = byColumn
+    )
+    .observeCancellableSingle()
+
+/**
  * Creates a [Single] that when subscribed to executes this configured delete operation against a
  * database and emits nr of deleted records to downstream only once.
  *
@@ -261,6 +294,14 @@ fun EntityDeleteTableBuilder.observe(): Single<Int> = ReactiveAdapterSupport
 
 internal fun <T : Any> DeferredOperation<T>.observeSingle(): Single<T> = Single.fromCallable {
   execute(isCancelled = ::neverCancelled)
+}
+
+internal fun <T : Any> DeferredOperation<T>.observeCancellableSingle(): Single<T> = Single.create { emitter ->
+  try {
+    emitter.onSuccess(execute(isCancelled = emitter::isDisposed))
+  } catch (cancellation: CancellationException) {
+    emitter.tryOnError(cancellation)
+  }
 }
 
 internal fun DeferredCompletion.observeUpdate(): Completable = Completable.fromAction {

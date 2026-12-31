@@ -169,6 +169,7 @@ internal class ModelIdentityRelationshipContractTest {
               "Any = when (columnName) {",
           "override fun hasIdentityValue(entity: SluggedNote, columnName: String): Boolean = true",
           "override fun updateStatementSql(columnName: String): String = when (columnName) {",
+          "override fun updatedColumns(columnName: String): Array<String> = when (columnName) {",
           """"slug" -> entity.slug""",
           "else -> entity.externalKey"
         )
@@ -185,6 +186,8 @@ internal class ModelIdentityRelationshipContractTest {
           "EntityBulkUpdateByColumnBuilder<SluggedNote>",
           "fun persist(o: Iterable<SluggedNote>)",
           "EntityBulkPersistByColumnBuilder<SluggedNote>",
+          "fun replaceAll(o: Collection<SluggedNote>)",
+          "EntityReplaceAllByColumnBuilder<SluggedNote>",
           "fun delete(o: Collection<SluggedNote>)",
           "EntityBulkDeleteByColumnBuilder<SluggedNote>",
           "= UpdateByColumnBuilder(",
@@ -192,6 +195,7 @@ internal class ModelIdentityRelationshipContractTest {
           "= DeleteByColumnBuilder(",
           "= BulkUpdateByColumnBuilder(",
           "= BulkPersistByColumnBuilder(",
+          "= ReplaceAllByColumnBuilder(",
           "= BulkDeleteByColumnBuilder(",
           "entity = this"
         )

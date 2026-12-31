@@ -79,7 +79,7 @@ internal class TableChanges(
 )
 
 internal class ReachedTables(
-  foreignKeys: List<GeneratedForeignKey>,
+  private val foreignKeys: List<GeneratedForeignKey>,
   private val triggers: RegisteredTriggers
 ) {
   private val referencedTables = MutableScatterMap<String, ReferencedTable>().apply {
@@ -111,6 +111,38 @@ internal class ReachedTables(
   ].value[table]
 
   fun mayChangeUnreported(table: String, effect: TableEffect) = table in changingUnreported[effect.ordinal].value
+
+  fun updateMayBeIgnored(table: String) = triggers.compiled.any { trigger ->
+    trigger.table == table && trigger.runsBeforeChange && trigger.event == TriggerEvent.UPDATE
+  }
+
+  fun changedIndirectly(
+    table: String,
+    effect: TableEffect,
+    assignedColumns: AssignedColumns?
+  ): ScatterSet<String> {
+    val reach = Reach()
+    reach.visit(
+      table = table,
+      effect = effect.on(
+        table = table,
+        assignedColumns = assignedColumns
+      )
+    )
+    return reach.changedIndirectly
+  }
+
+  fun deletionReaches(table: String, writtenTables: Array<String>): Boolean {
+    val reach = Reach()
+    reach.visit(
+      table = table,
+      effect = TableEffect.DELETE
+    )
+    val deletedFrom = reach.deletedFrom
+    return writtenTables.any(deletedFrom::contains) || foreignKeys.any {
+      it.table in writtenTables && (it.referencedTable == table || it.referencedTable in deletedFrom)
+    }
+  }
 
   private fun TableEffect.on(table: String, assignedColumns: AssignedColumns?) = when {
     assignedColumns != null && referencedTables[table]?.hasKeysChangedBy(assignedColumns) == true -> withKeyChanges
@@ -148,9 +180,17 @@ internal class ReachedTables(
 
   private inner class Reach {
     val tables = MutableScatterSet<String>()
+    val changedIndirectly = MutableScatterSet<String>(initialCapacity = 0)
+    val deletedFrom = MutableScatterSet<String>(initialCapacity = 0)
     private val visited = Array(TableEffect.entries.size) { MutableScatterSet<String>(initialCapacity = 0) }
 
     fun visit(table: String, effect: TableEffect) {
+      if (tables.isNotEmpty()) {
+        changedIndirectly.add(table)
+        if (effect.deletes) {
+          deletedFrom.add(table)
+        }
+      }
       if (!visited[effect.ordinal].add(table)) {
         return
       }

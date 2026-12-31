@@ -25,7 +25,7 @@ Read only the references needed for the task.
 | KMP, desktop, Swift, app groups, platform exceptions | [Shared and desktop](references/platforms.md) |
 | Tables, IDs, defaults, transformers, embedded values, indexes, generated code | [Models](references/models.md) |
 | Related objects, shallow reads, foreign keys, cascades | [Relationships](references/relationships.md) |
-| Insert, update, persist, delete, bulk writes | [Entity operations](references/entity-operations.md) |
+| Insert, update, persist, delete, bulk writes, replaceAll | [Entity operations](references/entity-operations.md) |
 | SELECT, mapping, joins, pagination, terminals, compiled plans | [Queries](references/queries.md) |
 | Subqueries, derived sources, asList, query blocks, CTEs, compounds | [Nested queries](references/nested-queries.md) |
 | Predicates, NULL, arithmetic, aggregates, windows, CASE, CAST, text | [Expressions](references/expressions.md) |
@@ -77,8 +77,8 @@ Read only the references needed for the task.
 - **Handle SQL NULL where it arises.** Lift non-null fields selected through an outer join with `.nullable()`.
   Test NULL with `IS_NULL()`. Use `IFNULL`, `COALESCE` or `?:` for a fallback. Avoid `!!`.
 - **Choose the write by scope.** Change a column with `UPDATE TABLE BOOK SET (BOOK.PAGES to BOOK.PAGES + 1)`.
-  Batch objects with `Books.insert(list)` or a transaction.
-  See [entity operations](references/entity-operations.md).
+  Batch objects with `Books.insert(list)` or a transaction. Use `replaceAll` only for a complete set within
+  its deletion scope. It deletes missing rows. See [entity operations](references/entity-operations.md).
 - **Keep blocking work off the UI thread.** Use coroutine `await()`, `observe()` or `withTransaction`.
   Subscribe to RxJava writes with `subscribeOn(Schedulers.io())`. Observers see changes after commit.
   Check [driver support](references/setup.md#choose-a-driver) before using newer SQLite features.

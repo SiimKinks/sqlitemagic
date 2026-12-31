@@ -49,7 +49,8 @@ internal object SqlKeywordModelCatalog {
       update = SqlKeywordOrder::update,
       bulkUpdate = SqlKeywordOrders::update,
       persist = SqlKeywordOrder::persist,
-      bulkPersist = SqlKeywordOrders::persist
+      bulkPersist = SqlKeywordOrders::persist,
+      replaceAll = SqlKeywordOrders::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -107,7 +108,8 @@ internal object SqlKeywordModelCatalog {
       update = SqlKeywordWhere::update,
       bulkUpdate = SqlKeywordWheres::update,
       persist = SqlKeywordWhere::persist,
-      bulkPersist = SqlKeywordWheres::persist
+      bulkPersist = SqlKeywordWheres::persist,
+      replaceAll = SqlKeywordWheres::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

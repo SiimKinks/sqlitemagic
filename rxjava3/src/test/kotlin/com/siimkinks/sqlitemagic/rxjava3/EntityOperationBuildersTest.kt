@@ -13,9 +13,12 @@ import com.siimkinks.sqlitemagic.bulkInsert
 import com.siimkinks.sqlitemagic.bulkPersistByColumn
 import com.siimkinks.sqlitemagic.bulkUpdateByColumn
 import com.siimkinks.sqlitemagic.entity.EntityInsertResult
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllResult
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
 import com.siimkinks.sqlitemagic.insert
 import com.siimkinks.sqlitemagic.newConnection
+import com.siimkinks.sqlitemagic.replaceAll
+import com.siimkinks.sqlitemagic.replaceAllByColumn
 import com.siimkinks.sqlitemagic.update
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.observers.TestObserver
@@ -119,6 +122,13 @@ internal class EntityOperationBuildersTest {
             .usingConnection(connection)
             .observe()
             .subscribe(observer)
+        },
+        "replace all" to { connection, observer ->
+          TestAdapter()
+            .replaceAll(listOf(TestEntity()))
+            .usingConnection(connection)
+            .observe()
+            .subscribe(observer)
         }
       )) {
         pluginErrors.clear()
@@ -141,6 +151,40 @@ internal class EntityOperationBuildersTest {
     } finally {
       RxJavaPlugins.reset()
     }
+  }
+
+  @Test
+  fun `observed replacements emit the number of changed rows`() {
+    val connection = newConnection()
+    val entities = listOf(TestEntity())
+
+    for (observed in listOf(
+      TestAdapter()
+        .replaceAll(entities)
+        .usingConnection(connection.dbConnection)
+        .observe(),
+      TestAdapter()
+        .replaceAllByColumn(entities)
+        .usingConnection(connection.dbConnection)
+        .observe(TestSchema.key)
+    )) {
+      observed
+        .test()
+        .assertResult(
+          EntityReplaceAllResult(
+            inserted = 1,
+            updated = 0,
+            deleted = 0,
+            unchanged = 0
+          )
+        )
+    }
+    assertThat(connection.statementSql)
+      .containsAtLeast(
+        """SELECT "id" FROM "main"."books"""",
+        """SELECT "key" FROM "main"."books""""
+      )
+      .inOrder()
   }
 
   @Test

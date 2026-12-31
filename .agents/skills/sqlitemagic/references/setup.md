@@ -215,6 +215,8 @@ their parents along cascade relationships where possible. Observers are notified
     the entity itself.
   - `NOTIFY` appears once per observer that a change reaches. Changes in quick succession are combined, so there can be
     fewer `QUERY` lines. For an observed `query { }` the line ends in `query { }` instead of SQL.
+  - `replaceAll` logs its reads as `QUERY`. On the bundled driver, and for tables with `ByteArray` columns, that
+    includes one line per object that has a row, without a row count.
   - The queries that load the lists of `asList()` are part of the outer query's time and have no lines of their own.
 - When the installed database version is higher than the app's (a downgrade), the default downgrader drops and
   recreates every table and view, deleting all data. Provide `downgrader { connection, oldVersion, newVersion -> … }`

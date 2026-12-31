@@ -57,8 +57,21 @@ abstract class OperationBuilder<R>(
     }
   }
 
+  internal fun <T> executeCancellable(operation: (OperationContext, () -> Boolean) -> T) =
+    perform(operation = { operation(it, ::neverCancelled) })
+
+  internal fun <T> deferCancellable(operation: (OperationContext, () -> Boolean) -> T) =
+    configurationSnapshot().let { configuration ->
+      DeferredOperation(connection = configuration.connection) { isCancelled ->
+        perform(
+          operation = { operation(it, isCancelled) },
+          configuration = configuration
+        )
+      }
+    }
+
   internal fun executeBulk(operation: (OperationContext, () -> Boolean) -> BulkOperationOutcome) =
-    perform(operation = { operation(it, ::neverCancelled) }) == APPLIED
+    executeCancellable(operation) == APPLIED
 
   internal fun deferBulk(operation: (OperationContext, () -> Boolean) -> BulkOperationOutcome) =
     configurationSnapshot().let { configuration ->
@@ -102,8 +115,9 @@ open class DeferredOperation<T> internal constructor(
   /**
    * Run the operation.
    *
-   * @param isCancelled Whether the result is no longer needed. Bulk inserts, updates and persists check it before each
-   *     entity and after the last one and throw [CancellationException] once it is `true`; other operations ignore it
+   * @param isCancelled Whether the result is no longer needed. Bulk inserts, updates, persists and replacements check
+   *     it before each entity and after the last one and throw [CancellationException] once it is `true`; other
+   *     operations ignore it
    * @return What the `execute` method of the builder returns
    */
   fun execute(isCancelled: () -> Boolean) = operation(isCancelled)

@@ -15,6 +15,8 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.BulkDeleteBuilder
@@ -35,6 +37,8 @@ import com.siimkinks.sqlitemagic.internal.InsertBuilder
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.PersistBuilder
 import com.siimkinks.sqlitemagic.internal.PersistByColumnBuilder
+import com.siimkinks.sqlitemagic.internal.ReplaceAllBuilder
+import com.siimkinks.sqlitemagic.internal.ReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.UpdateBuilder
 import com.siimkinks.sqlitemagic.internal.UpdateByColumnBuilder
 
@@ -143,6 +147,11 @@ internal class RecordingStatement(
   }
 
   override fun clearBindings() = boundValues.clear()
+
+  override fun getLong(index: Int) = when {
+    sql.startsWith("SELECT IFNULL((") -> -1L
+    else -> super.getLong(index)
+  }
 
   override fun step(): Boolean {
     bindings = boundValues.toMap()
@@ -294,6 +303,14 @@ internal fun <M> EntityIdentityAdapter<M>.bulkPersistByColumn(
   entities = entities
 )
 
+internal fun TestAdapter.replaceAllByColumn(
+  entities: Collection<TestEntity>
+): EntityReplaceAllByColumnBuilder<TestEntity> = ReplaceAllByColumnBuilder(
+  adapter = this,
+  table = TestSchema.table,
+  entities = entities
+)
+
 internal fun <M> EntityIdentityAdapter<M>.bulkDeleteByColumn(
   entities: Collection<M>
 ): EntityBulkDeleteByColumnBuilder<M> = BulkDeleteByColumnBuilder(
@@ -327,6 +344,12 @@ internal fun <M> EntityDefaultIdentityAdapter<M>.bulkPersist(
   entities: Iterable<M>
 ): EntityBulkPersistBuilder = BulkPersistBuilder(
   adapter = this,
+  entities = entities
+)
+
+internal fun TestAdapter.replaceAll(entities: Collection<TestEntity>): EntityReplaceAllBuilder = ReplaceAllBuilder(
+  adapter = this,
+  table = TestSchema.table,
   entities = entities
 )
 

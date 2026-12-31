@@ -125,6 +125,8 @@ internal class TestAdapter(
     else -> error("Unknown test identity column")
   }
 
+  override fun updatedColumns(columnName: String) = arrayOf("name")
+
   override fun assignGeneratedId(
     entity: TestEntity,
     rowId: Long

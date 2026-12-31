@@ -177,6 +177,8 @@ internal class RecursiveGrandchildAdapter(
 
   override fun updateStatementSql(columnName: String) =
     "UPDATE%s $RECURSIVE_GRANDCHILD_TABLE SET id=? WHERE id=?"
+
+  override fun updatedColumns(columnName: String) = arrayOf("id")
 }
 
 internal class RecursiveChildAdapter(
@@ -266,6 +268,8 @@ internal class RecursiveChildAdapter(
 
   override fun updateStatementSql(columnName: String) =
     "UPDATE%s $RECURSIVE_CHILD_TABLE SET id=? WHERE id=?"
+
+  override fun updatedColumns(columnName: String) = arrayOf("id")
 
   override fun insertRelationships(
     entity: RecursiveChild,
@@ -402,6 +406,8 @@ internal class RecursiveParentAdapter(
 
   override fun updateStatementSql(columnName: String) =
     "UPDATE%s $RECURSIVE_PARENT_TABLE SET id=? WHERE id=?"
+
+  override fun updatedColumns(columnName: String) = arrayOf("id")
 
   override fun insertRelationships(
     entity: RecursiveParent,

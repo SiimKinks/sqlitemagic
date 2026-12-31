@@ -31,6 +31,27 @@ interface CursorWindowReads {
    * @return Value of the column, or `null` for SQL NULL
    */
   fun getBlobOrNull(index: Int): ByteArray?
+
+  /**
+   * Execute this query and read its only value without filling a window.
+   *
+   * @return INTEGER value of the first column of the only row
+   */
+  fun queryLong(): Long
+}
+
+/**
+ * Execute a query that always returns exactly one row and read its first column.
+ *
+ * @return INTEGER value of the first column
+ */
+@InternalSqliteMagicApi
+fun SQLiteStatement.queryLong() = when (this) {
+  is CursorWindowReads -> queryLong()
+  else -> {
+    step()
+    getLong(0)
+  }
 }
 
 /**

@@ -7,9 +7,12 @@ import com.siimkinks.sqlitemagic.connection.PooledConnection
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
 import com.siimkinks.sqlitemagic.internal.EntityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityAdapterMetadata
+import com.siimkinks.sqlitemagic.internal.EntityIdentityAdapter
 import com.siimkinks.sqlitemagic.internal.EntityRecursiveAdapter
 import com.siimkinks.sqlitemagic.internal.LogUtil.logDebug
+import com.siimkinks.sqlitemagic.internal.LogUtil.loggingStatement
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
+import com.siimkinks.sqlitemagic.internal.UNKNOWN_ROW_COUNT
 import com.siimkinks.sqlitemagic.internal.appendQuotedSqlIdentifier
 import com.siimkinks.sqlitemagic.internal.sql.writeEffect
 
@@ -63,6 +66,24 @@ internal class OperationContext private constructor(
   fun forgetGeneratedIds() {
     rememberedRelationshipIds?.clear()
   }
+
+  fun <M> hasIdentity(
+    adapter: EntityIdentityAdapter<M>,
+    entity: M,
+    columnName: String
+  ) = columnName in generatedRelationshipIds || adapter.hasIdentityValue(
+    entity = entity,
+    columnName = columnName
+  )
+
+  fun <M> identity(
+    adapter: EntityIdentityAdapter<M>,
+    entity: M,
+    columnName: String
+  ) = generatedRelationshipIds[columnName] ?: adapter.identity(
+    entity = entity,
+    columnName = columnName
+  )
 
   fun childWithoutTableTriggers() = OperationContext(
     adapter = adapter,
@@ -160,6 +181,26 @@ internal class OperationContext private constructor(
     }
   }
 
+  inline fun <T> withQuery(
+    sql: () -> String,
+    cache: Boolean = true,
+    rowCount: (T) -> Int = { UNKNOWN_ROW_COUNT },
+    block: (SQLiteStatement) -> T
+  ) = connection.write { pooled ->
+    val querySql = sql()
+    loggingStatement(
+      label = "QUERY",
+      sql = querySql,
+      rowCount = rowCount
+    ) {
+      pooled.withStatement(
+        sql = querySql,
+        cache = cache,
+        block = block
+      )
+    }
+  }
+
   val inTransaction get() = sharedState.transactionDepth > 0
 
   fun entitySql() = connection.entitySql(
@@ -220,7 +261,7 @@ internal class OperationContext private constructor(
     )
     val result = notifyingOnFailure(
       notify = {
-        if (execution.possibleChanges) {
+        if (execution.possibleChanges && !inTransaction) {
           publishTableTriggers(
             adapter = adapter,
             change = change

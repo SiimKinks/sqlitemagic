@@ -11,6 +11,7 @@ import com.siimkinks.sqlitemagic.SELECT
 import com.siimkinks.sqlitemagic.delete
 import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllResult
 import com.siimkinks.sqlitemagic.insert
 import com.siimkinks.sqlitemagic.persist
 import com.siimkinks.sqlitemagic.update
@@ -133,6 +134,55 @@ internal class EntityOperationsTest : DatabaseTest() {
         .persist()
         .byColumn(AUTHOR.NAME)
         .execute()
+    )
+  }
+
+  @Test
+  fun `replacing rows writes and deletes only what differs`() {
+    val sketches = NOTES.copy(
+      id = 2,
+      title = "Sketches"
+    )
+    val letters = Book(
+      id = 3,
+      title = "Letters",
+      author = Author(
+        id = 2,
+        name = "Alan"
+      )
+    )
+    Books
+      .persist(listOf(NOTES, sketches, letters))
+      .execute()
+    val changed = NOTES.copy(status = BookStatus.PUBLISHED)
+
+    val results = List(2) {
+      Books
+        .replaceAll(listOf(changed))
+        .where(BOOK.AUTHOR IS 1)
+        .execute()
+    }
+
+    assertEquals(
+      expected = listOf(
+        EntityReplaceAllResult(
+          inserted = 0,
+          updated = 1,
+          deleted = 1,
+          unchanged = 0
+        ),
+        EntityReplaceAllResult(
+          inserted = 0,
+          updated = 0,
+          deleted = 0,
+          unchanged = 1
+        )
+      ),
+      actual = results
+    )
+    assertEquals(
+      expected = listOf(changed, letters),
+      actual = books()
     )
   }
 

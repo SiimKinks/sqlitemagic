@@ -20,6 +20,8 @@ public final class com/siimkinks/sqlitemagic/rxjava2/EntityOperationsKt {
 	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityInsertBuilder;)Lio/reactivex/Single;
 	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityPersistBuilder;)Lio/reactivex/Single;
 	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityPersistByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lio/reactivex/Single;
+	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllBuilder;)Lio/reactivex/Single;
+	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lio/reactivex/Single;
 	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateBuilder;)Lio/reactivex/Completable;
 	public static final fun observe (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lio/reactivex/Completable;
 }

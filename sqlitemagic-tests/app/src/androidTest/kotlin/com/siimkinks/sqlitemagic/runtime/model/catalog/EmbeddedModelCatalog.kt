@@ -68,7 +68,8 @@ internal object EmbeddedModelCatalog {
       update = EmbeddedValueEntity::update,
       bulkUpdate = EmbeddedValueEntitys::update,
       persist = EmbeddedValueEntity::persist,
-      bulkPersist = EmbeddedValueEntitys::persist
+      bulkPersist = EmbeddedValueEntitys::persist,
+      replaceAll = EmbeddedValueEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -158,7 +159,8 @@ internal object EmbeddedModelCatalog {
       update = EmbeddedValueEntity::update,
       bulkUpdate = EmbeddedValueEntitys::update,
       persist = EmbeddedValueEntity::persist,
-      bulkPersist = EmbeddedValueEntitys::persist
+      bulkPersist = EmbeddedValueEntitys::persist,
+      replaceAll = EmbeddedValueEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

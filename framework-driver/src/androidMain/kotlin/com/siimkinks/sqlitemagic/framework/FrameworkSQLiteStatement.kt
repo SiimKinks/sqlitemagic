@@ -59,7 +59,7 @@ internal class FrameworkSQLiteStatement(
         ?.let(::setWindow)
     }
   }
-  private var rowMutationProgram: FrameworkProgram? = null
+  private var rowProgram: FrameworkProgram? = null
   private var cursor: SQLiteCursor? = null
   private lateinit var window: CursorWindow
   private var windowStart = 0
@@ -120,6 +120,8 @@ internal class FrameworkSQLiteStatement(
 
   override val rowCount get() = count
 
+  override fun queryLong() = transaction.guard { boundRowProgram().simpleQueryForLong() }
+
   override fun getColumnCount() = columnNames.size
 
   override fun getColumnName(index: Int) = columnNames.getOrElse(index) {
@@ -161,8 +163,8 @@ internal class FrameworkSQLiteStatement(
   override fun close() {
     reset()
     program?.close()
-    rowMutationProgram?.close()
-    rowMutationProgram = null
+    rowProgram?.close()
+    rowProgram = null
   }
 
   fun executeInsert() = transaction.guard { mutationProgram().executeInsert() }
@@ -176,11 +178,11 @@ internal class FrameworkSQLiteStatement(
     window?.let(idleWindows::release)
   }
 
-  private fun mutationProgram() = program ?: boundRowMutationProgram()
+  private fun mutationProgram() = program ?: boundRowProgram()
 
-  private fun boundRowMutationProgram() = (rowMutationProgram ?: db
+  private fun boundRowProgram() = (rowProgram ?: db
     .compileStatement(sql)
-    .also { rowMutationProgram = it })
+    .also { rowProgram = it })
     .also { compiled ->
       compiled.clearBindings()
       bindings.bindTo(compiled)

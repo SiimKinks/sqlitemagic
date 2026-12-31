@@ -181,6 +181,7 @@ readable code during debugging – just press "step into" when a generated metho
 ```kotlin
 import com.siimkinks.sqlitemagic.entity.EntityInsertResult
 import com.siimkinks.sqlitemagic.entity.EntityPersistResult
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllResult
 ...
 
 val author = Author(
@@ -224,6 +225,12 @@ val nrOfDeletedRows: Int = author
 val bulkSuccess: Boolean = Authors
   .persist(someAuthors)
   .ignoreNullValues()
+  .execute()
+
+// Make the rows match a list: insert new rows, update only changed rows, delete the rest
+val changes: EntityReplaceAllResult = Books
+  .replaceAll(booksOfAuthor)
+  .where(BOOK.AUTHOR IS author.id)
   .execute()
 ```
 

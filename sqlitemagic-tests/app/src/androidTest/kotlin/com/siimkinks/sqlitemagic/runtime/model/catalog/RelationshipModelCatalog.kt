@@ -202,7 +202,8 @@ internal object RelationshipModelCatalog {
       update = EntityWithRelationship::update,
       bulkUpdate = EntityWithRelationships::update,
       persist = EntityWithRelationship::persist,
-      bulkPersist = EntityWithRelationships::persist
+      bulkPersist = EntityWithRelationships::persist,
+      replaceAll = EntityWithRelationships::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -336,7 +337,8 @@ internal object RelationshipModelCatalog {
       update = EntityWithRelationship::update,
       bulkUpdate = EntityWithRelationships::update,
       persist = EntityWithRelationship::persist,
-      bulkPersist = EntityWithRelationships::persist
+      bulkPersist = EntityWithRelationships::persist,
+      replaceAll = EntityWithRelationships::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -399,7 +401,8 @@ internal object RelationshipModelCatalog {
       update = EntityWithStringIdRelationship::update,
       bulkUpdate = EntityWithStringIdRelationships::update,
       persist = EntityWithStringIdRelationship::persist,
-      bulkPersist = EntityWithStringIdRelationships::persist
+      bulkPersist = EntityWithStringIdRelationships::persist,
+      replaceAll = EntityWithStringIdRelationships::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -478,7 +481,8 @@ internal object RelationshipModelCatalog {
       update = EntityWithUniqueRelationships::update,
       bulkUpdate = EntityWithUniqueRelationshipss::update,
       persist = EntityWithUniqueRelationships::persist,
-      bulkPersist = EntityWithUniqueRelationshipss::persist
+      bulkPersist = EntityWithUniqueRelationshipss::persist,
+      replaceAll = EntityWithUniqueRelationshipss::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -677,7 +681,8 @@ internal object RelationshipModelCatalog {
       update = ComplexObjectWithSameLeafs::update,
       bulkUpdate = ComplexObjectWithSameLeafss::update,
       persist = ComplexObjectWithSameLeafs::persist,
-      bulkPersist = ComplexObjectWithSameLeafss::persist
+      bulkPersist = ComplexObjectWithSameLeafss::persist,
+      replaceAll = ComplexObjectWithSameLeafss::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

@@ -283,6 +283,24 @@ internal class DbConnectionImpl(
     )
   }
 
+  fun deletionReaches(table: String, writtenTables: Array<String>) = reachedTables != null &&
+      reachedTables.deletionReaches(
+        table = table,
+        writtenTables = writtenTables
+      )
+
+  fun updateMayBeIgnored(table: String) = reachedTables != null && reachedTables.updateMayBeIgnored(table)
+
+  fun changedIndirectly(
+    table: String,
+    effect: TableEffect,
+    assignedColumns: AssignedColumns?
+  ) = reachedTables?.changedIndirectly(
+    table = table,
+    effect = effect,
+    assignedColumns = assignedColumns
+  )
+
   private fun changedTables(
     table: String,
     effect: TableEffect,

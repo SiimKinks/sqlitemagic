@@ -2183,6 +2183,36 @@ public final class com/siimkinks/sqlitemagic/entity/EntityPersistResult$Updated 
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class com/siimkinks/sqlitemagic/entity/EntityReplaceAllBuilder : com/siimkinks/sqlitemagic/entity/EntityOperationByColumnBuilder, com/siimkinks/sqlitemagic/entity/EntityReplaceAllOperationBuilder {
+	public abstract fun execute ()Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+}
+
+public abstract interface class com/siimkinks/sqlitemagic/entity/EntityReplaceAllByColumnBuilder : com/siimkinks/sqlitemagic/entity/EntityReplaceAllOperationBuilder {
+	public abstract fun execute (Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+}
+
+public abstract interface class com/siimkinks/sqlitemagic/entity/EntityReplaceAllOperationBuilder : com/siimkinks/sqlitemagic/entity/ConnectionProvidedOperation {
+	public abstract fun ignoreNullValues ()Ljava/lang/Object;
+	public abstract fun where (Lcom/siimkinks/sqlitemagic/SqlExpression;)Ljava/lang/Object;
+}
+
+public final class com/siimkinks/sqlitemagic/entity/EntityReplaceAllResult {
+	public fun <init> (IIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+	public static synthetic fun copy$default (Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;IIIIILjava/lang/Object;)Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeleted ()I
+	public final fun getInserted ()I
+	public final fun getUnchanged ()I
+	public final fun getUpdated ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/entity/EntityUpdateBuilder : com/siimkinks/sqlitemagic/entity/EntityOperationBuilder, com/siimkinks/sqlitemagic/entity/EntityOperationByColumnBuilder {
 	public abstract fun execute ()Z
 }
@@ -2242,6 +2272,7 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/CursorWindowR
 	public abstract fun getBlobOrNull (I)[B
 	public abstract fun getRowCount ()I
 	public abstract fun getTextOrNull (I)Ljava/lang/String;
+	public abstract fun queryLong ()J
 }
 
 public final class com/siimkinks/sqlitemagic/internal/CursorWindowReadsKt {
@@ -2256,6 +2287,7 @@ public final class com/siimkinks/sqlitemagic/internal/CursorWindowReadsKt {
 	public static final fun getRequiredText (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;)Ljava/lang/String;
 	public static synthetic fun getRequiredText$default (Landroidx/sqlite/SQLiteStatement;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public static final fun getTextOrNull (Landroidx/sqlite/SQLiteStatement;I)Ljava/lang/String;
+	public static final fun queryLong (Landroidx/sqlite/SQLiteStatement;)J
 }
 
 public abstract class com/siimkinks/sqlitemagic/internal/DefaultIdentityBuilder : com/siimkinks/sqlitemagic/internal/OperationBuilder, com/siimkinks/sqlitemagic/entity/EntityOperationByColumnBuilder {
@@ -2303,14 +2335,24 @@ public abstract interface class com/siimkinks/sqlitemagic/internal/EntityDefault
 	public abstract fun getDefaultIdentityColumnName ()Ljava/lang/String;
 }
 
+public final class com/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter$DefaultImpls {
+	public static fun getHasBlobs (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;)Z
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/internal/EntityGeneratedIdAdapter : com/siimkinks/sqlitemagic/internal/EntityAdapter {
 	public abstract fun assignGeneratedId (Ljava/lang/Object;J)V
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/internal/EntityIdentityAdapter : com/siimkinks/sqlitemagic/internal/EntityAdapter, com/siimkinks/sqlitemagic/internal/EntityIdentityStatementBinder {
+	public fun getHasBlobs ()Z
 	public abstract fun hasIdentityValue (Ljava/lang/Object;Ljava/lang/String;)Z
 	public abstract fun identity (Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun updateStatementSql (Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun updatedColumns (Ljava/lang/String;)[Ljava/lang/String;
+}
+
+public final class com/siimkinks/sqlitemagic/internal/EntityIdentityAdapter$DefaultImpls {
+	public static fun getHasBlobs (Lcom/siimkinks/sqlitemagic/internal/EntityIdentityAdapter;)Z
 }
 
 public abstract interface class com/siimkinks/sqlitemagic/internal/EntityIdentityStatementBinder : com/siimkinks/sqlitemagic/internal/EntityStatementBinder {
@@ -2484,6 +2526,8 @@ public final class com/siimkinks/sqlitemagic/internal/ReactiveAdapterSupport {
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityInsertBuilder;)Lcom/siimkinks/sqlitemagic/internal/DeferredOperation;
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityPersistBuilder;)Lcom/siimkinks/sqlitemagic/internal/DeferredOperation;
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityPersistByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/internal/DeferredOperation;
+	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllBuilder;)Lcom/siimkinks/sqlitemagic/internal/DeferredOperation;
+	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/internal/DeferredOperation;
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateBuilder;)Lcom/siimkinks/sqlitemagic/internal/DeferredCompletion;
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/internal/DeferredCompletion;
 	public final fun endWriterCall (Lcom/siimkinks/sqlitemagic/internal/WriterCall;)V
@@ -2526,6 +2570,20 @@ public final class com/siimkinks/sqlitemagic/internal/RelationshipRead : java/la
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/siimkinks/sqlitemagic/internal/RelationshipRead;
 	public static fun values ()[Lcom/siimkinks/sqlitemagic/internal/RelationshipRead;
+}
+
+public final class com/siimkinks/sqlitemagic/internal/ReplaceAllBuilder : com/siimkinks/sqlitemagic/internal/DefaultIdentityBuilder, com/siimkinks/sqlitemagic/entity/EntityReplaceAllBuilder {
+	public fun <init> (Lcom/siimkinks/sqlitemagic/internal/EntityDefaultIdentityAdapter;Lcom/siimkinks/sqlitemagic/Table;Ljava/util/Collection;)V
+	public fun execute ()Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+	public fun where (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/internal/ReplaceAllBuilder;
+	public synthetic fun where (Lcom/siimkinks/sqlitemagic/SqlExpression;)Ljava/lang/Object;
+}
+
+public final class com/siimkinks/sqlitemagic/internal/ReplaceAllByColumnBuilder : com/siimkinks/sqlitemagic/internal/OperationBuilder, com/siimkinks/sqlitemagic/entity/EntityReplaceAllByColumnBuilder {
+	public fun <init> (Lcom/siimkinks/sqlitemagic/internal/EntityIdentityAdapter;Lcom/siimkinks/sqlitemagic/Table;Ljava/util/Collection;)V
+	public fun execute (Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/entity/EntityReplaceAllResult;
+	public fun where (Lcom/siimkinks/sqlitemagic/SqlExpression;)Lcom/siimkinks/sqlitemagic/internal/ReplaceAllByColumnBuilder;
+	public synthetic fun where (Lcom/siimkinks/sqlitemagic/SqlExpression;)Ljava/lang/Object;
 }
 
 public abstract class com/siimkinks/sqlitemagic/internal/ScatterMap {

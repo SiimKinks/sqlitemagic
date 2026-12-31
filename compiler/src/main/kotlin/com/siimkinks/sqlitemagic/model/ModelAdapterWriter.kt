@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic.model
 
 import com.siimkinks.sqlitemagic.Environment
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_DEFAULT_IDENTITY_COLUMN_NAME
+import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_HAS_BLOBS
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_INSERT_SQL
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_MAX_COLUMNS
 import com.siimkinks.sqlitemagic.GeneratedNames.FIELD_MODULE_NAME
@@ -21,9 +22,12 @@ import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_PERSIST_RELATIONSHIPS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE_RELATIONSHIPS
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE_STATEMENT_SQL
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATED_COLUMNS
 import com.siimkinks.sqlitemagic.GeneratedNames.VARIABLE_IDENTITY_COLUMN_NAME
 import com.siimkinks.sqlitemagic.GeneratedNames.VARIABLE_OPERATIONS
 import com.siimkinks.sqlitemagic.SqlStorageType
+import com.siimkinks.sqlitemagic.SqlStorageType.BOXED_BYTE_ARRAY
+import com.siimkinks.sqlitemagic.SqlStorageType.BYTE_ARRAY
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_DEFAULT_IDENTITY_ADAPTER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_GENERATED_ID_ADAPTER
@@ -125,6 +129,16 @@ internal class ModelAdapterWriter(
           addFunction(identity(table))
             .addFunction(hasIdentityValue(table))
             .addFunction(updateStatementSql(table))
+            .addFunction(updatedColumns(table))
+          if (table.allColumns.any { it.sqlStorageType == BYTE_ARRAY || it.sqlStorageType == BOXED_BYTE_ARRAY }) {
+            addProperty(
+              metadataProperty(
+                name = FIELD_HAS_BLOBS,
+                type = BOOLEAN,
+                initializer = CodeBlock.of("true")
+              )
+            )
+          }
           if (table.supportsDefaultIdentity) {
             addProperty(defaultIdentityColumn(table))
           }
@@ -285,6 +299,21 @@ internal class ModelAdapterWriter(
     .addParameter(name = VARIABLE_IDENTITY_COLUMN_NAME, type = STRING)
     .returns(STRING)
     .addIdentityDispatch(table = table) { CodeBlock.of("%S", table.updateSql(it)) }
+    .build()
+
+  private fun updatedColumns(table: TableElement) = FunSpec
+    .builder(METHOD_UPDATED_COLUMNS)
+    .addModifiers(OVERRIDE)
+    .addParameter(name = VARIABLE_IDENTITY_COLUMN_NAME, type = STRING)
+    .returns(STRING_ARRAY)
+    .addIdentityDispatch(table = table) { identityColumn ->
+      callCode(
+        callee = CodeBlock.of("arrayOf"),
+        arguments = table
+          .columnsForUpdateBy(identityColumn)
+          .map { CodeBlock.of("%S", it.quotedColumnName) }
+      )
+    }
     .build()
 
   private fun FunSpec.Builder.addIdentityDispatch(

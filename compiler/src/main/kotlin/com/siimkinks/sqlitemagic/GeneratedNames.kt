@@ -27,6 +27,7 @@ internal object GeneratedNames {
   const val FIELD_TABLE_POSITION = "tablePosition"
   const val FIELD_WITHOUT_ROW_ID = "withoutRowId"
   const val FIELD_MAX_COLUMNS = "maxColumns"
+  const val FIELD_HAS_BLOBS = "hasBlobs"
   const val FIELD_DEFAULT_IDENTITY_COLUMN_NAME = "defaultIdentityColumnName"
 
   const val VARIABLE_ALIAS = "alias"
@@ -49,6 +50,7 @@ internal object GeneratedNames {
   const val METHOD_IDENTITY = "identity"
   const val METHOD_HAS_IDENTITY_VALUE = "hasIdentityValue"
   const val METHOD_UPDATE_STATEMENT_SQL = "updateStatementSql"
+  const val METHOD_UPDATED_COLUMNS = "updatedColumns"
   const val METHOD_ASSIGN_GENERATED_ID = "assignGeneratedId"
   const val METHOD_INSERT_RELATIONSHIPS = "insertRelationships"
   const val METHOD_UPDATE_RELATIONSHIPS = "updateRelationships"
@@ -58,6 +60,7 @@ internal object GeneratedNames {
   const val METHOD_INSERT = "insert"
   const val METHOD_UPDATE = "update"
   const val METHOD_PERSIST = "persist"
+  const val METHOD_REPLACE_ALL = "replaceAll"
   const val METHOD_CREATE_SCHEMA = "createSchema"
   const val METHOD_CREATE_TEMPORARY_SCHEMA = "createTemporarySchema"
   const val METHOD_CLEAR_DATA = "clearData"

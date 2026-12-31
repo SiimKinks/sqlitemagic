@@ -30,11 +30,14 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteBuilder
 import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.insert
 import com.siimkinks.sqlitemagic.newConnection
 import com.siimkinks.sqlitemagic.persist
 import com.siimkinks.sqlitemagic.persistByColumn
+import com.siimkinks.sqlitemagic.replaceAll
+import com.siimkinks.sqlitemagic.replaceAllByColumn
 import com.siimkinks.sqlitemagic.twoParentBulkGraphs
 import com.siimkinks.sqlitemagic.update
 import com.siimkinks.sqlitemagic.updateByColumn
@@ -119,6 +122,18 @@ internal class EntityOperationsTest {
         await = { it.await(TestSchema.key) }
       ),
       Case(
+        label = "replace all",
+        builder = { adapter.replaceAll(entities()) },
+        execute = EntityReplaceAllBuilder::execute,
+        await = EntityReplaceAllBuilder::await
+      ),
+      Case(
+        label = "replace all by column",
+        builder = { adapter.replaceAllByColumn(entities()) },
+        execute = { it.execute(TestSchema.key) },
+        await = { it.await(TestSchema.key) }
+      ),
+      Case(
         label = "delete",
         builder = { adapter.delete(TestEntity()) },
         execute = EntityDeleteBuilder::execute,
@@ -178,7 +193,7 @@ internal class EntityOperationsTest {
 
   @Test
   fun `cancelling a bulk operation rolls back its partial work without table triggers`() {
-    mapOf<String, suspend (Iterable<TestEntity>, DbConnectionImpl) -> Boolean>(
+    mapOf<String, suspend (Collection<TestEntity>, DbConnectionImpl) -> Any>(
       "bulk insert" to { entities, connection ->
         TestAdapter()
           .bulkInsert(entities)
@@ -196,12 +211,20 @@ internal class EntityOperationsTest {
           .bulkPersist(entities)
           .usingConnection(connection)
           .await()
+      },
+      "replace all" to { entities, connection ->
+        TestAdapter()
+          .replaceAll(entities)
+          .usingConnection(connection)
+          .await()
       }
     ).forEach { (label, operation) ->
       val connection = newConnection()
       val caller = Caller()
-      val entities = Iterable {
-        iterator {
+      val entities = object : AbstractCollection<TestEntity>() {
+        override val size = 2
+
+        override fun iterator() = iterator {
           yield(TestEntity())
           caller.cancel()
           yield(
@@ -304,10 +327,13 @@ internal class EntityOperationsTest {
 
     fun cancel() = job.cancel()
 
-    fun run(operation: suspend () -> Boolean): Boolean {
+    fun run(operation: suspend () -> Any): Boolean {
       var completed = false
       runBlocking {
-        job = launch(start = LAZY) { completed = operation() }
+        job = launch(start = LAZY) {
+          operation()
+          completed = true
+        }
         job.start()
         job.join()
       }

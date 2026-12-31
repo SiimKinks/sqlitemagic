@@ -74,7 +74,8 @@ internal object IdentityModelCatalog {
       update = AutomaticTransformed::update,
       bulkUpdate = AutomaticTransformeds::update,
       persist = AutomaticTransformed::persist,
-      bulkPersist = AutomaticTransformeds::persist
+      bulkPersist = AutomaticTransformeds::persist,
+      replaceAll = AutomaticTransformeds::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -124,7 +125,8 @@ internal object IdentityModelCatalog {
       update = Account::update,
       bulkUpdate = Accounts::update,
       persist = Account::persist,
-      bulkPersist = Accounts::persist
+      bulkPersist = Accounts::persist,
+      replaceAll = Accounts::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -165,7 +167,8 @@ internal object IdentityModelCatalog {
       update = RowIdEntity::update,
       bulkUpdate = RowIdEntitys::update,
       persist = RowIdEntity::persist,
-      bulkPersist = RowIdEntitys::persist
+      bulkPersist = RowIdEntitys::persist,
+      replaceAll = RowIdEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -216,7 +219,8 @@ internal object IdentityModelCatalog {
       update = StringIdEntity::update,
       bulkUpdate = StringIdEntitys::update,
       persist = StringIdEntity::persist,
-      bulkPersist = StringIdEntitys::persist
+      bulkPersist = StringIdEntitys::persist,
+      replaceAll = StringIdEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -283,7 +287,8 @@ internal object IdentityModelCatalog {
       update = WithoutRowIdEntity::update,
       bulkUpdate = WithoutRowIdEntitys::update,
       persist = WithoutRowIdEntity::persist,
-      bulkPersist = WithoutRowIdEntitys::persist
+      bulkPersist = WithoutRowIdEntitys::persist,
+      replaceAll = WithoutRowIdEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -327,7 +332,8 @@ internal object IdentityModelCatalog {
       update = TemporaryWithoutRowIdEntity::update,
       bulkUpdate = TemporaryWithoutRowIdEntitys::update,
       persist = TemporaryWithoutRowIdEntity::persist,
-      bulkPersist = TemporaryWithoutRowIdEntitys::persist
+      bulkPersist = TemporaryWithoutRowIdEntitys::persist,
+      replaceAll = TemporaryWithoutRowIdEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

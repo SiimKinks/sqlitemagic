@@ -78,7 +78,8 @@ internal object ScalarModelCatalog {
       update = SimpleMutableEntity::update,
       bulkUpdate = SimpleMutableEntitys::update,
       persist = SimpleMutableEntity::persist,
-      bulkPersist = SimpleMutableEntitys::persist
+      bulkPersist = SimpleMutableEntitys::persist,
+      replaceAll = SimpleMutableEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -123,7 +124,8 @@ internal object ScalarModelCatalog {
       update = SimpleMutableEntity::update,
       bulkUpdate = SimpleMutableEntitys::update,
       persist = SimpleMutableEntity::persist,
-      bulkPersist = SimpleMutableEntitys::persist
+      bulkPersist = SimpleMutableEntitys::persist,
+      replaceAll = SimpleMutableEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -191,7 +193,8 @@ internal object ScalarModelCatalog {
       update = ImmutableValueWithNullableFields::update,
       bulkUpdate = ImmutableValueWithNullableFieldss::update,
       persist = ImmutableValueWithNullableFields::persist,
-      bulkPersist = ImmutableValueWithNullableFieldss::persist
+      bulkPersist = ImmutableValueWithNullableFieldss::persist,
+      replaceAll = ImmutableValueWithNullableFieldss::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -300,7 +303,8 @@ internal object ScalarModelCatalog {
       update = ImmutableValueWithFields::update,
       bulkUpdate = ImmutableValueWithFieldss::update,
       persist = ImmutableValueWithFields::persist,
-      bulkPersist = ImmutableValueWithFieldss::persist
+      bulkPersist = ImmutableValueWithFieldss::persist,
+      replaceAll = ImmutableValueWithFieldss::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -355,7 +359,8 @@ internal object ScalarModelCatalog {
       update = CustomColumnEntity::update,
       bulkUpdate = CustomColumnEntitys::update,
       persist = CustomColumnEntity::persist,
-      bulkPersist = CustomColumnEntitys::persist
+      bulkPersist = CustomColumnEntitys::persist,
+      replaceAll = CustomColumnEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -396,7 +401,8 @@ internal object ScalarModelCatalog {
       update = SelectiveColumnsEntity::update,
       bulkUpdate = SelectiveColumnsEntitys::update,
       persist = SelectiveColumnsEntity::persist,
-      bulkPersist = SelectiveColumnsEntitys::persist
+      bulkPersist = SelectiveColumnsEntitys::persist,
+      replaceAll = SelectiveColumnsEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -465,7 +471,8 @@ internal object ScalarModelCatalog {
       update = EntityWithIgnoredValue::update,
       bulkUpdate = EntityWithIgnoredValues::update,
       persist = EntityWithIgnoredValue::persist,
-      bulkPersist = EntityWithIgnoredValues::persist
+      bulkPersist = EntityWithIgnoredValues::persist,
+      replaceAll = EntityWithIgnoredValues::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -535,7 +542,8 @@ internal object ScalarModelCatalog {
       update = BlobEntity::update,
       bulkUpdate = BlobEntitys::update,
       persist = BlobEntity::persist,
-      bulkPersist = BlobEntitys::persist
+      bulkPersist = BlobEntitys::persist,
+      replaceAll = BlobEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -648,7 +656,8 @@ internal object ScalarModelCatalog {
       update = LibraryBook::update,
       bulkUpdate = LibraryBooks::update,
       persist = LibraryBook::persist,
-      bulkPersist = LibraryBooks::persist
+      bulkPersist = LibraryBooks::persist,
+      replaceAll = LibraryBooks::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

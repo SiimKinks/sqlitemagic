@@ -5,6 +5,7 @@ import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_DELETE
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_DELETE_TABLE
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_INSERT
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_PERSIST
+import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_REPLACE_ALL
 import com.siimkinks.sqlitemagic.GeneratedNames.METHOD_UPDATE
 import com.siimkinks.sqlitemagic.GeneratedNames.PACKAGE_ROOT
 import com.siimkinks.sqlitemagic.WriterTypes.BULK_DELETE_BUILDER
@@ -30,11 +31,15 @@ import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_DELETE_TABLE_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_INSERT_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_PERSIST_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_PERSIST_BY_COLUMN_BUILDER
+import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_REPLACE_ALL_BUILDER
+import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_REPLACE_ALL_BY_COLUMN_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_UPDATE_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.ENTITY_UPDATE_BY_COLUMN_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.INSERT_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.PERSIST_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.PERSIST_BY_COLUMN_BUILDER
+import com.siimkinks.sqlitemagic.WriterTypes.REPLACE_ALL_BUILDER
+import com.siimkinks.sqlitemagic.WriterTypes.REPLACE_ALL_BY_COLUMN_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.UPDATE_BUILDER
 import com.siimkinks.sqlitemagic.WriterTypes.UPDATE_BY_COLUMN_BUILDER
 import com.siimkinks.sqlitemagic.utils.callCode
@@ -165,6 +170,7 @@ internal class ModelExtensionsWriter(
     builderType = operation.builderType(table),
     arguments = listOfNotNull(
       namedArgument("adapter", "%T", table.generationNames.adapterClassName),
+      namedArgument("table", "%L", table.generationNames.tableHandle).takeIf { operation.takesTable },
       operation.parameterType?.let { namedArgument("entities", "o") }
     )
   )
@@ -239,6 +245,7 @@ internal class ModelExtensionsWriter(
     val isIdentityOperation: Boolean = true,
     val funName: String,
     val parameterType: ClassName?,
+    val takesTable: Boolean = false,
     override val returnType: ClassName,
     override val builderType: ClassName,
     override val byColumnReturnType: ClassName? = null,
@@ -266,6 +273,15 @@ internal class ModelExtensionsWriter(
       builderType = BULK_PERSIST_BUILDER,
       byColumnReturnType = ENTITY_BULK_PERSIST_BY_COLUMN_BUILDER,
       byColumnBuilderType = BULK_PERSIST_BY_COLUMN_BUILDER
+    ),
+    REPLACE_ALL(
+      funName = METHOD_REPLACE_ALL,
+      parameterType = COLLECTION,
+      takesTable = true,
+      returnType = ENTITY_REPLACE_ALL_BUILDER,
+      builderType = REPLACE_ALL_BUILDER,
+      byColumnReturnType = ENTITY_REPLACE_ALL_BY_COLUMN_BUILDER,
+      byColumnBuilderType = REPLACE_ALL_BY_COLUMN_BUILDER
     ),
     BULK_DELETE(
       funName = METHOD_DELETE,

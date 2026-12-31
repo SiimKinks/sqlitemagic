@@ -92,7 +92,8 @@ internal object ConstructionModelCatalog {
       update = MutableBodyEntity::update,
       bulkUpdate = MutableBodyEntitys::update,
       persist = MutableBodyEntity::persist,
-      bulkPersist = MutableBodyEntitys::persist
+      bulkPersist = MutableBodyEntitys::persist,
+      replaceAll = MutableBodyEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -135,7 +136,8 @@ internal object ConstructionModelCatalog {
       update = InheritedMutableEntity::update,
       bulkUpdate = InheritedMutableEntitys::update,
       persist = InheritedMutableEntity::persist,
-      bulkPersist = InheritedMutableEntitys::persist
+      bulkPersist = InheritedMutableEntitys::persist,
+      replaceAll = InheritedMutableEntitys::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

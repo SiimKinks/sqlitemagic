@@ -33,6 +33,9 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
   `null`; ID-only related objects with non-null Kotlin defaults are read fully, or the columns change with an UPDATE.
 - [ ] **`insert()` of an object graph with existing related rows.** It silently duplicates rows with auto-increment
   IDs and fails on app-assigned or unique ones; use `persist()`, or `handleRecursively = false`.
+- [ ] **`replaceAll()` scope.** Supply the complete set for the table or the `where(…)` deletion scope.
+  Never treat a failed request, partial page or incomplete search as the complete set. Empty input deletes
+  every row in scope. The filter does not restrict inserts or updates.
 - [ ] **Exceptions.** Expected conflicts use a conflict algorithm or catch `android.database.SQLException`
   (`androidx.sqlite.SQLiteException` in shared code), not `SQLiteConstraintException` (framework driver only). Pre-SQL
   `IllegalArgumentException`s are fixed in the query, not caught.
@@ -76,7 +79,8 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 - [ ] Word search over text uses a full-text index and `MATCH`; `LIKE "%term%"` scans the whole table.
 - [ ] Selections match what the code reads; entity reads only where the object is needed; `queryDeep()` only where
   related values are read.
-- [ ] Writes of many objects use bulk operations or one transaction; column changes use UPDATE statements.
+- [ ] Writes of many objects use bulk operations or one transaction; a full list from a server uses `replaceAll()`;
+  column changes use UPDATE statements.
 - [ ] Hot repeated queries keep a compiled plan with parameters; `asLiteral()` only for true constants.
 - [ ] Observed queries are narrow, built once (not per recomposition or per item), and not combined with manual
   debouncing in the data layer.

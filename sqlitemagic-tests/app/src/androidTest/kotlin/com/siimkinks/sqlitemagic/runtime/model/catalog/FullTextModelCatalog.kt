@@ -53,7 +53,8 @@ internal object FullTextModelCatalog {
       update = Letter::update,
       bulkUpdate = Letters::update,
       persist = Letter::persist,
-      bulkPersist = Letters::persist
+      bulkPersist = Letters::persist,
+      replaceAll = Letters::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(
@@ -130,7 +131,8 @@ internal object FullTextModelCatalog {
       update = Memo::update,
       bulkUpdate = Memos::update,
       persist = Memo::persist,
-      bulkPersist = Memos::persist
+      bulkPersist = Memos::persist,
+      replaceAll = Memos::replaceAll
     )
 
     override val deleteBuilders = StandardDeleteBuilders(

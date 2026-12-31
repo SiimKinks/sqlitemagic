@@ -25,6 +25,8 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.orDefault
@@ -364,6 +366,13 @@ object ReactiveAdapterSupport {
     builder: EntityBulkPersistByColumnBuilder<P>,
     byColumn: Unique<P>
   ) = (builder as BulkPersistByColumnBuilder<P>).deferred(byColumn)
+
+  fun deferred(builder: EntityReplaceAllBuilder) = (builder as ReplaceAllBuilder<*>).deferred()
+
+  fun <P> deferred(
+    builder: EntityReplaceAllByColumnBuilder<P>,
+    byColumn: Unique<P>
+  ) = (builder as ReplaceAllByColumnBuilder<P>).deferred(byColumn)
 
   fun deferred(builder: EntityDeleteBuilder) = (builder as DeleteBuilder<*>).deferred()
 

@@ -2,9 +2,11 @@ package com.siimkinks.sqlitemagic.connection
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
+import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.MutableScatterMap
 import com.siimkinks.sqlitemagic.internal.MutationResults
 import com.siimkinks.sqlitemagic.internal.SnapshotReads
+import kotlin.LazyThreadSafetyMode.NONE
 
 internal class PooledConnection(
   val connection: SQLiteConnection,
@@ -22,6 +24,9 @@ internal class PooledConnection(
       results = readback
     )
     else -> readback
+  }
+  val copiesRowsIntoWindows by lazy(NONE) {
+    driverPoolsConnections || withStatement("SELECT 1") { it is CursorWindowReads }
   }
   private val statements = MutableScatterMap<String, CachedStatement>()
   private var uses = 0L

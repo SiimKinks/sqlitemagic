@@ -16,6 +16,8 @@ Version 3.1.1 _(unreleased)_
 * New: Compiler warnings for unindexed foreign keys
 * New: Select lists of related rows with `asList()`, including nested lists
 * New: Read several queries from the same state of the database with `query { }`, and observe them as one value
+* New: Make a table match a list with `Books.replaceAll(books)`. It writes only the rows that differ, deletes the rest
+  and reports what changed
 * New: Null-safe comparisons with `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM`
 * New: Define SQL triggers in the Kotlin DSL and change them without a database migration
 * New: Support for Gradle's isolated projects

@@ -19,6 +19,7 @@ import com.siimkinks.sqlitemagic.framework.FrameworkSQLiteDriver
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.InternalSqliteMagicApi
 import com.siimkinks.sqlitemagic.internal.MutationResults
+import com.siimkinks.sqlitemagic.internal.queryLong
 import com.siimkinks.sqlitemagic.runtime.support.assertSqliteRejects
 import com.siimkinks.sqlitemagic.runtime.support.freshDatabasePath
 import com.siimkinks.sqlitemagic.runtime.support.long
@@ -225,6 +226,39 @@ internal class FrameworkSQLiteDriverContractTest {
 
     assertThat(counts)
       .containsExactly(5_000, 3)
+      .inOrder()
+  }
+
+  @Test
+  fun singleIntegersAreReadWithTheCurrentBindings() {
+    connection.execSQL("CREATE TABLE item(id INTEGER PRIMARY KEY, name TEXT)")
+    connection.execSQL("INSERT INTO item VALUES (1, 'first'), (2, NULL)")
+
+    val matches = connection
+      .prepare("SELECT IFNULL((SELECT name IS ? FROM item WHERE id = ?), -1)")
+      .use { statement ->
+        listOf("first" to 1L, "other" to 1L, null to 1L, null to 2L, "first" to 3L).map { (name, id) ->
+          statement.clearBindings()
+          if (name != null) {
+            statement.bindText(
+              index = 1,
+              value = name
+            )
+          }
+          statement.bindLong(
+            index = 2,
+            value = id
+          )
+          val queried = statement.queryLong()
+          statement.step()
+          val stepped = statement.getLong(0)
+          statement.reset()
+          queried to stepped
+        }
+      }
+
+    assertThat(matches)
+      .containsExactly(1L to 1L, 0L to 0L, 0L to 0L, 1L to 1L, -1L to -1L)
       .inOrder()
   }
 

@@ -85,7 +85,10 @@ internal class ModelGenerationContractTest {
           "EntityIdentityStatementBinder<LibraryBook> by SqliteMagic_LibraryBook_Dao",
           "override fun identity(",
           "override fun hasIdentityValue(",
-          "override fun updateStatementSql("
+          "override fun updateStatementSql(",
+          "override fun updatedColumns(columnName: String): Array<String> = arrayOf(",
+          """"\"subtitle\"",""",
+          "override val hasBlobs: Boolean = true"
         )
       }
       .withGeneratedSource("LibraryBookTable.kt") {
@@ -133,6 +136,7 @@ internal class ModelGenerationContractTest {
           "fun insert(o: Iterable<LibraryBook>)",
           "fun update(o: Iterable<LibraryBook>)",
           "fun persist(o: Iterable<LibraryBook>)",
+          "fun replaceAll(o: Collection<LibraryBook>)",
           "fun delete(o: Collection<LibraryBook>)",
           "= InsertBuilder(",
           "= UpdateBuilder(",
@@ -141,6 +145,8 @@ internal class ModelGenerationContractTest {
           "= BulkInsertBuilder(",
           "= BulkUpdateBuilder(",
           "= BulkPersistBuilder(",
+          "= ReplaceAllBuilder(",
+          "table = LibraryBookTable.LIBRARY_BOOK",
           "= BulkDeleteBuilder(",
           "= DeleteTableBuilder(",
           "adapter = SqliteMagic_LibraryBook_Adapter",

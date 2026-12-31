@@ -85,6 +85,12 @@ interface EntityIdentityAdapter<M> : EntityAdapter<M>, EntityIdentityStatementBi
   ): Boolean
 
   fun updateStatementSql(columnName: String): String
+
+  /** The quoted columns that `updateStatementSql` sets, in the order in which `bindToUpdateStatement` binds them. */
+  fun updatedColumns(columnName: String): Array<String>
+
+  /** Whether rows can hold BLOB values of any size, which SQLite compares without copying them. */
+  val hasBlobs: Boolean get() = false
 }
 
 @InternalSqliteMagicApi

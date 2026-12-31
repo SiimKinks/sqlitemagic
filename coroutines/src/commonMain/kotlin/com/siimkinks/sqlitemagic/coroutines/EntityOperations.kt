@@ -14,6 +14,8 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.DeferredOperation
@@ -168,6 +170,35 @@ suspend fun EntityBulkPersistBuilder.await() = ReactiveAdapterSupport
  * @return What [EntityBulkPersistByColumnBuilder.execute] returns
  */
 suspend fun <P> EntityBulkPersistByColumnBuilder<P>.await(byColumn: Unique<P>) = ReactiveAdapterSupport
+  .deferred(
+    builder = this,
+    byColumn = byColumn
+  )
+  .awaitResult()
+
+/**
+ * Make the rows of the table match the entities of this configured operation, inside one transaction. An error or
+ * cancellation of the calling coroutine undoes every change of the operation.
+ *
+ * The operation runs on the [CoroutineDispatcher] supplied to [dispatchCoroutineQueriesOn].
+ *
+ * @return What [EntityReplaceAllBuilder.execute] returns
+ */
+suspend fun EntityReplaceAllBuilder.await() = ReactiveAdapterSupport
+  .deferred(this)
+  .awaitResult()
+
+/**
+ * Make the rows of the table match the entities of this configured operation, inside one transaction, using the
+ * provided column to identify each entity row. An error or cancellation of the calling coroutine undoes every change of
+ * the operation.
+ *
+ * The operation runs on the [CoroutineDispatcher] supplied to [dispatchCoroutineQueriesOn].
+ *
+ * @param byColumn Generated non-null unique column of the table for this operation
+ * @return What [EntityReplaceAllByColumnBuilder.execute] returns
+ */
+suspend fun <P> EntityReplaceAllByColumnBuilder<P>.await(byColumn: Unique<P>) = ReactiveAdapterSupport
   .deferred(
     builder = this,
     byColumn = byColumn

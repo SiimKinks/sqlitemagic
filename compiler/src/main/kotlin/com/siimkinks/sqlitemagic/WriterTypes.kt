@@ -15,6 +15,8 @@ import com.siimkinks.sqlitemagic.entity.EntityDeleteTableBuilder
 import com.siimkinks.sqlitemagic.entity.EntityInsertBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistBuilder
 import com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllBuilder
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateBuilder
 import com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder
 import com.siimkinks.sqlitemagic.exception.OperationFailedException
@@ -47,6 +49,8 @@ import com.siimkinks.sqlitemagic.internal.PersistBuilder
 import com.siimkinks.sqlitemagic.internal.PersistByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.RelatedEntities
 import com.siimkinks.sqlitemagic.internal.RelationshipRead
+import com.siimkinks.sqlitemagic.internal.ReplaceAllBuilder
+import com.siimkinks.sqlitemagic.internal.ReplaceAllByColumnBuilder
 import com.siimkinks.sqlitemagic.internal.SqlStorage
 import com.siimkinks.sqlitemagic.internal.SqlUtil
 import com.siimkinks.sqlitemagic.internal.TableRelationship
@@ -111,6 +115,8 @@ internal object WriterTypes {
   val ENTITY_BULK_UPDATE_BY_COLUMN_BUILDER = EntityBulkUpdateByColumnBuilder::class.asClassName()
   val ENTITY_BULK_PERSIST_BUILDER = EntityBulkPersistBuilder::class.asClassName()
   val ENTITY_BULK_PERSIST_BY_COLUMN_BUILDER = EntityBulkPersistByColumnBuilder::class.asClassName()
+  val ENTITY_REPLACE_ALL_BUILDER = EntityReplaceAllBuilder::class.asClassName()
+  val ENTITY_REPLACE_ALL_BY_COLUMN_BUILDER = EntityReplaceAllByColumnBuilder::class.asClassName()
   val ENTITY_BULK_DELETE_BUILDER = EntityBulkDeleteBuilder::class.asClassName()
   val ENTITY_BULK_DELETE_BY_COLUMN_BUILDER = EntityBulkDeleteByColumnBuilder::class.asClassName()
   val INSERT_BUILDER = InsertBuilder::class.asClassName()
@@ -123,6 +129,8 @@ internal object WriterTypes {
   val PERSIST_BY_COLUMN_BUILDER = PersistByColumnBuilder::class.asClassName()
   val BULK_PERSIST_BUILDER = BulkPersistBuilder::class.asClassName()
   val BULK_PERSIST_BY_COLUMN_BUILDER = BulkPersistByColumnBuilder::class.asClassName()
+  val REPLACE_ALL_BUILDER = ReplaceAllBuilder::class.asClassName()
+  val REPLACE_ALL_BY_COLUMN_BUILDER = ReplaceAllByColumnBuilder::class.asClassName()
   val DELETE_BUILDER = DeleteBuilder::class.asClassName()
   val DELETE_BY_COLUMN_BUILDER = DeleteByColumnBuilder::class.asClassName()
   val BULK_DELETE_BUILDER = BulkDeleteBuilder::class.asClassName()

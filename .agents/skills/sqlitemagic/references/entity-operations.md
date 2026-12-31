@@ -1,13 +1,14 @@
 # Entity operations
 
-Saving and deleting whole objects through the generated `insert()`, `update()`, `persist()` and `delete()`
-extensions and the bulk object (`Books`). Changing columns of rows chosen by a condition is an UPDATE or DELETE
-statement instead ([statements.md](statements.md)).
+Saving and deleting whole objects through the generated `insert()`, `update()`, `persist()` and `delete()` extensions
+and the bulk object (`Books`), including making a table match a list (`Books.replaceAll(list)`). Changing columns of
+rows chosen by a condition is an UPDATE or DELETE statement instead ([statements.md](statements.md)).
 
 ## Contents
 
 - [Single objects](#single-objects)
 - [Bulk operations](#bulk-operations)
+- [Making a table match a list](#making-a-table-match-a-list)
 - [Options](#options)
 - [Choosing the operation](#choosing-the-operation)
 - [Related objects](#related-objects)
@@ -94,10 +95,46 @@ val cleared: Int = Books
   observers once per object.
 - `deleteTable()` deletes every row of the table; `DELETE FROM BOOK` does the same as a statement.
 
+## Making a table match a list
+
+`replaceAll(list)` writes only what differs from the stored rows and deletes the rows that are not in the list. Use it
+for a complete server response. This example assumes app-assigned server IDs on both models
+(`@Id(autoIncrement = false)`), unlike the introductory schema.
+
+```kotlin
+import com.siimkinks.sqlitemagic.entity.EntityReplaceAllResult
+
+val result: EntityReplaceAllResult = Books
+  .replaceAll(booksFromServer)
+  .where(BOOK.AUTHOR IS authorId)
+  .execute()
+// EntityReplaceAllResult(inserted = 2, updated = 1, deleted = 3, unchanged = 194)
+```
+
+- A row with the same stored values is not written: it runs no trigger, and a list that matches the table re-runs no
+  observed query. `persist(list)` updates every row.
+- **`where(…)` limits deletions only.** An empty list deletes every row in scope. Without a filter the scope
+  is the entire table. Objects outside the scope are still inserted or updated. For a page or search result
+  that omits valid rows, use bulk `persist` unless you can precisely define the complete replacement scope.
+- Rows are identified by the ID, or by `byColumn(uniqueColumn)`. An insert never writes an auto-increment ID, so with
+  server IDs in one, a call can delete and insert rows again or overwrite one object of the list with another: use
+  `@Id(autoIncrement = false)`, or `byColumn` with a unique server key. `byColumn` keeps the ID of an existing row.
+  Related models always match by ID, so their server IDs need `autoIncrement = false`.
+- `ignoreNullValues()` keeps the stored values of properties that are `null` in the objects, for columns that only the
+  app fills in.
+- Recursively handled related objects are written first, also only when they differ. Their rows are never deleted and
+  are not in the counts. As with `persist`, that overwrites the related row with the values in memory.
+- It runs in one transaction, or a savepoint of the caller's. There is no conflict algorithm: a constraint violation
+  throws and undoes everything.
+- Rows are deleted first, so a new object can take over a `@Unique` value of a deleted row. Rows are deleted last when
+  a foreign key of a written table, such as a category's parent category, or a delete trigger could otherwise delete a
+  row that only moves away from a deleted parent. A unique value of a deleted row is then still taken.
+
 ## Options
 
 All builders take `usingConnection(connection)`; writes take a conflict algorithm; `persist` takes `ignoreNullValues()`;
-`update` and `persist` (single and bulk) take `byColumn(uniqueColumn)`:
+`update` and `persist` (single and bulk) take `byColumn(uniqueColumn)`. `replaceAll` takes all of them except a conflict
+algorithm, and `where(predicate)`:
 
 ```kotlin
 import com.siimkinks.sqlitemagic.ConflictAlgorithm.Companion.CONFLICT_IGNORE
@@ -135,6 +172,7 @@ user
 | --- | --- |
 | Save a new object, the ID from SQLite | `insert()`, take `Inserted.rowId` |
 | Save an object that may or may not exist (sync from a server, "save" button) | `persist()`; bulk `Items.persist(list)`; an INSERT never writes an auto-increment ID, so server IDs need `@Id(autoIncrement = false)` ([models.md](models.md#ids)) |
+| Replace a complete set | [`Items.replaceAll(list)` and deletion scope](#making-a-table-match-a-list) |
 | Save only if absent, keep the existing row (a `@Unique` column or app-assigned ID decides) | `insert().conflictAlgorithm(CONFLICT_IGNORE)` |
 | Replace an existing object completely, by ID | `update()` |
 | Insert or update rows by a unique key in one atomic statement, writing only some columns (settings, counters, server rows) | `INSERT … ON_CONFLICT(key).DO_UPDATE.SET(…)` ([statements.md](statements.md#upsert)); unlike `persist()`, which runs an UPDATE and then an INSERT, it is one atomic statement, but it needs SQLite 3.24.0 (framework driver API 30+) and writes no related objects |
@@ -174,7 +212,7 @@ With recursively handled relationships (the default), writing a `Book` also writ
 ## Tables without an ID
 
 A table without `@Id` supports `insert()` and bulk insert. When it has a non-null single-column `@Unique` property,
-`update()`, `persist()` and `delete()` (single and bulk) take that column in their terminal:
+`update()`, `persist()` and `delete()` (single and bulk) and `replaceAll()` take that column in their terminal:
 
 ```kotlin
 settings
@@ -192,8 +230,8 @@ Without such a column, change and delete rows with UPDATE and DELETE statements.
   in the message. Catch `SQLException` so the code works on both; catch around the smallest operation whose failure
   the code can handle.
 - `OperationFailedException` (in `com.siimkinks.sqlitemagic.exception`) reports outcomes SQLite completes without an
-  error: an insert or persist that wrote no row under a non-ignoring conflict algorithm, a skipped relationship
-  write or a relationship whose ID resolved to NULL. RxJava also reports
+  error: an insert or persist that wrote no row under a non-ignoring conflict algorithm, a `replaceAll` write that a
+  trigger skipped, a skipped relationship write or a relationship whose ID resolved to NULL. RxJava also reports
   this exception for an update that found no row (unless `CONFLICT_IGNORE`) and for a bulk operation rolled back
   by one of these outcomes. SQLite errors propagate as `SQLException`.
 - A failed single write leaves the caller's transaction usable, except a `CONFLICT_ROLLBACK` conflict, which ends the
@@ -213,6 +251,7 @@ The adapters add the async terminals (import from the adapter's package):
 | `persist()` | `EntityPersistResult` | `Single<EntityPersistResult>` |
 | `delete()`, bulk `delete(…)`, `deleteTable()` | `Int` | `Single<Int>` |
 | bulk `insert`/`update`/`persist` | `Boolean` | `Completable`, fails with `OperationFailedException` when an entity write completed without writing, which rolls back the operation |
+| bulk `replaceAll(…)` | `EntityReplaceAllResult` | `Single<EntityReplaceAllResult>` |
 | by-column terminals | `await(column)` | `observe(column)` |
 
 Coroutine `await()` runs on the adapter's dispatcher and joins an enclosing `withTransaction`. RxJava write

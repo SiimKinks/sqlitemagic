@@ -125,6 +125,8 @@ private class GeneratedIdParentAdapter(
   override fun updateStatementSql(columnName: String) =
     "UPDATE%s generated_id_parent SET child=? WHERE id=?"
 
+  override fun updatedColumns(columnName: String) = arrayOf("child")
+
   override fun insertRelationships(
     entity: GeneratedIdParent,
     operations: EntityRelationshipOperations

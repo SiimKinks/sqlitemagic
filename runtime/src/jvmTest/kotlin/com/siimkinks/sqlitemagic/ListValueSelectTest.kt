@@ -10,6 +10,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.siimkinks.sqlitemagic.connection.awaitBlockedOrDone
 import com.siimkinks.sqlitemagic.connection.databasePath
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
+import com.siimkinks.sqlitemagic.internal.queryLong
 import com.siimkinks.sqlitemagic.internal.sql.compileViewDefinition
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -831,7 +832,7 @@ internal enum class DriverKind {
   OWN_CONNECTION_POOL
 }
 
-private class RecordingDriver(
+internal class RecordingDriver(
   private val executed: MutableList<String>,
   private val kind: DriverKind
 ) : SQLiteDriver {
@@ -888,4 +889,6 @@ private class WindowedStatement(
     statement.isNull(index) -> null
     else -> statement.getBlob(index)
   }
+
+  override fun queryLong() = statement.queryLong()
 }

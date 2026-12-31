@@ -233,7 +233,7 @@ Build after changing models; KSP generates, in package `com.siimkinks.sqlitemagi
 | --- | --- | --- |
 | Table object and typed fields | `BookTable.Companion.BOOK`, `BOOK.TITLE`, `BOOK.AUTHOR`, `BOOK.all()` | the query DSL |
 | Entity operations | `book.insert()`, `book.update()`, `book.persist()`, `book.delete()` | [entity-operations.md](entity-operations.md) |
-| Bulk writes | `Books.insert(…)`, `persist`, `update`, `delete`, `deleteTable` | Append `s` always. |
+| Bulk writes | `Books.insert(…)`, `persist`, `update`, `replaceAll`, `delete`, `deleteTable` | Append `s` always. |
 | `SqlType` selectors and conversions for transformed types | `SqlType.BOOK_STATUS`, `BookStatus.PUBLISHED.asValue()` | raw SQL, standalone values |
 | View table objects | `AUTHOR_STATS` for `@View class AuthorStats` | [views.md](views.md) |
 | Full-text index objects | `ArticleFtsTable.Companion.ARTICLE_FTS`, `ARTICLE_FTS.TITLE`, `ARTICLE_FTS.ROWID`, `ARTICLE_FTS.RANK` (FTS5), `MEMO_FTS.LANGUAGE` (FTS4 language ID), `ARTICLE_FTS.terms(input)`, `ARTICLE_FTS.rebuild()` | [full-text-search.md](full-text-search.md#search) |
