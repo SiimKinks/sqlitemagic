@@ -2,6 +2,7 @@ package com.siimkinks.sqlitemagic
 
 import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
+import com.siimkinks.sqlitemagic.internal.PlanObservation
 import com.siimkinks.sqlitemagic.internal.QueryObservation
 import com.siimkinks.sqlitemagic.internal.sql.ListExecution
 import com.siimkinks.sqlitemagic.internal.sql.NativeValue
@@ -82,7 +83,7 @@ sealed class SelectPlan<T>(
 
   internal fun observation(): QueryObservation<T> {
     boundArguments()
-    return QueryObservation(this)
+    return PlanObservation(this)
   }
 }
 

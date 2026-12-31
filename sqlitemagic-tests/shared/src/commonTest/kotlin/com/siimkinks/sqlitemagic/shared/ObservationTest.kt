@@ -16,6 +16,7 @@ import com.siimkinks.sqlitemagic.coroutines.observe
 import com.siimkinks.sqlitemagic.coroutines.runQuery
 import com.siimkinks.sqlitemagic.coroutines.withTransaction
 import com.siimkinks.sqlitemagic.insert
+import com.siimkinks.sqlitemagic.query
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.produceIn
@@ -98,6 +99,38 @@ internal class ObservationTest : DatabaseTest() {
 
     titles.cancel()
     log.cancel()
+  }
+
+  @Test
+  fun `a snapshot query runs again after changes to the tables it read last`() = runBlocking {
+    val shelf = query {
+      val titles = (SELECT COLUMN BOOK.TITLE FROM BOOK).execute()
+      when {
+        titles.isEmpty() -> titles
+        else -> titles + (SELECT COLUMN AUTHOR.NAME FROM AUTHOR).execute()
+      }
+    }
+    val shelves = shelf
+      .observe()
+      .produceIn(this)
+
+    val empty = shelves.next()
+    NOTES
+      .insert()
+      .await()
+    val filled = shelves.next()
+    (
+      UPDATE
+          TABLE AUTHOR
+          SET (AUTHOR.NAME to "Grace")
+    )
+    .await()
+
+    assertEquals(
+      expected = listOf(emptyList(), listOf("Notes", "Ada"), listOf("Notes", "Grace"), listOf("Notes", "Grace")),
+      actual = listOf(empty, filled, shelves.next(), shelf.await())
+    )
+    shelves.cancel()
   }
 
   private fun CoroutineScope.observe(

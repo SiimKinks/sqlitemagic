@@ -16,6 +16,9 @@
 - Many writes in a row, for speed: one commit instead of one per statement. (Bulk entity operations already use one.)
 - A read followed by a write that depends on it, so no other writer interleaves.
 
+Reads that must match each other but write nothing do not need one: a transaction makes every other writer wait. Read
+them [in one query](queries.md#several-results-in-one-query) or a `query { }`, which use a reader connection.
+
 A single entity operation, bulk operation or statement is already atomic and needs no transaction of its own; an
 entity write with related objects runs its own transaction. The exception is a bulk write of objects with recursive
 relationships under `CONFLICT_IGNORE`, which commits each object graph on its own.
@@ -112,8 +115,8 @@ suspend fun renameAuthor(id: Long, name: String) = withTransaction {
 - Blocking terminals (`execute()`, `useRows`, entity `execute()`) run on the calling thread; never call them on the
   main thread. StrictMode or ANRs are the symptom.
 - One writer and up to four readers (WAL): reads run in parallel with each other and with the writer.
-- `useRows` holds a connection until its block returns; keep the block short and do not start other blocking database
-  work that waits for the same connection.
+- `useRows` and `query { }` hold a connection until their block returns; keep the block short and do not start
+  other blocking database work that waits for the same connection.
 - `usingConnection(connection)` on a query, statement or entity operation targets another `DbConnection`, for example
   one opened with `openNewConnection()` for a separate database file. Nested queries use the outermost query's
   connection.
@@ -125,7 +128,7 @@ suspend fun renameAuthor(id: Long, name: String) = withTransaction {
 | --- | --- |
 | `android.database.SQLException` (and framework subclasses such as `SQLiteConstraintException`), named `androidx.sqlite.SQLiteException` in shared code | SQLite rejected a statement: constraint, syntax, missing table, a feature the engine lacks; also a connection wait over `connectionPoolTimeout` |
 | `IllegalArgumentException` | a query rejected before SQL: outer-joined non-null field or entity, ambiguous or missing relationship path, partial entity missing a required property, compound arm mapped with a function, a subquery or CTE with two columns of one name; a statement rejected before SQL: an INSERT column of another or an aliased table, a row that leaves a listed column without a value or assigns an unlisted one, `INSERT … SELECT` of an entity, `readRowId()` on a `WITHOUT ROWID` table, `EXCLUDED` or a `SET` target of another table |
-| `IllegalStateException` | transaction misuse: reading a reactive query on a thread holding a blocking transaction, statements after a transaction-wide rollback |
+| `IllegalStateException` | transaction misuse: reading a reactive query on a thread holding a blocking transaction, statements after a transaction-wide rollback; `query { }` misuse: a write, a new transaction, another connection's query, a temporary table on a reader, or an observed raw SELECT without `observes` |
 | `OperationFailedException` | an entity write SQLite completed without writing ([entity-operations.md](entity-operations.md#failures)) |
 
 The pre-SQL rejections are programming errors: fix the query rather than catch them. They happen when the query is

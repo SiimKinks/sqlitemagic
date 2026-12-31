@@ -219,7 +219,7 @@ internal suspend inline fun QueryObservation<*>.listen(
   connection: DbConnection,
   block: (TableChanges) -> Unit
 ) {
-  val changes = TableChanges(observesChanges)
+  val changes = TableChanges(this)
   val registration = connection.withOwnerOf(currentCoroutineContext()) {
     register(
       connection = connection,
@@ -236,7 +236,7 @@ internal suspend inline fun QueryObservation<*>.listen(
 }
 
 internal class TableChanges(
-  val observesChanges: Boolean
+  val observation: QueryObservation<*>
 ) : TableChangeObserver {
   private val signals = Channel<Unit>(
     capacity = 1,
@@ -259,7 +259,7 @@ internal class TableChanges(
   suspend inline fun repeatOnChange(action: () -> Unit) {
     do {
       action()
-    } while (observesChanges && awaitChange())
+    } while (observation.observesChanges && awaitChange())
   }
 
   suspend fun awaitChange() = signals.receiveCatching().isSuccess && !isClosed

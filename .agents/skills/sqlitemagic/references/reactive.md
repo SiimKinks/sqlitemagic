@@ -74,6 +74,7 @@ class BookRepository {
 | query, `compile()` plan, raw query with `observes` | `Flow<Query<List<T>>>` | `runQuery(): Flow<List<T>>` | `runQueryOnce(): List<T>` |
 | `takeFirst()` plan | `Flow<Query<T?>>` | `runQuery(): Flow<T>` (skips `null`), `runQueryOrDefault(d)` | `runQueryOnce(): T?`, `runQueryOnceOrDefault(d)` |
 | `count()` plan | `Flow<Query<Long>>` | `runQuery()`, `isZero()`, `isNotZero()` | `runQueryOnce(): Long` |
+| `query { }` | `Flow<T>` of results | — | `await(): T` |
 | entity operations, INSERT/UPDATE/DELETE, raw statements, raw SELECT without `observes` | — | — | `await()` |
 | INSERT with `readRowId()`, `CompiledRowIdInsert` | — | — | `await(): Long?` |
 
@@ -116,6 +117,7 @@ fun save(book: Book): Completable = book
 | query, `compile()` plan, raw query with `observes` | `ListQueryObservable<T>` | `runQuery(): Observable<List<T>>`, `runQueryOnce(): Single<List<T>>` |
 | `takeFirst()` plan | `SingleItemQueryObservable<T>` | `runQuery()` (skips `null`), `runQueryOrDefault(d)`, `runQueryOnce(): Maybe<T>`, `runQueryOnceOrDefault(d): Single<T>` |
 | `count()` plan | `CountQueryObservable` | `runQuery()`, `runQueryOnce(): Single<Long>`, `isZero()`, `isNotZero()` |
+| `query { }` | `Observable<T>` of results, `T` not null | `firstOrError()` runs it once |
 | raw SELECT without `observes` | `Single` (list) or `Maybe` (first row), run once | — |
 | entity operations | `Single<…>` or `Completable` ([table](entity-operations.md#async-forms)) | — |
 | INSERT/UPDATE/DELETE, raw statements, `CompiledMutation` | `Single<Int>` | — |
@@ -133,6 +135,9 @@ fun save(book: Book): Completable = book
 
 - **Observe what the screen shows.** A list screen observes its list query; a detail screen observes the item; a badge
   observes a `count()`. The streams re-run independently and only when their own tables change.
+- **Results that must match.** `combine` (RxJava: `combineLatest`) of two observed queries also emits a new list with
+  an old count. Select them [in one query](queries.md#several-results-in-one-query) and observe that, or observe a
+  `query { }` when Kotlin decides between the queries.
 - **An item that may disappear.** `takeFirst().observe().runQuery()` skips `null`, so it never reports deletion. When
   absence matters, observe a one-row list and map it:
   `query.LIMIT(1).observe().runQuery().map(List<Book>::firstOrNull)` (RxJava: wrap in `Optional` or use a sealed

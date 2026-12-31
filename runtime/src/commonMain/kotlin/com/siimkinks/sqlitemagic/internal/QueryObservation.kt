@@ -7,21 +7,22 @@ import com.siimkinks.sqlitemagic.Query
 import com.siimkinks.sqlitemagic.SelectPlan
 
 /**
- * Change notifications of a compiled SELECT statement, for reactive adapters.
+ * Change notifications of a query, for reactive adapters.
  *
  * Create it with [ReactiveAdapterSupport.observation].
  *
  * @param T Result type
  */
 @InternalSqliteMagicApi
-class QueryObservation<T> internal constructor(
-  private val plan: SelectPlan<T>
-) {
+abstract class QueryObservation<T> internal constructor() {
   /** Query to run for the initial result and after every change. */
-  val query: Query<T> = plan.execution()
+  abstract val query: Query<T>
 
-  /** Whether the query reads tables whose changes are published. A query that reads none runs only once. */
-  val observesChanges get() = plan.prepared.dependencies.observedTables.isNotEmpty()
+  /**
+   * Whether the query reads tables whose changes are published. A query that reads none runs only once. A snapshot
+   * query finds its tables when it runs, so read this after each run.
+   */
+  abstract val observesChanges: Boolean
 
   /**
    * Resolve the connection that the query runs on: the one it was configured with, or else the current default
@@ -47,16 +48,30 @@ class QueryObservation<T> internal constructor(
   ): AutoCloseable {
     val target = connection as DbConnectionImpl
     target.ensureNotInTransaction()
-    val observedTables = plan.prepared.dependencies.observedTables
-    return when {
-      observedTables.isNotEmpty() -> target.tableObservers.add(
-        tables = observedTables,
-        observer = observer
-      )
-      else -> NO_REGISTRATION.also {
-        if (target.isClosed) {
-          observer.onClosed()
-        }
+    return addObserver(
+      connection = target,
+      observer = observer
+    )
+  }
+
+  internal abstract fun addObserver(connection: DbConnectionImpl, observer: TableChangeObserver): AutoCloseable
+}
+
+internal class PlanObservation<T>(
+  private val plan: SelectPlan<T>
+) : QueryObservation<T>() {
+  override val query = plan.execution()
+
+  override val observesChanges get() = plan.prepared.dependencies.observedTables.isNotEmpty()
+
+  override fun addObserver(connection: DbConnectionImpl, observer: TableChangeObserver) = when {
+    observesChanges -> connection.tableObservers.add(
+      tables = plan.prepared.dependencies.observedTables,
+      observer = observer
+    )
+    else -> NO_REGISTRATION.also {
+      if (connection.isClosed) {
+        observer.onClosed()
       }
     }
   }

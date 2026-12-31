@@ -9,6 +9,7 @@ import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.NOT_DISPOSED
 import com.siimkinks.sqlitemagic.Query
 import com.siimkinks.sqlitemagic.SelectPlan
+import com.siimkinks.sqlitemagic.SnapshotQuery
 import com.siimkinks.sqlitemagic.SqliteMagic.DatabaseSetupBuilder
 import com.siimkinks.sqlitemagic.Unique
 import com.siimkinks.sqlitemagic.entity.EntityBulkDeleteBuilder
@@ -44,6 +45,23 @@ object ReactiveAdapterSupport {
    * @throws IllegalArgumentException if the query has parameters without bound values
    */
   fun <T> observation(plan: SelectPlan<T>) = plan.observation()
+
+  /**
+   * Create the change notifications of a snapshot query for one subscriber. They follow the tables that the
+   * subscriber's last run read, so every subscriber needs its own.
+   *
+   * @param query Snapshot query
+   * @return Change notifications of [query]
+   */
+  fun <T> observation(query: SnapshotQuery<T>) = query.observation()
+
+  /**
+   * Create a query that runs a snapshot query once.
+   *
+   * @param query Snapshot query
+   * @return Query that computes the result of [query]
+   */
+  fun <T> execution(query: SnapshotQuery<T>) = query.execution()
 
   /**
    * Read the compiled SELECT statement that runs a raw query.

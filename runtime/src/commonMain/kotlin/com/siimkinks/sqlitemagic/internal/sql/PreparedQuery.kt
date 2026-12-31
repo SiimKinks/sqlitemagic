@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteStatement
 import com.siimkinks.sqlitemagic.DbConnectionImpl
 import com.siimkinks.sqlitemagic.ParameterAssignment
 import com.siimkinks.sqlitemagic.QueryDependencies
+import com.siimkinks.sqlitemagic.RunningSnapshot
 import com.siimkinks.sqlitemagic.internal.CursorWindowReads
 import com.siimkinks.sqlitemagic.internal.MutableObjectIntMap
 import com.siimkinks.sqlitemagic.internal.ScatterSet
@@ -25,7 +26,8 @@ internal class PreparedQuery(
   val connection: DbConnectionImpl?,
   private val readWidth: Int,
   val hasLists: Boolean = false,
-  val ownBindings: Int = bindings.size
+  val ownBindings: Int = bindings.size,
+  val isUndeclaredRaw: Boolean = false
 ) {
   val requiresWriter = dependencies.readsTemporaryObjects || !dependencies.declaresSources
 
@@ -52,7 +54,11 @@ internal class PreparedQuery(
     block: (SQLiteStatement) -> R
   ): R = dbConnection.read(
     requiresWriter = requiresWriter,
-    rows = rows
+    rows = rows,
+    joined = RunningSnapshot.join(
+      connection = dbConnection,
+      query = this
+    )
   ) { pooled ->
     pooled.withStatement(sql) { statement ->
       bindNativeValues(
@@ -72,7 +78,11 @@ internal class PreparedQuery(
     block: (SQLiteStatement, ListExecution) -> R
   ): R = dbConnection.read(
     requiresWriter = requiresWriter,
-    rows = rows
+    rows = rows,
+    joined = RunningSnapshot.join(
+      connection = dbConnection,
+      query = this
+    )
   ) { pooled ->
     pooled.inSnapshot {
       pooled.withStatement(sql) { statement ->
@@ -178,6 +188,7 @@ internal fun prepareQuery(
     connection = connection,
     readWidth = readWidth,
     hasLists = context.selectedLists != null,
-    ownBindings = context.bindings.size
+    ownBindings = context.bindings.size,
+    isUndeclaredRaw = renderable is ExpressionNode.Raw && !renderable.dependencies.declaresSources
   )
 }

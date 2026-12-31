@@ -9,7 +9,7 @@ import com.siimkinks.sqlitemagic.internal.SnapshotReads
 internal class PooledConnection(
   val connection: SQLiteConnection,
   val driverPoolsConnections: Boolean = false,
-  private val reader: Boolean = false
+  val reader: Boolean = false
 ) : AutoCloseable {
   private val readback = when (connection) {
     is MutationResults -> null
@@ -137,8 +137,8 @@ internal class PooledConnection(
     return result
   }
 
-  inline fun <T> inSnapshot(block: () -> T): T {
-    if (!beginSnapshot()) {
+  inline fun <T> inSnapshot(includesWriter: Boolean = false, block: () -> T): T {
+    if (!beginSnapshot(includesWriter)) {
       return block()
     }
     val result = try {
@@ -155,9 +155,9 @@ internal class PooledConnection(
     return result
   }
 
-  fun beginSnapshot() = when {
-    !reader -> false
-    connection is SnapshotReads -> {
+  fun beginSnapshot(includesWriter: Boolean) = when {
+    !reader && !includesWriter -> false
+    reader && connection is SnapshotReads -> {
       connection.beginSnapshot()
       true
     }
@@ -168,8 +168,8 @@ internal class PooledConnection(
     }
   }
 
-  fun endSnapshot() = when (connection) {
-    is SnapshotReads -> connection.endSnapshot()
+  fun endSnapshot() = when {
+    reader && connection is SnapshotReads -> connection.endSnapshot()
     else -> commit()
   }
 

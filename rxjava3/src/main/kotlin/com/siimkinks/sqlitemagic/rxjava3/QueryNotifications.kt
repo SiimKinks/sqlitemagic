@@ -20,11 +20,10 @@ internal class QueryNotifications<T>(
     val connection = observer.connectionOrFail(observation::connection) ?: return
     val subscription = ConflatedSubscription(
       downstream = observer,
-      query = observation.query,
+      observation = observation,
       worker = connection
         .queryScheduler()
-        .createWorker(),
-      observesChanges = observation.observesChanges
+        .createWorker()
     )
     observer.onSubscribe(subscription)
     val registration = try {
@@ -44,9 +43,8 @@ internal class QueryNotifications<T>(
 
 private class ConflatedSubscription<T>(
   private val downstream: Observer<in Query<T>>,
-  private val query: Query<T>,
-  private val worker: Scheduler.Worker,
-  private val observesChanges: Boolean
+  private val observation: QueryObservation<T>,
+  private val worker: Scheduler.Worker
 ) : Disposable, Runnable, TableChangeObserver {
   private val pending = AtomicInteger()
 
@@ -86,8 +84,8 @@ private class ConflatedSubscription<T>(
         return
       }
       val missed = pending.get()
-      downstream.onNext(query)
-      if (!observesChanges) {
+      downstream.onNext(observation.query)
+      if (!observation.observesChanges) {
         complete()
         return
       }
@@ -99,6 +97,7 @@ private class ConflatedSubscription<T>(
 
   private fun complete() {
     disposed = true
+    registration?.close()
     downstream.onComplete()
     worker.dispose()
   }

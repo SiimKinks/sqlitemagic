@@ -355,6 +355,16 @@ val count: Long = (SELECT FROM AUTHOR).count().execute()
 // rows read one at a time while the block runs
 (SELECT COLUMN BOOK.TITLE FROM BOOK ORDER_BY BOOK.TITLE.ASC())
   .useRows { titles -> titles.forEach(::export) }
+
+// several queries that read the same state of the database, also when it changes in between
+val search = query {
+  val books = (SELECT FROM BOOK WHERE (BOOK.TITLE LIKE "Kotlin%")).execute()
+  when {
+    books.isEmpty() -> Search.Suggestions((SELECT FROM AUTHOR LIMIT 5).execute())
+    else -> Search.Books(books)
+  }
+}
+val result: Search = search.execute()
 ```
 
 There is so much more to querying data like joins, subqueries, compound queries, common table expressions (`WITH`),
@@ -431,7 +441,8 @@ fun rename(id: Long, title: String): Single<Int> = (
 
 All database operations notify the active observed queries that read the modified tables. Coroutine work runs on
 `Dispatchers.IO` and RxJava query streams on `Schedulers.io()`, unless the builder sets another with
-`dispatchCoroutineQueriesOn` or `scheduleRxQueriesOn`. See
+`dispatchCoroutineQueriesOn` or `scheduleRxQueriesOn`. A `query { }` is observed as one value, so results of
+different queries always match. See
 [Coroutines and RxJava](.agents/skills/sqlitemagic/references/reactive.md) for every operator and result type.
 
 ### Run Transactions

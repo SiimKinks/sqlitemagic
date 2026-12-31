@@ -78,11 +78,16 @@ internal class ConnectionPool(
   inline fun <T> read(
     requiresWriter: Boolean,
     rows: Boolean = false,
+    joined: PooledConnection? = null,
     block: (PooledConnection) -> T
   ): T {
-    val owner = readerOwner(requiresWriter)
-    val acquired = when (owner) {
-      null -> writeLease()
+    val owner = when (joined) {
+      null -> readerOwner(requiresWriter)
+      else -> null
+    }
+    val acquired = when {
+      joined != null -> USES_READER
+      owner == null -> writeLease()
       else -> readLease(owner)
     }
     val lease = when {
@@ -91,7 +96,7 @@ internal class ConnectionPool(
     }
     try {
       return block(
-        leasedConnection(
+        joined ?: leasedConnection(
           owner = owner,
           lease = lease
         )
@@ -551,8 +556,13 @@ internal class ConnectionPool(
   fun endWriterCall(call: WriterCall) {
     writerCalls.set(call.previous)
     activeWriterCalls.decrementAndGet()
+    releaseWriterOf(call)
+  }
+
+  private fun releaseWriterOf(call: WriterCall) {
     try {
       if (call.holdsWriter) {
+        call.holdsWriter = false
         releaseWriter()
       }
     } finally {
@@ -694,6 +704,11 @@ internal class ConnectionPool(
   private fun acquireReader(): PooledConnection {
     if (!writerOpened) {
       write {}
+    }
+    if (activeWriterCalls.get() != 0) {
+      writerCalls
+        .get()
+        ?.let(::releaseWriterOf)
     }
     var deadline: Long? = null
     var interrupted = false

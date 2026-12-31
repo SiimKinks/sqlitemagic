@@ -24,12 +24,12 @@ open class ListQueryObservable<R>(
    * result in the creation of many objects.
    */
   @CheckResult
-  fun runQuery(): Observable<List<R>> = lift(runListQuery())
+  fun runQuery(): Observable<List<R>> = lift(runEach())
 
   /** Transform only the first emitted [Query] to a `List<R>`. */
   @CheckResult
   fun runQueryOnce(): Single<List<R>> =
     firstQuery(upstream)
-      .lift(runListQuery())
+      .lift(runEach())
       .firstOrError()
 }

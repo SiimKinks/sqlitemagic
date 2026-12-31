@@ -78,7 +78,7 @@ asks. Apply these in order of impact.
 - An observed query re-runs after every committed change to any table it reads. Observing `SELECT FROM BOOK` on a
   screen that shows ten titles re-reads every book on every write: select the shown columns with a `LIMIT`.
 - Splitting a screen into several small observed queries (list, count badge, header) lets each re-run alone and keeps
-  each cheap.
+  each cheap. Results that must match are the exception: a joint selection or `query { }` runs all of them.
 - Raw queries observe only the tables they declare; a raw fragment adds its declared tables to the query's own.
   Declare exactly what they read.
 - Do not create observers per list item; observe the list.
@@ -89,6 +89,7 @@ asks. Apply these in order of impact.
 - Reads run in parallel on up to four reader connections; one writer serializes writes. Long transactions block other
   writers, so batch work into short transactions or call `yieldIfContended()`/`yieldIfContendedSafely()` in long
   imports (`yieldIfContendedSafely()` throws in a nested transaction, see [transactions.md](transactions.md)).
+- `useRows { }` and `query { }` blocks hold one reader until they return; do network, file and other slow work outside.
 - Lower `readerConnections` only to save memory in apps that rarely read concurrently. `0` leaves journal mode,
   `synchronous` and `wal_autocheckpoint` to the driver and `configureConnection`: a new file gets the driver's rollback
   journal and `FULL`, a sync per commit; a file already in WAL stays in WAL on both drivers unless `configureConnection`

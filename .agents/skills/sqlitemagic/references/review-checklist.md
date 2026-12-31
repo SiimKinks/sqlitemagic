@@ -38,6 +38,9 @@ Walk this over SqliteMagic code you wrote or review. Each item names what to loo
 - [ ] **Transactions.** Multi-step writes that must be atomic are in one transaction; `inTransaction` blocks do not
   call suspend functions; `withTransaction` blocks do not call `runBlocking` or collect observed queries; no network or
   UI waits inside.
+- [ ] **Results that must match.** A list and its count, or other results shown together, come from
+  [one query](queries.md#several-results-in-one-query) or `query { }`, not from `combine` over observed
+  queries or separate reads. A `query { }` block only reads, and does no slow work.
 - [ ] **Raw SQL.** Values are bound arguments, never interpolated; arguments have their storage type (`10L`, not
   `"10"`); `observes(…)`/`notifies(…)` declare every table read or changed; views' dotted column names are quoted.
 - [ ] **Full-text search.** User input reaches `MATCH` through `ARTICLE_FTS.terms(input)`, so query syntax in it is

@@ -15,6 +15,7 @@ Version 3.1.1 _(unreleased)_
 * New: `@ForeignKey` supports composite keys, deferred checks and all SQLite `ON DELETE` and `ON UPDATE` actions
 * New: Compiler warnings for unindexed foreign keys
 * New: Select lists of related rows with `asList()`, including nested lists
+* New: Read several queries from the same state of the database with `query { }`, and observe them as one value
 * New: Null-safe comparisons with `IS_DISTINCT_FROM` and `IS_NOT_DISTINCT_FROM`
 * New: Define SQL triggers in the Kotlin DSL and change them without a database migration
 * New: Support for Gradle's isolated projects

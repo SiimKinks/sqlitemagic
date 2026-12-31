@@ -145,7 +145,7 @@ internal class QueryOperatorTerminalContractTest(private val terminal: Terminal)
   @Suppress("UNCHECKED_CAST")
   private fun Observable<Query<Any>>.executeQuery() = when (terminal) {
     SCALAR -> lift(OperatorRunSingleItemQuery())
-    LIST -> (this as Observable<Query<List<Any>>>).lift(runListQuery())
+    LIST -> (this as Observable<Query<List<Any>>>).lift(runEach())
     COUNT -> (this as Observable<Query<Long>>).lift(OperatorCountZeroOrNot.countZero)
   }
 

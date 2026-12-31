@@ -7,31 +7,32 @@ import io.reactivex.rxjava3.core.Observer
 import io.reactivex.rxjava3.exceptions.Exceptions
 import io.reactivex.rxjava3.observers.DisposableObserver
 import io.reactivex.rxjava3.plugins.RxJavaPlugins
+import java.util.concurrent.CancellationException
 
-internal fun <T> runListQuery() = ObservableOperator<List<T>, Query<List<T>>>(::MappingObserver)
+internal fun <T : Any> runEach() = ObservableOperator<T, Query<T>>(::MappingObserver)
 
-private class MappingObserver<T>(
-  private val downstream: Observer<in List<T>>
-) : DisposableObserver<Query<List<T>>>() {
+private class MappingObserver<T : Any>(
+  private val downstream: Observer<in T>
+) : DisposableObserver<Query<T>>() {
   private var done = false
   private val checkDisposed: () -> Boolean = ::isDisposed
 
   override fun onStart() = downstream.onSubscribe(this)
 
-  override fun onNext(query: Query<List<T>>) {
+  override fun onNext(query: Query<T>) {
     if (done || isDisposed) return
     try {
-      val items = ReactiveAdapterSupport.run(
+      val result = ReactiveAdapterSupport.run(
         query = query,
         isDisposed = checkDisposed
       )
       if (!isDisposed) {
-        downstream.onNext(items)
+        downstream.onNext(result)
       }
     } catch (error: Throwable) {
       Exceptions.throwIfFatal(error)
       when {
-        done || isDisposed -> RxJavaPlugins.onError(error)
+        done || isDisposed -> if (error !is CancellationException) RxJavaPlugins.onError(error)
         else -> {
           done = true
           dispose()

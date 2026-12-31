@@ -167,9 +167,10 @@ private fun <T, R : Any> Flow<Query<T>>.runEach(transform: (T) -> R?): Flow<R> =
   else -> mapNotNull { transform(it.awaitResult()) }
 }
 
-private class QueryResults<T, R : Any>(
+internal class QueryResults<T, R>(
   private val observation: QueryObservation<T>,
-  private val transform: (T) -> R?
+  private val transform: (T) -> R?,
+  private val emitsNull: Boolean = false
 ) : Flow<R> {
   override suspend fun collect(collector: FlowCollector<R>) {
     val connection = observation.connection()
@@ -201,8 +202,8 @@ private class QueryResults<T, R : Any>(
                 )
               )
             }
-            results.close()
           }
+          .invokeOnCompletion(results::close)
           results.consumeEach { collector.emitResult(it) }
         }
       }
@@ -221,11 +222,15 @@ private class QueryResults<T, R : Any>(
 
   private suspend inline fun FlowCollector<R>.emitResult(result: T) {
     currentCoroutineContext().ensureActive()
-    transform(result)?.let { emit(it) }
+    val value = transform(result)
+    if (value != null || emitsNull) {
+      @Suppress("UNCHECKED_CAST")
+      emit(value as R)
+    }
   }
 }
 
-private fun <T> identity(value: T) = value
+internal fun <T> identity(value: T) = value
 
 private fun noQuery(): Nothing = throw NoSuchElementException("Expected at least one element")
 

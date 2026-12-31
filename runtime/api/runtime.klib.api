@@ -478,6 +478,16 @@ abstract class <#A: kotlin/Any?> com.siimkinks.sqlitemagic.internal/OperationBui
     final fun usingConnection(com.siimkinks.sqlitemagic/DbConnection): #A // com.siimkinks.sqlitemagic.internal/OperationBuilder.usingConnection|usingConnection(com.siimkinks.sqlitemagic.DbConnection){}[0]
 }
 
+abstract class <#A: kotlin/Any?> com.siimkinks.sqlitemagic.internal/QueryObservation { // com.siimkinks.sqlitemagic.internal/QueryObservation|null[0]
+    abstract val observesChanges // com.siimkinks.sqlitemagic.internal/QueryObservation.observesChanges|{}observesChanges[0]
+        abstract fun <get-observesChanges>(): kotlin/Boolean // com.siimkinks.sqlitemagic.internal/QueryObservation.observesChanges.<get-observesChanges>|<get-observesChanges>(){}[0]
+    abstract val query // com.siimkinks.sqlitemagic.internal/QueryObservation.query|{}query[0]
+        abstract fun <get-query>(): com.siimkinks.sqlitemagic/Query<#A> // com.siimkinks.sqlitemagic.internal/QueryObservation.query.<get-query>|<get-query>(){}[0]
+
+    final fun connection(): com.siimkinks.sqlitemagic/DbConnection // com.siimkinks.sqlitemagic.internal/QueryObservation.connection|connection(){}[0]
+    final fun register(com.siimkinks.sqlitemagic/DbConnection, com.siimkinks.sqlitemagic.internal/TableChangeObserver): kotlin/AutoCloseable // com.siimkinks.sqlitemagic.internal/QueryObservation.register|register(com.siimkinks.sqlitemagic.DbConnection;com.siimkinks.sqlitemagic.internal.TableChangeObserver){}[0]
+}
+
 abstract class <#A: kotlin/Any?> com.siimkinks.sqlitemagic/Query { // com.siimkinks.sqlitemagic/Query|null[0]
     final fun runBlocking(): #A? // com.siimkinks.sqlitemagic/Query.runBlocking|runBlocking(){}[0]
 }
@@ -841,16 +851,6 @@ final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic.internal/PersistByColumn
     final fun execute(com.siimkinks.sqlitemagic/Unique<#A>): com.siimkinks.sqlitemagic.entity/EntityPersistResult // com.siimkinks.sqlitemagic.internal/PersistByColumnBuilder.execute|execute(com.siimkinks.sqlitemagic.Unique<1:0>){}[0]
 }
 
-final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic.internal/QueryObservation { // com.siimkinks.sqlitemagic.internal/QueryObservation|null[0]
-    final val observesChanges // com.siimkinks.sqlitemagic.internal/QueryObservation.observesChanges|{}observesChanges[0]
-        final fun <get-observesChanges>(): kotlin/Boolean // com.siimkinks.sqlitemagic.internal/QueryObservation.observesChanges.<get-observesChanges>|<get-observesChanges>(){}[0]
-    final val query // com.siimkinks.sqlitemagic.internal/QueryObservation.query|{}query[0]
-        final fun <get-query>(): com.siimkinks.sqlitemagic/Query<#A> // com.siimkinks.sqlitemagic.internal/QueryObservation.query.<get-query>|<get-query>(){}[0]
-
-    final fun connection(): com.siimkinks.sqlitemagic/DbConnection // com.siimkinks.sqlitemagic.internal/QueryObservation.connection|connection(){}[0]
-    final fun register(com.siimkinks.sqlitemagic/DbConnection, com.siimkinks.sqlitemagic.internal/TableChangeObserver): kotlin/AutoCloseable // com.siimkinks.sqlitemagic.internal/QueryObservation.register|register(com.siimkinks.sqlitemagic.DbConnection;com.siimkinks.sqlitemagic.internal.TableChangeObserver){}[0]
-}
-
 final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic.internal/UpdateBuilder : com.siimkinks.sqlitemagic.entity/EntityUpdateBuilder, com.siimkinks.sqlitemagic.internal/DefaultIdentityBuilder<com.siimkinks.sqlitemagic.entity/EntityUpdateBuilder, #A> { // com.siimkinks.sqlitemagic.internal/UpdateBuilder|null[0]
     constructor <init>(com.siimkinks.sqlitemagic.internal/EntityDefaultIdentityAdapter<#A>, #A) // com.siimkinks.sqlitemagic.internal/UpdateBuilder.<init>|<init>(com.siimkinks.sqlitemagic.internal.EntityDefaultIdentityAdapter<1:0>;1:0){}[0]
 
@@ -955,6 +955,11 @@ final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic/RowIdUpsertDoNothingStag
 
 final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic/RowIdUpsertStage : com.siimkinks.sqlitemagic/UpsertStage<#A> { // com.siimkinks.sqlitemagic/RowIdUpsertStage|null[0]
     final fun DO_NOTHING(): com.siimkinks.sqlitemagic/RowIdUpsertDoNothingStage<#A> // com.siimkinks.sqlitemagic/RowIdUpsertStage.DO_NOTHING|DO_NOTHING(){}[0]
+}
+
+final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic/SnapshotQuery { // com.siimkinks.sqlitemagic/SnapshotQuery|null[0]
+    final fun execute(): #A // com.siimkinks.sqlitemagic/SnapshotQuery.execute|execute(){}[0]
+    final fun usingConnection(com.siimkinks.sqlitemagic/DbConnection): com.siimkinks.sqlitemagic/SnapshotQuery<#A> // com.siimkinks.sqlitemagic/SnapshotQuery.usingConnection|usingConnection(com.siimkinks.sqlitemagic.DbConnection){}[0]
 }
 
 final class <#A: kotlin/Any?> com.siimkinks.sqlitemagic/UpdateOfTriggerStage { // com.siimkinks.sqlitemagic/UpdateOfTriggerStage|null[0]
@@ -2094,7 +2099,9 @@ final object com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport { // com.
     final fun <#A1: kotlin/Any?> deferred(com.siimkinks.sqlitemagic.entity/EntityDeleteByColumnBuilder<#A1>, com.siimkinks.sqlitemagic/Unique<#A1>): com.siimkinks.sqlitemagic.internal/DeferredOperation<kotlin/Int> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.deferred|deferred(com.siimkinks.sqlitemagic.entity.EntityDeleteByColumnBuilder<0:0>;com.siimkinks.sqlitemagic.Unique<0:0>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> deferred(com.siimkinks.sqlitemagic.entity/EntityPersistByColumnBuilder<#A1>, com.siimkinks.sqlitemagic/Unique<#A1>): com.siimkinks.sqlitemagic.internal/DeferredOperation<com.siimkinks.sqlitemagic.entity/EntityPersistResult> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.deferred|deferred(com.siimkinks.sqlitemagic.entity.EntityPersistByColumnBuilder<0:0>;com.siimkinks.sqlitemagic.Unique<0:0>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> deferred(com.siimkinks.sqlitemagic.entity/EntityUpdateByColumnBuilder<#A1>, com.siimkinks.sqlitemagic/Unique<#A1>): com.siimkinks.sqlitemagic.internal/DeferredCompletion // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.deferred|deferred(com.siimkinks.sqlitemagic.entity.EntityUpdateByColumnBuilder<0:0>;com.siimkinks.sqlitemagic.Unique<0:0>){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> execution(com.siimkinks.sqlitemagic/SnapshotQuery<#A1>): com.siimkinks.sqlitemagic/Query<#A1> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.execution|execution(com.siimkinks.sqlitemagic.SnapshotQuery<0:0>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> observation(com.siimkinks.sqlitemagic/SelectPlan<#A1>): com.siimkinks.sqlitemagic.internal/QueryObservation<#A1> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.observation|observation(com.siimkinks.sqlitemagic.SelectPlan<0:0>){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> observation(com.siimkinks.sqlitemagic/SnapshotQuery<#A1>): com.siimkinks.sqlitemagic.internal/QueryObservation<#A1> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.observation|observation(com.siimkinks.sqlitemagic.SnapshotQuery<0:0>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> plan(com.siimkinks.sqlitemagic/CompiledRawFirst<#A1, *>): com.siimkinks.sqlitemagic/CompiledFirst<#A1> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.plan|plan(com.siimkinks.sqlitemagic.CompiledRawFirst<0:0,*>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> plan(com.siimkinks.sqlitemagic/CompiledRawSelect<#A1, *>): com.siimkinks.sqlitemagic/CompiledSelect<#A1> // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.plan|plan(com.siimkinks.sqlitemagic.CompiledRawSelect<0:0,*>){0§<kotlin.Any?>}[0]
     final fun <#A1: kotlin/Any?> run(com.siimkinks.sqlitemagic/Query<#A1>, kotlin/Function0<kotlin/Boolean> = ...): #A1 // com.siimkinks.sqlitemagic.internal/ReactiveAdapterSupport.run|run(com.siimkinks.sqlitemagic.Query<0:0>;kotlin.Function0<kotlin.Boolean>){0§<kotlin.Any?>}[0]
@@ -2524,6 +2531,7 @@ final fun <#A: kotlin/Any?> com.siimkinks.sqlitemagic/MAX(com.siimkinks.sqlitema
 final fun <#A: kotlin/Any?> com.siimkinks.sqlitemagic/MIN(com.siimkinks.sqlitemagic/Distinct<com.siimkinks.sqlitemagic/SqlExpression<#A, *, *>>): com.siimkinks.sqlitemagic/AggregateSqlExpression<kotlin/Nothing, #A, com.siimkinks.sqlitemagic/SqlNullable, #A?> // com.siimkinks.sqlitemagic/MIN|MIN(com.siimkinks.sqlitemagic.Distinct<com.siimkinks.sqlitemagic.SqlExpression<0:0,*,*>>){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> com.siimkinks.sqlitemagic/MIN(com.siimkinks.sqlitemagic/SqlExpression<#A, *, *>): com.siimkinks.sqlitemagic/AggregateSqlExpression<kotlin/Nothing, #A, com.siimkinks.sqlitemagic/SqlNullable, #A?> // com.siimkinks.sqlitemagic/MIN|MIN(com.siimkinks.sqlitemagic.SqlExpression<0:0,*,*>){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> com.siimkinks.sqlitemagic/NULLIF(com.siimkinks.sqlitemagic/SqlExpression<#A, *, *>, com.siimkinks.sqlitemagic/SqlExpression<*, *, *>): com.siimkinks.sqlitemagic/SqlExpression<#A, com.siimkinks.sqlitemagic/SqlNullable, #A?> // com.siimkinks.sqlitemagic/NULLIF|NULLIF(com.siimkinks.sqlitemagic.SqlExpression<0:0,*,*>;com.siimkinks.sqlitemagic.SqlExpression<*,*,*>){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> com.siimkinks.sqlitemagic/query(kotlin/Function0<#A>): com.siimkinks.sqlitemagic/SnapshotQuery<#A> // com.siimkinks.sqlitemagic/query|query(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Number?, #B: kotlin/Any?> (com.siimkinks.sqlitemagic/SimpleCase<#A, #B>).com.siimkinks.sqlitemagic/WHEN(com.siimkinks.sqlitemagic/SqlExpression<kotlin/Number?, *, *>): com.siimkinks.sqlitemagic/SimpleCaseWhen<kotlin/Nothing, com.siimkinks.sqlitemagic/Required, #A, #B> // com.siimkinks.sqlitemagic/WHEN|WHEN@com.siimkinks.sqlitemagic.SimpleCase<0:0,0:1>(com.siimkinks.sqlitemagic.SqlExpression<kotlin.Number?,*,*>){0§<kotlin.Number?>;1§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Number?> com.siimkinks.sqlitemagic/ABS(com.siimkinks.sqlitemagic/SqlExpression<#A, *, *>): com.siimkinks.sqlitemagic/SqlExpression<#A, com.siimkinks.sqlitemagic/SqlNullable, #A?> // com.siimkinks.sqlitemagic/ABS|ABS(com.siimkinks.sqlitemagic.SqlExpression<0:0,*,*>){0§<kotlin.Number?>}[0]
 final fun <#A: kotlin/Number?> com.siimkinks.sqlitemagic/ABS(com.siimkinks.sqlitemagic/SqlExpression<#A, com.siimkinks.sqlitemagic/Required, *>): com.siimkinks.sqlitemagic/SqlExpression<#A, com.siimkinks.sqlitemagic/Required, #A> // com.siimkinks.sqlitemagic/ABS|ABS(com.siimkinks.sqlitemagic.SqlExpression<0:0,com.siimkinks.sqlitemagic.Required,*>){0§<kotlin.Number?>}[0]

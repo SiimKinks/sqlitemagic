@@ -384,6 +384,75 @@ val authorsWithBooks: List<AuthorWithBooks> = (
   writes, and outside a transaction another process or another `DbConnection` open on the same file can write in
   between.
 
+### Several results in one query
+
+A selection without a `FROM` returns one row, and its lists and scalar subqueries can be unrelated. It reads
+everything a screen shows from the same state of the database, and observes it as one value:
+
+```kotlin
+data class AuthorScreen(val author: Author?, val latest: List<Book>, val bookCount: Long)
+
+fun authorScreen(authorId: Long): Flow<AuthorScreen> {
+  val author = (SELECT FROM AUTHOR WHERE (AUTHOR.ID IS authorId)).asList()
+  val latest = (
+      SELECT FROM BOOK
+          WHERE (BOOK.AUTHOR IS authorId)
+          ORDER_BY BOOK.ID.DESC()
+          LIMIT 5
+      )
+    .asList()
+  val bookCount = (SELECT COLUMN COUNT() FROM BOOK WHERE (BOOK.AUTHOR IS authorId)).asScalar()
+  return SELECT
+    .COLUMNS(author, latest, bookCount)
+    .mapTo { authors, books, count ->
+      AuthorScreen(
+        author = authors.firstOrNull(),
+        latest = books,
+        bookCount = count ?: 0
+      )
+    }
+    .takeFirst()
+    .observe()
+    .runQuery()
+}
+```
+
+- Use `asList()` for rows and entities, also for a single one, and `asScalar()` for a count or another single value.
+- `takeFirst()` returns the one row, which always exists: with no matching data its lists are empty and its counts `0`.
+- More than nine values are read from a `SelectedRow`, as in any selection.
+- A change to any of the tables runs all of it again. Observe unrelated parts of a screen separately.
+
+When Kotlin decides between the queries, or to combine compiled and raw queries, use `query { }`. All queries
+in its block read the same state of the database:
+
+```kotlin
+import com.siimkinks.sqlitemagic.query
+
+sealed interface Search {
+  data class Books(val books: List<Book>) : Search
+  data class Suggestions(val authors: List<Author>) : Search
+}
+
+fun search(title: String) = query {
+  val books = (SELECT FROM BOOK WHERE (BOOK.TITLE LIKE "$title%")).execute()
+  when {
+    books.isEmpty() -> Search.Suggestions((SELECT FROM AUTHOR ORDER_BY AUTHOR.NAME.ASC() LIMIT 5).execute())
+    else -> Search.Books(books)
+  }
+}
+```
+
+- It returns a `SnapshotQuery<T>`, a reusable value like any query: `execute()` runs it, `usingConnection(…)` picks
+  its connection, and the adapters add `await()` and `observe()` ([reactive.md](reactive.md)).
+- `observe()` emits the results directly, without `runQuery()`, and follows the tables that the last run read.
+- The block only reads and builds the result. It runs again after every change, and holds a connection until it
+  returns. Writes in it throw `IllegalStateException`; to read and then write, use a transaction.
+- Run the queries with `execute()` or `useRows` on the block's own thread. Other threads and `runBlocking` read their
+  own state. Do not wait for them in the block: without readers (in-memory database, `readerConnections(0)`,
+  `AndroidSQLiteDriver`) they cannot run until it returns, and time out.
+- In an observed one, a raw SELECT defines its tables with `observes(…)`. Temporary tables are read only when it runs
+  in a transaction or the connection has no readers.
+
 ## Common table expressions
 
 `WITH` declares up to three CTEs inline with typed handles; more go through `asCte()` handles and a no-argument

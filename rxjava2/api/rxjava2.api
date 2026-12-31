@@ -69,3 +69,7 @@ public class com/siimkinks/sqlitemagic/rxjava2/SingleItemQueryObservable : io/re
 	protected fun subscribeActual (Lio/reactivex/Observer;)V
 }
 
+public final class com/siimkinks/sqlitemagic/rxjava2/SnapshotObservablesKt {
+	public static final fun observe (Lcom/siimkinks/sqlitemagic/SnapshotQuery;)Lio/reactivex/Observable;
+}
+

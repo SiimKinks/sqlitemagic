@@ -1645,6 +1645,15 @@ public final class com/siimkinks/sqlitemagic/SimpleCaseBranches : com/siimkinks/
 public final class com/siimkinks/sqlitemagic/SimpleCaseWhen {
 }
 
+public final class com/siimkinks/sqlitemagic/SnapshotQuery {
+	public final fun execute ()Ljava/lang/Object;
+	public final fun usingConnection (Lcom/siimkinks/sqlitemagic/DbConnection;)Lcom/siimkinks/sqlitemagic/SnapshotQuery;
+}
+
+public final class com/siimkinks/sqlitemagic/SnapshotQueryKt {
+	public static final fun query (Lkotlin/jvm/functions/Function0;)Lcom/siimkinks/sqlitemagic/SnapshotQuery;
+}
+
 public abstract interface class com/siimkinks/sqlitemagic/Source {
 }
 
@@ -2444,10 +2453,10 @@ public final class com/siimkinks/sqlitemagic/internal/PersistByColumnBuilder : c
 	public fun execute (Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/entity/EntityPersistResult;
 }
 
-public final class com/siimkinks/sqlitemagic/internal/QueryObservation {
+public abstract class com/siimkinks/sqlitemagic/internal/QueryObservation {
 	public final fun connection ()Lcom/siimkinks/sqlitemagic/DbConnection;
-	public final fun getObservesChanges ()Z
-	public final fun getQuery ()Lcom/siimkinks/sqlitemagic/Query;
+	public abstract fun getObservesChanges ()Z
+	public abstract fun getQuery ()Lcom/siimkinks/sqlitemagic/Query;
 	public final fun register (Lcom/siimkinks/sqlitemagic/DbConnection;Lcom/siimkinks/sqlitemagic/internal/TableChangeObserver;)Ljava/lang/AutoCloseable;
 }
 
@@ -2478,11 +2487,13 @@ public final class com/siimkinks/sqlitemagic/internal/ReactiveAdapterSupport {
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateBuilder;)Lcom/siimkinks/sqlitemagic/internal/DeferredCompletion;
 	public final fun deferred (Lcom/siimkinks/sqlitemagic/entity/EntityUpdateByColumnBuilder;Lcom/siimkinks/sqlitemagic/Unique;)Lcom/siimkinks/sqlitemagic/internal/DeferredCompletion;
 	public final fun endWriterCall (Lcom/siimkinks/sqlitemagic/internal/WriterCall;)V
+	public final fun execution (Lcom/siimkinks/sqlitemagic/SnapshotQuery;)Lcom/siimkinks/sqlitemagic/Query;
 	public final fun executionConnection (Lcom/siimkinks/sqlitemagic/Query;)Lcom/siimkinks/sqlitemagic/DbConnection;
 	public final fun installLeaseOwner (Lcom/siimkinks/sqlitemagic/internal/LeaseOwner;)Lcom/siimkinks/sqlitemagic/internal/LeaseOwner;
 	public final fun installedTransactionOwner (Lcom/siimkinks/sqlitemagic/DbConnection;)Lcom/siimkinks/sqlitemagic/internal/LeaseOwner;
 	public final fun isClosed (Lcom/siimkinks/sqlitemagic/DbConnection;)Z
 	public final fun observation (Lcom/siimkinks/sqlitemagic/SelectPlan;)Lcom/siimkinks/sqlitemagic/internal/QueryObservation;
+	public final fun observation (Lcom/siimkinks/sqlitemagic/SnapshotQuery;)Lcom/siimkinks/sqlitemagic/internal/QueryObservation;
 	public final fun plan (Lcom/siimkinks/sqlitemagic/CompiledRawFirst;)Lcom/siimkinks/sqlitemagic/CompiledFirst;
 	public final fun plan (Lcom/siimkinks/sqlitemagic/CompiledRawSelect;)Lcom/siimkinks/sqlitemagic/CompiledSelect;
 	public final fun releaseTransactionOwner (Lcom/siimkinks/sqlitemagic/internal/LeaseOwner;)V

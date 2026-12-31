@@ -128,6 +128,7 @@ internal class DbConnectionImpl(
 
   @CheckResult
   override fun newTransaction(): Transaction {
+    RunningSnapshot.checkWritable()
     val nested = pool.beginTransaction()
     logDebug { "TXN BEGIN ${nested ?: pool.transaction}" }
     return when (nested) {
@@ -173,14 +174,19 @@ internal class DbConnectionImpl(
   inline fun <T> read(
     requiresWriter: Boolean,
     rows: Boolean = false,
+    joined: PooledConnection? = null,
     block: (PooledConnection) -> T
   ) = pool.read(
     requiresWriter = requiresWriter,
     rows = rows,
+    joined = joined,
     block = block
   )
 
-  inline fun <T> write(block: (PooledConnection) -> T) = pool.write(block)
+  inline fun <T> write(block: (PooledConnection) -> T): T {
+    RunningSnapshot.checkWritable()
+    return pool.write(block)
+  }
 
   @Suppress("UNCHECKED_CAST")
   fun <V : Any> adapterSetting(key: AdapterSettingKey<V>) = adapterSettings[key] as V?
@@ -308,4 +314,6 @@ internal class DbConnectionImpl(
   }
 }
 
-internal fun DbConnectionImpl?.orDefault() = this ?: SqliteMagic.defaultDbConnection
+internal fun DbConnectionImpl?.orDefault() = this
+    ?: RunningSnapshot.current?.dbConnection
+    ?: SqliteMagic.defaultDbConnection

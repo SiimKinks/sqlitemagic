@@ -69,6 +69,11 @@ sealed class ScatterSet<E> {
     forEachIndex { index -> @Suppress("UNCHECKED_CAST") block(elements[index] as E) }
   }
 
+  internal inline fun any(predicate: (element: E) -> Boolean): Boolean {
+    forEach { if (predicate(it)) return true }
+    return false
+  }
+
   operator fun contains(element: E): Boolean = findElementIndex(element) >= 0
 
   override fun hashCode(): Int {
